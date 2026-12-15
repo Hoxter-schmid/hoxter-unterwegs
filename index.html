@@ -546,8 +546,17 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('pack')) PACK_OPEN = e.target.open; }, true);
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importTP); e.target.value = ''; });
-$('#prev').onclick = () => { DAY = addDays(DAY, -1); render(); window.scrollTo(0, 0); };
-$('#next').onclick = () => { DAY = addDays(DAY, 1); render(); window.scrollTo(0, 0); };
+/* Blättern springt direkt zum nächsten/vorigen Tag, an dem etwas eingetragen ist
+   (leere Tage und freie Wochenenden werden übersprungen). Ohne Tourenplan: Werktage. */
+function stepDay(dir) {
+  const dates = [...new Set((TP ? TP.appointments : []).map(a => a.date).filter(Boolean))].sort();
+  let nd = dir > 0 ? dates.find(d => d > DAY) : dates.filter(d => d < DAY).pop();
+  if (!dates.length) { nd = DAY; do { nd = addDays(nd, dir); } while ([0, 6].includes(new Date(nd + 'T12:00').getDay())); }
+  if (!nd) { toast(dir > 0 ? 'Keine weiteren Termine eingetragen' : 'Keine früheren Termine'); return; }
+  DAY = nd; render(); window.scrollTo(0, 0);
+}
+$('#prev').onclick = () => stepDay(-1);
+$('#next').onclick = () => stepDay(1);
 $('#day').onclick = () => { DAY = todayStr(); render(); window.scrollTo(0, 0); };
 $('#menu').onclick = openSettings;
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
