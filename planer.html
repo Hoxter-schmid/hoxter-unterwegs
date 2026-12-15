@@ -87,6 +87,22 @@ textarea{resize:vertical}
 .hint{font-size:12px;color:var(--mut);margin-top:6px}
 .kv{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:14px;margin:8px 0}
 .kv span{color:var(--mut)}
+.pack,.mrow{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.chip{background:#262c35;border:1px solid #3b4452;border-radius:12px;padding:1px 2px 1px 9px;display:inline-flex;align-items:center}
+.chip button{background:none;border:0;color:var(--mut);padding:0 5px;font-size:14px}
+.pack input{width:210px;padding:3px 7px;font-size:13px}
+.mrow input{width:270px;padding:3px 7px;font-size:13px}
+.lnk{background:none;border:0;color:#74c0fc;font-size:12px;padding:0 4px;text-decoration:underline}
+.src{font-size:12px;color:var(--mut)} .src.none{color:var(--warn)}
+.tag.ok{background:#163222;color:#7fe39a}.tag.chg{background:#3d2d10;color:#ffd27a}
+.dpack{font-size:12px;color:#cbd5e1;width:100%;padding-left:2px}
+.prev{background:#fff;color:#000;border-radius:8px;padding:12px;max-height:52vh;overflow:auto;margin:10px 0}
+.cnt{background:var(--pr);color:#fff;border-radius:9px;padding:0 6px;font-size:12px}.cnt.zero{background:#3b4452}
+.orow{display:flex;gap:8px;align-items:center;border-bottom:1px solid #262d36;padding:8px 0}
+.orow .t{flex:1;font-size:14px}
+.ow{font-weight:700;margin-top:12px;color:var(--mut)}
+.sheet .in.wide{width:min(880px,96vw)}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.chk input{width:auto}
 </style>
 </head>
 <body>
@@ -97,6 +113,9 @@ textarea{resize:vertical}
   <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
   <button class="btn sm" id="wtoday">Heute</button>
   <div class="search"><input id="q" placeholder="Suchen in allen Wochen … (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
+  <button class="btn sm" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
+  <button class="btn sm" data-act="moveweek" title="Alle Termine dieser Woche in eine andere Woche verschieben">🗓 Woche verschieben</button>
+  <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
   <span class="sp"></span>
   <span class="save" id="save"></span>
   <a class="btn sm" href="./" title="Handy-Ansicht">📱</a>
@@ -206,11 +225,12 @@ let ALL = Array.isArray(C.all) ? C.all.map(normApp) : [];
 let BASE = C.base || {};                 // Stand der Datei beim letzten Lesen/Schreiben (für den Abgleich)
 let META = C.meta || {};                 // { fileId, modifiedTime, parentId, folder, extra:{…} }
 let DIRTY = !!C.dirty;                   // Änderungen, die noch nicht in Drive sind
+let XP = C.xp || {};                     // geänderte Einstellungen (Techniker, Statuszeile), noch nicht in Drive
 let WEEK = localStorage.getItem('hxp_week') || weekKeyOfDate(todayYmd());
 if (WEEK < weekKeyOfDate(todayYmd()) && !C.all) WEEK = weekKeyOfDate(todayYmd());
 let EDIT = null, busy = false, wTimer = 0, SAVE = { s: '', t: 0, msg: '' };
 
-const cache = () => { try { localStorage.setItem('hxp_cache', JSON.stringify({ all: ALL, base: BASE, meta: META, dirty: DIRTY })); } catch (e) { toast('Speichern auf diesem PC nicht möglich: ' + e.message); } };
+const cache = () => { try { localStorage.setItem('hxp_cache', JSON.stringify({ all: ALL, base: BASE, meta: META, dirty: DIRTY, xp: XP })); } catch (e) { toast('Speichern auf diesem PC nicht möglich: ' + e.message); } };
 const settings = () => META.extra || {};
 const startLoc = () => (settings().startLocation || DEFAULT_START).trim();
 const techName = () => (settings().techName || 'Aaron Schmid').trim();
@@ -256,13 +276,14 @@ async function pull(force) {
   busy = true;
   try {
     const m = await locate();
+    loadSide(false);
     if (!force && m.modifiedTime === META.modifiedTime) return;
     setSave('load');
     const r = parsePlan(await G.readText(META.fileId));
     const before = JSON.stringify(ALL);
     if (DIRTY) ALL = merge3(BASE, ALL, r.apps);
     else ALL = r.apps;
-    BASE = baseMap(r.apps); META.modifiedTime = m.modifiedTime; META.extra = r.extra; META.err = '';
+    BASE = baseMap(r.apps); META.modifiedTime = m.modifiedTime; META.extra = Object.assign(r.extra, XP); META.err = '';
     cache();
     if (JSON.stringify(ALL) !== before) { render(); setSave('remote'); } else setSave('ok');
     if (DIRTY) { clearTimeout(wTimer); wTimer = setTimeout(push, 200); }
@@ -279,7 +300,7 @@ async function push() {
     const m = await locate();
     if (m.modifiedTime !== META.modifiedTime) {           // jemand anderes hat inzwischen gespeichert
       const r = parsePlan(await G.readText(META.fileId));
-      ALL = merge3(BASE, ALL, r.apps); BASE = baseMap(r.apps); META.extra = r.extra; META.modifiedTime = m.modifiedTime;
+      ALL = merge3(BASE, ALL, r.apps); BASE = baseMap(r.apps); META.extra = Object.assign(r.extra, XP); META.modifiedTime = m.modifiedTime;
       render();
     }
     const n0 = Object.keys(BASE).length;
@@ -287,7 +308,7 @@ async function push() {
     await dailyBackup();
     const payload = Object.assign({}, META.extra || {}, { app: 'HOXTER-Servicetouren-Planer', version: 4, savedAt: Date.now(), device: DEVICE, appointments: ALL });
     const res = await G.writeText(META.fileId, JSON.stringify(payload, null, 1));
-    META.modifiedTime = res.modifiedTime; BASE = baseMap(ALL); DIRTY = false; META.err = '';
+    META.modifiedTime = res.modifiedTime; BASE = baseMap(ALL); DIRTY = false; XP = {}; META.err = '';
     cache(); setSave('ok');
   } catch (e) { handleErr(e); clearTimeout(wTimer); if (!e.auth) wTimer = setTimeout(push, 15000); }
   finally { busy = false; }
@@ -379,6 +400,302 @@ function normS(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').no
 const telDigits = p => String(p || '').replace(/[^\d+]/g, '');
 const plzOf = s => (String(s || '').match(/\b\d{5}\b/) || [''])[0];
 
+/* ---------------- Kontaktliste (Kunden_Kontaktliste_vereinfacht.xlsx in Drive) und Bogen-Status ----------------
+   Wird alle 10 Minuten auf Änderungen geprüft und auf diesem PC zwischengespeichert. */
+const KT_FILE = 'Kunden_Kontaktliste_vereinfacht.xlsx';
+let KT = {}; try { KT = JSON.parse(localStorage.getItem('hxp_kt')) || {}; } catch (e) {}
+let BOGEN = {}; try { BOGEN = JSON.parse(localStorage.getItem('hxp_bogen')) || {}; } catch (e) {}
+let KTX = [], mtCache = {}, sideBusy = false;
+const KT_GENERIC = new Set(['fa', 'firma', 'gmbh', 'co', 'kg', 'ohg', 'gbr', 'gdbr', 'und', 'der', 'die', 'das', 'ofenbau', 'kachelofenbau', 'kaminbau', 'kamine', 'kamin', 'ofen', 'oefen', 'kachelofen', 'kacheloefen', 'ofenhaus', 'ofenstudio', 'fliesen', 'service', 'wasser', 'inbetriebnahme', 'neu', 'hoxter', 'meister', 'ofensetzer', 'ofenwelt']);
+function ktTokens(s, keepGeneric) { return normS(s).replace(/^(fa\.?|firma)\s+/, '').split(/[^a-z0-9]+/).filter(w => w.length >= 3 && (keepGeneric || !KT_GENERIC.has(w))); }
+function ktPrefMail(mails) { return mails.find(m => /^info@/i.test(m)) || mails.find(m => !/^(rechnung|buchhaltung|wawi|webmaster|invoice|faktura)/i.test(m)) || mails[0] || ''; }
+function prepKT() {
+  KTX = (KT.entries || []).map(e => Object.assign({}, e, { nameT: new Set(ktTokens(e.name, true)), contT: new Set(e.contacts.flatMap(c => ktTokens(c, true))), mailS: normS(e.mails.join(' ')), compact: normS(e.name).replace(/[^a-z0-9]/g, ''), plz: (/\b(\d{5})\b/.exec(e.ort) || [])[1] || '' }));
+  mtCache = {};
+}
+// Mini-Leser für .xlsx (ZIP + XML), ohne fremde Bibliothek
+async function unzip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf); let eo = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eo = i; break; }
+  if (eo < 0) throw new Error('Die Kontaktliste ist keine gültige Excel-Datei.');
+  const n = dv.getUint16(eo + 10, true), dir = {}; let p = dv.getUint32(eo + 16, true);
+  for (let k = 0; k < n; k++) {
+    const fl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
+    dir[new TextDecoder().decode(u8.subarray(p + 46, p + 46 + fl))] = { method: dv.getUint16(p + 10, true), size: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + fl + xl + cl;
+  }
+  return async name => {
+    const e = dir[name]; if (!e) return null;
+    const s = e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true), data = u8.subarray(s, s + e.size);
+    if (e.method === 0) return new TextDecoder().decode(data);
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+  };
+}
+async function xlsxRows(buf) {
+  const get = await unzip(buf), P = x => new DOMParser().parseFromString(x, 'application/xml'), tag = (d, t) => [...d.getElementsByTagName(t)];
+  const ssx = await get('xl/sharedStrings.xml'), ss = ssx ? tag(P(ssx), 'si').map(si => tag(si, 't').map(t => t.textContent).join('')) : [];
+  let sheet = 'xl/worksheets/sheet1.xml';
+  try {
+    const first = tag(P(await get('xl/workbook.xml')), 'sheet')[0], rid = first.getAttribute('r:id');
+    const rel = tag(P(await get('xl/_rels/workbook.xml.rels')), 'Relationship').find(r => r.getAttribute('Id') === rid);
+    if (rel) { const t = rel.getAttribute('Target'); sheet = t.startsWith('/') ? t.slice(1) : 'xl/' + t.replace(/^\.\//, ''); }
+  } catch (e) {}
+  const rows = [];
+  tag(P(await get(sheet)), 'row').forEach(r => {
+    const row = [];
+    tag(r, 'c').forEach(c => {
+      const col = [...(c.getAttribute('r') || '').replace(/\d+/g, '')].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0) - 1, t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0];
+      const val = t === 's' ? ss[+(v && v.textContent)] || '' : t === 'inlineStr' ? tag(c, 't').map(x => x.textContent).join('') : v ? v.textContent : '';
+      if (col >= 0) row[col] = val;
+    });
+    rows.push(row);
+  });
+  return rows;
+}
+// Zeilen ohne Kundennummer sind Ansprechpartner der Firma darüber (wie im bisherigen Planer)
+function parseKontakte(rows) {
+  const hi = Math.max(0, rows.findIndex((r, i) => i < 15 && r.some(c => /mail/i.test(c || ''))));
+  const head = (rows[hi] || []).map(h => normS(h)), col = re => head.findIndex(h => re.test(h || ''));
+  const cK = col(/kunden/), cN = col(/person|name|firma/), cS = col(/stra/), cO = col(/^ort|ort$/), cM = col(/mail/);
+  const entries = []; let cur = null;
+  rows.slice(hi + 1).forEach(row => {
+    const g = i => i >= 0 ? String(row[i] || '').trim() : '';
+    const mails = g(cM).split(/[,;\s]+/).map(m => m.trim()).filter(m => /@/.test(m));
+    if (g(cK)) { cur = { name: g(cN), street: g(cS), ort: g(cO), mails, contacts: [] }; entries.push(cur); }
+    else if (cur && g(cN)) { cur.contacts.push(g(cN)); mails.forEach(m => { if (!cur.mails.includes(m)) cur.mails.push(m); }); }
+  });
+  return entries.filter(e => e.mails.length);
+}
+async function loadSide(force) {
+  if (sideBusy || !G.tokenOk() || (!force && KT.checked && Date.now() - KT.checked < 600000)) return;
+  sideBusy = true;
+  try {
+    KT.checked = Date.now();
+    const f = (await G.list(`name='${KT_FILE}' and trashed=false`))[0];
+    if (!f) KT.missing = true;
+    else if (f.id !== KT.fileId || f.modifiedTime !== KT.mt || !KT.entries) {
+      const buf = await (await G.api(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`)).arrayBuffer();
+      KT = { fileId: f.id, mt: f.modifiedTime, checked: Date.now(), entries: parseKontakte(await xlsxRows(buf)) };
+      prepKT(); render();
+    }
+    localStorage.setItem('hxp_kt', JSON.stringify(KT));
+  } catch (e) { console.warn('Kontaktliste', e); }
+  try {   // Bogen-Status (vom Reklamationsbogen geschrieben): erledigte Termine fallen aus der Offen-Liste
+    const b = (await G.list("name='bogen_status.json' and trashed=false"))[0];
+    if (b && b.modifiedTime !== BOGEN._mt) {
+      const d = JSON.parse(await G.readText(b.id)), m = { _mt: b.modifiedTime };
+      Object.keys(d || {}).forEach(k => { if (d[k] && !d[k].deleted) m[k] = { status: d[k].status, file: d[k].file || '' }; });
+      BOGEN = m; localStorage.setItem('hxp_bogen', JSON.stringify(BOGEN)); updateOffen();
+    }
+  } catch (e) { console.warn('Bogen-Status', e); }
+  sideBusy = false;
+}
+function ktMatches(dealer, address) {
+  const key = normS(dealer) + '|' + address; if (mtCache[key]) return mtCache[key];
+  const toks = ktTokens(dealer), all = ktTokens(dealer, true), compact = all.length >= 2 ? all.join('') : '', plz = (/\b(\d{5})\b/.exec(address || '') || [])[1] || '', out = [];
+  if (toks.length) KTX.forEach(e => {
+    let s = 0, hit = 0;
+    toks.forEach(t => { if (e.nameT.has(t)) { s += 10; hit++; } else if (e.contT.has(t)) { s += 7; hit++; } else if (e.mailS.includes(t)) { s += 5; hit++; } });
+    if (compact.length >= 5 && e.compact.includes(compact)) { s += 10; hit = Math.max(hit, toks.length || 1); }
+    if (!s || hit / Math.max(1, toks.length) < 0.5) return;
+    let p = 0; if (plz && e.plz) while (p < 5 && plz[p] === e.plz[p]) p++;
+    out.push({ e, score: s + p * 0.6 });
+  });
+  out.sort((x, y) => y.score - x.score);
+  return (mtCache[key] = out.slice(0, 6));
+}
+const dealerKey = d => normS(d).replace(/^(fa\.?|firma)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// Empfänger: beim Termin eingetragen → beim selben Kachelofenbauer schon benutzt → bester Treffer in der Kontaktliste
+function mailTarget(a) {
+  if (a.mailTo) return { mail: a.mailTo, src: 'manuell', label: '' };
+  const k = dealerKey(a.dealer);
+  if (k) { const prev = ALL.filter(x => x.id !== a.id && x.mailTo && dealerKey(x.dealer) === k).sort((x, y) => (y.date || '').localeCompare(x.date || ''))[0]; if (prev) return { mail: prev.mailTo, src: 'gemerkt', label: 'wie beim letzten Termin mit ' + (a.dealer || '') }; }
+  const m = ktMatches(a.dealer || '', a.address || '')[0];
+  if (m) return { mail: ktPrefMail(m.e.mails), src: 'liste', label: m.e.name + (m.e.ort ? ' · ' + m.e.ort : '') };
+  return { mail: '', src: '', label: '' };
+}
+function mailRowHtml(a) {
+  const t = mailTarget(a), opts = [];
+  ktMatches(a.dealer || '', a.address || '').forEach(c => c.e.mails.forEach(m => { if (!opts.some(o => o.m === m)) opts.push({ m, l: c.e.name + (c.e.ort ? ' · ' + c.e.ort : '') }); }));
+  const info = t.src === 'manuell' ? 'selbst eingetragen' : t.src === 'gemerkt' ? 'gemerkt – ' + t.label : t.src === 'liste' ? 'aus Kontaktliste: ' + t.label : (KTX.length ? 'nicht in der Kontaktliste – bitte eintragen' : KT.missing ? 'Kontaktliste nicht in Drive gefunden' : 'Kontaktliste wird geladen …');
+  return `<div class="mrow"><b>✉️ An:</b><input list="mt-${a.id}" class="${t.mail ? '' : 'missing'}" value="${esc(t.mail)}" data-f="mailTo" data-id="${a.id}" placeholder="E-Mail des Kachelofenbauers" title="Vorschlag aus der Kontaktliste – ändern oder andere Adresse wählen; wird für diesen Kachelofenbauer gemerkt"><datalist id="mt-${a.id}">${opts.map(o => `<option value="${esc(o.m)}" label="${esc(o.l)}">`).join('')}</datalist><span class="src ${t.src || 'none'}">${esc(info)}</span></div>`;
+}
+function mailSentBadge(a) {
+  const m = a.mailSent; if (!m || !m.at) return '';
+  const when = new Date(m.at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  return m.date !== a.date || m.time !== a.time
+    ? `<span class="tag chg" title="Bestätigung am ${when} für ${esc(fmtNum(m.date))} ${esc(m.time)} Uhr erstellt – Termin wurde danach geändert. Neue Bestätigung schicken!">✉️ ⚠ geändert nach Bestätigung</span>`
+    : `<span class="tag ok" title="Terminbestätigung erstellt am ${when}">✉️✓ Bestätigung ${when}</span>`;
+}
+
+/* ---------------- Terminbestätigung als fertiger Outlook-Entwurf (.eml) ---------------- */
+const subjOf = a => `Terminbestätigung, Service ${a.dealer || 'Service'}${a.bv ? ' ' + a.bv : ''}`;
+const CAL = 'font-family:Calibri,sans-serif;font-size:11pt;color:#000000;';
+function mailBodyHtml(a) {
+  const s = t => `<span style="${CAL}">${t}</span>`;
+  return `<div style="${CAL}">${s('Sehr geehrte Damen und Herren,')}<br><br>${s(`betreffend Ihres Servicefalls ${esc(a.bv || a.customer || 'Servicefall')} bestätigen wir Ihnen hiermit den Vor-Ort Termin mit unserem Servicetechniker zum`)}<br><br>${s(`&nbsp;&nbsp;&nbsp;&nbsp;&bull; ${fmtNum(a.date)} um ${esc(a.time)} Uhr`)}<br><br>${s('Sollten Sie noch Änderungen oder Anmerkungen haben, geben Sie uns gerne Bescheid.')}<br>${s('Vielen Dank und für Rückfragen sind wir natürlich erreichbar.')}</div>`;
+}
+const mailBodyPlain = a => `Sehr geehrte Damen und Herren,\n\nbetreffend Ihres Servicefalls ${a.bv || a.customer || 'Servicefall'} bestätigen wir Ihnen hiermit den Vor-Ort Termin mit unserem Servicetechniker zum\n\n • ${fmtNum(a.date)} um ${a.time} Uhr\n\nSollten Sie noch Änderungen oder Anmerkungen haben, geben Sie uns gerne Bescheid.\nVielen Dank und für Rückfragen sind wir natürlich erreichbar.`;
+function sigHtml() {
+  return `<div style="${CAL}">` + ['Mit freundlichen Grüßen', '', 'Ihr Hoxter Service-Team', esc(techName()), '', 'Hoxter GmbH', 'Haidmühlweg 5', '92665 Altenstadt a.d.Waldnaab', '', 'Homepage: <a href="https://www.hoxter.de">www.hoxter.de</a>', 'E-Mail: <a href="mailto:service@hoxter.de">service@hoxter.de</a>']
+    .map(s => '<p style="margin:0">' + (s || '&nbsp;') + '</p>').join('') + '</div>';
+}
+const b64u = t => btoa(unescape(encodeURIComponent(t)));
+function emlBlob(subj, bodyHtml, to) {
+  const html = '<html><head><meta charset="utf-8"></head><body>' + bodyHtml + '<p style="margin:0">&nbsp;</p><p style="margin:0">&nbsp;</p>' + sigHtml() + '</body></html>';
+  to = String(to || '').replace(/[\r\n<>"]/g, '').trim();
+  const h = ['From: HOXTER Service <service@hoxter.de>'].concat(to ? ['To: ' + to] : [], ['Cc: service@hoxter.de', 'Subject: =?UTF-8?B?' + b64u(subj) + '?=', 'X-Unsent: 1', 'MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64u(html).replace(/.{1,76}/g, '$&\r\n')]);
+  return new Blob([h.join('\r\n')], { type: 'message/rfc822' });
+}
+function markSent(id) { change(() => { const x = ALL.find(y => y.id === id); if (x) x.mailSent = { at: Date.now(), date: x.date || '', time: x.time || '' }; }); }
+function mailDraft(a) {
+  const to = mailTarget(a).mail;
+  const name = ('Terminbestätigung ' + [a.dealer, a.bv || a.customer, fmtNum(a.date)].filter(Boolean).join(' ')).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() + '.eml';
+  const url = URL.createObjectURL(emlBlob(subjOf(a), mailBodyHtml(a), to)), l = document.createElement('a');
+  l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  markSent(a.id);
+  toast(to ? '✉️ Entwurf an ' + to + ' gespeichert – im Download-Fenster des Browsers anklicken, dann öffnet ihn Outlook.' : '✉️ Entwurf gespeichert – anklicken, in Outlook den Empfänger eintragen und senden.');
+}
+// Ersatzweg ohne Datei: Text formatiert kopieren und Outlook mit Empfänger/Betreff öffnen
+async function mailCopy(a) {
+  const html = mailBodyHtml(a) + '<p style="margin:0">&nbsp;</p>' + sigHtml(), plain = mailBodyPlain(a);
+  let ok = false;
+  try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); ok = true; } catch (e) {}
+  location.href = 'mailto:' + encodeURIComponent(mailTarget(a).mail).replace(/%40/g, '@') + '?cc=service@hoxter.de&subject=' + encodeURIComponent(subjOf(a)) + (ok ? '' : '&body=' + encodeURIComponent(plain));
+  markSent(a.id);
+  toast(ok ? '✉️ Mail öffnet sich – den Text dort mit Strg+V einfügen.' : '✉️ Mail öffnet sich (Text ohne Formatierung).');
+}
+
+/* ---------------- Packliste (Vorschlag aus Gerät/Fall, pro Termin änderbar) ---------------- */
+function autoPack(a) {
+  const dev = String(a.device || '').trim(), txt = [a.device, a.issue, a.desc].filter(Boolean).join(', '), out = [], add = s => { if (s && !out.includes(s)) out.push(s); };
+  const hos = /\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(/\bHOS\b/i.test(dev) ? dev : txt);
+  if (hos) add('HOS ' + hos[1].toUpperCase());
+  const typ = /\b(ECKA|HAKA|UKA|BLOX|HE|GT)\b\s*([A-Z]?\d{2,3}[A-Z]?(?:\s*[\/x ]\s*\d{2,3}[A-Z]?){0,3})?(\s+Keramik)?/i.exec(/\b(ECKA|HAKA|UKA|BLOX|HE|GT)\b/i.test(dev) ? dev : txt);
+  const glas = /glas(?!halte)|scheibe/i.test(txt);
+  if (typ) {
+    const T = typ[1].toUpperCase(), size = (typ[2] || '').trim().replace(/\s*[\/x ]\s*/g, '/');
+    if (!((T === 'HE' || T === 'GT') && !size) && (T === 'ECKA' || glas)) add('Scheibe ' + T + (size ? ' ' + size : ' (Maß fehlt)') + (typ[3] ? ' Keramik' : ''));
+  }
+  if (/seilzug|zugseil/i.test(txt)) add('Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner 2x');
+  if (/u-?schiene/i.test(txt)) add('Innere U-Schiene');
+  if (/lufthebel/i.test(txt)) add('Lufthebel-Spange + Schmiermittel');
+  return out;
+}
+const packOf = a => Array.isArray(a.pack) ? a.pack : autoPack(a);
+function packHtml(a) {
+  const l = packOf(a), own = Array.isArray(a.pack);
+  return `<div class="pack"><b>📦 Material:</b>${l.map((m, i) => `<span class="chip">${esc(m)}<button data-act="pack-del" data-id="${a.id}" data-i="${i}" title="Entfernen">×</button></span>`).join('') || '<span class="src">nichts</span>'}
+    <input list="matlist" data-pack="${a.id}" placeholder="+ Material hinzufügen …">
+    ${own ? `<button class="lnk" data-act="pack-reset" data-id="${a.id}" title="Eigene Änderungen verwerfen, wieder den Vorschlag nehmen">↺ Vorschlag</button>` : '<span class="src" title="Automatisch aus Gerät und Fall – mit × oder + änderbar">automatisch</span>'}</div>`;
+}
+function addPack(id, v) { v = String(v || '').trim(); const a = ALL.find(x => x.id === id); if (!v || !a) return; change(() => { const l = packOf(a).slice(); if (!l.includes(v)) l.push(v); a.pack = l; }); setTimeout(() => { const i = document.querySelector(`[data-pack="${id}"]`); if (i) i.focus(); }, 30); }
+function dayPack(list) {
+  const m = new Map();
+  list.forEach(a => packOf(a).forEach(x => { let k = x.trim(); if (!k) return; const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(k); if (h) k = 'HOS ' + h[1].toUpperCase();
+    const e = m.get(k) || { name: k, n: 0, who: [] }; e.n++; e.who.push(String(a.bv || a.customer || a.dealer || '').replace(/^(BV|Fam\.?)\s+/i, '')); m.set(k, e); }));
+  return [...m.values()].sort((x, y) => x.name.localeCompare(y.name, 'de'));
+}
+function matList() {
+  const s = new Set(['HOS A', 'HOS AU', 'HOS AW', 'HOS AWU', 'HOS U', 'Innere U-Schiene', 'Lufthebel-Spange + Schmiermittel', 'Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner 2x']);
+  ALL.forEach(a => { packOf(a).forEach(x => s.add(x)); });
+  return [...s].sort((a, b) => a.localeCompare(b, 'de'));
+}
+
+/* ---------------- Wochenliste für Outlook ---------------- */
+function outlookHtml(opt) {
+  const list = weekApps().slice().sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time)), p = (t, st = '') => `<p style="${CAL}${st}">${t}</p>`;
+  let h = `<div style="${CAL}">${p('Servicetermine HOXTER GmbH', 'margin:0;')}<ul style="${CAL}margin-top:0;margin-bottom:12px;padding-left:40px;"><li style="${CAL}">Mitarbeiter: ${esc(techName())}</li></ul>${p(esc(settings().statusNote || 'Alle Termine sind bestätigt.'), 'margin:0 0 18px 0;')}`;
+  [...new Set(list.map(a => a.date))].forEach(d => {
+    h += p(`<b><u>${esc(fmtLong(d))}</u></b>`, 'margin:16px 0 8px 0;') + `<ul style="${CAL}margin-top:0;margin-bottom:14px;padding-left:40px;">`;
+    list.filter(a => a.date === d).forEach(a => {
+      const lbl = [a.dealer, a.bv].filter(Boolean).join(' '), det = [a.device, a.issue, a.customer, a.address].filter(Boolean).concat(a.phone ? ['Tel.: ' + a.phone] : []).map(esc).join(', ');
+      h += `<li style="${CAL}margin-bottom:8px;"><div style="${CAL}"><b>${esc(a.time.replace(':', '.'))} Uhr</b> ${esc(lbl ? 'Service ' + lbl : 'Service')}</div>`
+        + (det && !opt.short ? `<div style="${CAL}color:#333333;">${det}</div>` : '') + (opt.notes && a.note ? `<div style="${CAL}color:#555555;font-style:italic;">Hinweis: ${esc(a.note)}</div>` : '') + '</li>';
+    });
+    h += '</ul>';
+  });
+  return h + '</div>';
+}
+const wlOpt = () => ({ notes: localStorage.getItem('hxp_wl_notes') === '1', short: localStorage.getItem('hxp_wl_short') === '1' });
+function openWeekList() {
+  const o = wlOpt(), s = settings(), wp = dayPack(weekApps());
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide">
+    <h2>📋 Wochenliste ${esc($('#wkT').textContent)} für Outlook</h2>
+    <div class="grid2"><div><label class="fl">Mitarbeiter</label><input id="wl-tech" value="${esc(techName())}"></div>
+    <div><label class="fl">Statuszeile</label><input id="wl-status" value="${esc(s.statusNote || 'Alle Termine sind bestätigt.')}"></div></div>
+    <label class="chk"><input type="checkbox" id="wl-notes" ${o.notes ? 'checked' : ''}> Interne Notizen mit anzeigen</label>
+    <label class="chk"><input type="checkbox" id="wl-short" ${o.short ? 'checked' : ''}> Kurz (nur Uhrzeit und Firma, ohne Details)</label>
+    <div class="prev" id="wl-prev">${outlookHtml(o)}</div>
+    <div class="hint">📦 <b>Packliste der Woche:</b> ${wp.length ? wp.map(e => `${e.n > 1 ? e.n + '× ' : ''}<b>${esc(e.name)}</b> (${esc(e.who.filter(Boolean).join(', '))})`).join(' · ') : 'nichts Besonderes'}</div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pr" data-act="wl-copy" style="flex:1">📋 Wochenliste kopieren – dann in Outlook Strg+V</button><button class="btn" data-act="close">Schließen</button></div>
+  </div></div>`;
+}
+function setExtra(k, v) {
+  if ((settings()[k] || '') === v) return;
+  XP[k] = v; META.extra = Object.assign({}, META.extra, { [k]: v });
+  DIRTY = true; cache(); clearTimeout(wTimer); wTimer = setTimeout(push, 900);
+}
+
+/* ---------------- Woche verschieben ---------------- */
+function mwDelta() {
+  const list = weekApps(), kw = parseInt(($('#mw-kw') || {}).value, 10), y = parseInt(($('#mw-y') || {}).value, 10);
+  if (!list.length || !(kw >= 1 && kw <= 53) || !(y >= 2024 && y <= 2100)) return null;
+  const k = y + '-W' + pad(kw), target = weekMonday(k);
+  if (weekKeyOfDate(target) !== k) return null;
+  return { days: Math.round((ymdToUTC(target) - ymdToUTC(weekMonday(WEEK))) / 86400000), k, kw, y };
+}
+function openMoveWeek() {
+  if (!weekApps().length) { toast('In dieser Woche sind keine Termine zum Verschieben.'); return; }
+  const nx = parseWeekKey(weekKeyOfDate(addDays(weekMonday(WEEK), 7)));
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in">
+    <h2>🗓 Woche verschieben</h2>
+    <p class="hint" style="font-size:14px">Alle <b>${weekApps().length} Termine</b> aus ${esc($('#wkT').textContent)} wandern mit gleichem Wochentag und gleicher Uhrzeit in die Zielwoche.</p>
+    <div class="grid2"><div><label class="fl">Ziel-KW</label><input type="number" id="mw-kw" min="1" max="53" value="${nx.kw}"></div><div><label class="fl">Jahr</label><input type="number" id="mw-y" value="${nx.year}"></div></div>
+    <label class="chk"><input type="checkbox" id="mw-reset"> Status zurücksetzen (alle wieder „offen“)</label>
+    <div class="info" id="mw-prev"></div>
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pr" id="mw-ok" data-act="mw-ok" style="flex:1">Verschieben</button><button class="btn" data-act="close">Abbrechen</button></div>
+  </div></div>`;
+  mwPreview();
+}
+function mwPreview() {
+  const r = mwDelta(), box = $('#mw-prev'), ok = $('#mw-ok'); if (!box) return;
+  if (!r) { box.className = 'info warn'; box.textContent = 'Bitte eine gültige Kalenderwoche und ein Jahr eingeben.'; ok.disabled = true; return; }
+  const there = ALL.filter(a => weekKeyOfDate(a.date) === r.k && weekKeyOfDate(a.date) !== WEEK).length;
+  box.className = 'info' + (there ? ' warn' : '');
+  box.innerHTML = `→ <b>KW ${r.kw} / ${r.y}</b> (Mo ${fmtNum(weekMonday(r.k))}), Verschiebung um ${(r.days > 0 ? '+' : '') + r.days} Tage` + (there ? `<br>Achtung: In KW ${r.kw} sind schon ${there} Termine. Sie bleiben, die verschobenen kommen dazu.` : '');
+  ok.disabled = r.days === 0;
+}
+function doMoveWeek() {
+  const r = mwDelta(); if (!r || !r.days) return;
+  const reset = $('#mw-reset').checked, ids = new Set(weekApps().map(a => a.id)), from = $('#wkT').textContent;
+  if (EDIT !== null && ids.has(EDIT)) clearForm(false);
+  change(() => { ALL.forEach(a => { if (!ids.has(a.id)) return; a.date = addDays(a.date, r.days); if (reset) a.status = 'none'; }); });
+  closeSheet(false); WEEK = r.k; render(); toast('🗓 Woche verschoben: ' + from + ' → KW ' + r.kw + ' / ' + r.y);
+}
+
+/* ---------------- Offen-Liste: vergangene Termine (8 Wochen) ohne Schlussbericht ---------------- */
+function offenApps() {
+  const t = todayYmd(), from = addDays(t, -56);
+  return ALL.filter(a => a.date && a.date < t && a.date >= from && !a.done && !((BOGEN[a.id] || {}).status === 'erledigt')).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+}
+function updateOffen() { const c = $('#ocnt'), n = offenApps().length; c.textContent = n; c.classList.toggle('zero', !n); if ($('#ol-list')) renderOffen(); }
+function openOffen() {
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>📌 Offen – vergangene Termine ohne Schlussbericht</h2>
+    <p class="hint">Letzte 8 Wochen. Ein Termin verschwindet, sobald der Bogen als erledigt gespeichert ist oder du ihn abhakst.</p>
+    <div id="ol-list"></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="close">Schließen</button></div></div></div>`;
+  renderOffen(); loadSide(true).then(updateOffen);
+}
+function renderOffen() {
+  const list = offenApps(); let lw = '';
+  $('#ol-list').innerHTML = !list.length ? '<div class="info">✓ Alles erledigt – zu allen vergangenen Terminen gibt es einen Schlussbericht.</div>' : list.map(a => {
+    const wk = weekKeyOfDate(a.date), w = parseWeekKey(wk), head = wk !== lw ? `<div class="ow">KW ${w.kw} / ${w.year}</div>` : ''; lw = wk;
+    const b = BOGEN[a.id];
+    return head + `<div class="orow"><div class="t"><span class="src">${esc(fmtLong(a.date))}, ${esc(a.time)}</span><br><b>${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</b>${a.address ? ' · ' + esc(a.address) : ''}<br><span class="src">${b ? 'Bogen angefangen – Schlussbericht fehlt' : 'noch kein Bogen'}</span></div>
+      <button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
+  }).join('');
+}
+
 /* ---------------- Anzeige ---------------- */
 function devBadge(dev) {
   dev = String(dev || '').trim(); if (!dev) return '';
@@ -405,11 +722,12 @@ function render() {
     html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
       <span class="plz" title="Tages-PLZ-Zeile">${esc(plzLine)}</span>
       <button class="btn sm" data-act="copy-plz" data-d="${d}">📋 PLZ-Zeile</button>
-      <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button></div>
+      <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
+      ${(dp => dp.length ? `<div class="dpack">📦 ${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</div>` : '')(dayPack(apps))}</div>
       ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
   });
-  $('#week').innerHTML = html;
-  renderBanner();
+  $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
+  renderBanner(); updateOffen();
 }
 function card(a, clash) {
   return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}" id="ap-${a.id}">
@@ -419,12 +737,16 @@ function card(a, clash) {
       ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
     </div>
-    <div class="ttl">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${a.mailSent ? `<span class="tag" title="Terminbestätigung erstellt">✉️✓ ${new Date(a.mailSent.at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}${a.mailSent.date !== a.date || a.mailSent.time !== a.time ? ' ⚠ danach geändert' : ''}</span>` : ''}</div>
+    <div class="ttl">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
     ${a.desc || a.issue ? `<div class="case">📋 ${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
     <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.device ? 'Gerät: ' + esc(a.device) : ''].filter(Boolean).join(' · ')}</div>
     <div class="meta">${a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'}</div>
     <div class="note"><span class="hint" style="margin:0">📝</span><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="Interne Notiz (z. B. Hund, Rückrufzeit, Ersatzteil) …"></div>
+    ${packHtml(a)}
+    ${mailRowHtml(a)}
     <div class="acts">
+      <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">✉️ Terminbestätigung</button>
+      <button class="lnk" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">ohne Datei</button>
       <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
       ${a.address ? `<button class="btn sm blue" data-act="route-prev" data-id="${a.id}">🗺 Von Termin</button>` : ''}
       <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
@@ -506,7 +828,7 @@ function restoreDraft() {
 function flash(id) { setTimeout(() => { const el = $('#ap-' + id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2300); }, 60); }
 function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; render(); window.scrollTo(0, 0); }
 function stepWeek(n) { gotoWeek(weekKeyOfDate(addDays(weekMonday(WEEK), n * 7))); }
-function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); render(); flash(id); }
+function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); render(); flash(id); }
 
 /* WhatsApp-Text für nicht erreichte Kunden (wie bisher) */
 function waText(a) {
@@ -578,11 +900,34 @@ document.addEventListener('click', async e => {
       if (!apps.length) { toast('Für diesen Tag ist keine Adresse hinterlegt.'); break; }
       const via = apps.slice(0, -1).slice(0, 9); if (apps.length > 10) toast('Google Maps erlaubt höchstens 9 Zwischenstopps.');
       window.open(mapsDir(apps[apps.length - 1], startLoc(), via), '_blank', 'noopener'); break; }
+    case 'mail': if (a) mailDraft(a); break;
+    case 'mail-copy': if (a) mailCopy(a); break;
+    case 'pack-del': if (a) change(() => { const l = packOf(a).slice(); l.splice(+el.dataset.i, 1); a.pack = l; }); break;
+    case 'pack-reset': if (a) change(() => { delete a.pack; }); break;
+    case 'weeklist': openWeekList(); break;
+    case 'wl-copy': {
+      const o = wlOpt(), html = outlookHtml(o), tmp = document.createElement('div'); tmp.innerHTML = html;
+      try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([tmp.innerText], { type: 'text/plain' }) })]); toast('📋 Wochenliste kopiert – jetzt in Outlook mit Strg+V einfügen.'); }
+      catch (err) { toast('Kopieren ging nicht – bitte den weißen Kasten mit der Maus markieren und kopieren.'); }
+      break; }
+    case 'moveweek': openMoveWeek(); break;
+    case 'mw-ok': doMoveWeek(); break;
+    case 'offen': openOffen(); break;
+    case 'abhaken': if (a) { change(() => { a.done = true; }, '✓ Abgehakt: ' + (a.bv || a.customer || a.dealer || 'Termin')); } break;
     case 'copy-plz': { const t = el.closest('.dh').querySelector('.plz').textContent; await copyText(t); toast('📋 Kopiert: ' + t); break; }
   }
 });
 // Datum/Uhrzeit/Notiz direkt in der Karte ändern
 document.addEventListener('change', e => {
+  const t = e.target, tid = t.id || '';
+  if (t.dataset && t.dataset.pack) { const v = t.value; t.value = ''; addPack(Number(t.dataset.pack), v); return; }
+  if (tid === 'wl-notes' || tid === 'wl-short') { localStorage.setItem(tid === 'wl-notes' ? 'hxp_wl_notes' : 'hxp_wl_short', t.checked ? '1' : '0'); $('#wl-prev').innerHTML = outlookHtml(wlOpt()); return; }
+  if (tid === 'wl-tech' || tid === 'wl-status') { setExtra(tid === 'wl-tech' ? 'techName' : 'statusNote', t.value.trim()); $('#wl-prev').innerHTML = outlookHtml(wlOpt()); return; }
+  if (t.dataset && t.dataset.f === 'mailTo') {
+    const id = Number(t.dataset.id), v = t.value.trim();
+    change(() => { const x = ALL.find(y => y.id === id); if (!x) return; if (v) x.mailTo = v; else delete x.mailTo; }, v ? '📧 Gemerkt: ' + v : 'Wieder automatischer Vorschlag');
+    return;
+  }
   const f = e.target.dataset && e.target.dataset.f; if (!f) return;
   const id = Number(e.target.dataset.id), a = ALL.find(x => x.id === id), v = e.target.value; if (!a) return;
   if ((f === 'date' || f === 'time') && !v) { e.target.value = a[f]; return; }
@@ -591,7 +936,10 @@ document.addEventListener('change', e => {
   if (f === 'note') return;
   flash(id);
 });
+document.addEventListener('input', e => { if (e.target.id === 'mw-kw' || e.target.id === 'mw-y') mwPreview(); });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet();
+  if (e.target.dataset && e.target.dataset.pack && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; addPack(Number(e.target.dataset.pack), v); return; }
   if (e.target.dataset && e.target.dataset.f && e.key === 'Enter') e.target.blur();
   if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); $('#q').focus(); $('#q').select(); runSearch(); }
   if (e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowLeft') stepWeek(-1); if (e.key === 'ArrowRight') stepWeek(1); }
@@ -620,6 +968,7 @@ window.addEventListener('online', () => { if (DIRTY) push(); else pull(false); }
 window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(renderBanner, 60000);
 
+prepKT();
 restoreDraft();
 render();
 if (G.on) G.loadGis().catch(() => {});
