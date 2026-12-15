@@ -7,7 +7,9 @@
    ===================================================================== */
 'use strict';
 const HXD = (() => {
-  const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+  // Lesen + eigene Dateien anlegen (nur für die Fotos; fremde Dateien bleiben schreibgeschützt)
+  const SC_READ = 'https://www.googleapis.com/auth/drive.readonly', SC_FILE = 'https://www.googleapis.com/auth/drive.file';
+  const SCOPE = SC_READ + ' ' + SC_FILE;
   const BUILTIN_CLIENT_ID = '1065318840704-e5j0ad5588q7ue59cj1k45p5uq72r2ot.apps.googleusercontent.com';   // Google Cloud Projekt „HOXTER Unterwegs“
   const API = 'https://www.googleapis.com/drive/v3/files';
   const FILE = 'tourenplaner.json';
@@ -40,21 +42,22 @@ const HXD = (() => {
         client_id: clientId(), scope: SCOPE,
         callback: r => {
           if (r.error) { no(new Error(r.error_description || r.error)); return; }
-          if (!google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE)) { no(new Error('Der Zugriff auf Google Drive wurde nicht erlaubt.')); return; }
+          if (!google.accounts.oauth2.hasGrantedAllScopes(r, SC_READ)) { no(new Error('Der Zugriff auf Google Drive wurde nicht erlaubt.')); return; }
+          D.file = google.accounts.oauth2.hasGrantedAllScopes(r, SC_FILE);
           D.token = r.access_token; D.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; D.on = true; D.err = ''; save(); ok();
         },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? 'Anmeldung abgebrochen.'
           : e && e.type === 'popup_failed_to_open' ? 'Das Google-Fenster wurde blockiert. Bitte nochmal tippen.'
           : 'Anmeldung fehlgeschlagen.'))
       });
-      tc.requestAccessToken({ prompt: D.on ? '' : 'consent' });
+      tc.requestAccessToken({ prompt: D.on && D.file ? '' : 'consent' });
     });
     if (window.google && google.accounts && google.accounts.oauth2) return go();
     return loadGis().then(go);
   }
 
-  async function api(url) {
-    const r = await fetch(url, { headers: { Authorization: 'Bearer ' + D.token } });
+  async function api(url, opt = {}) {
+    const r = await fetch(url, Object.assign({}, opt, { headers: Object.assign({ Authorization: 'Bearer ' + D.token }, opt.headers || {}) }));
     if (r.status === 401) { D.token = ''; D.exp = 0; save(); const e = new Error('Anmeldung abgelaufen.'); e.auth = true; throw e; }
     if (!r.ok) { const e = new Error('Google Drive antwortet nicht (' + r.status + ').'); e.status = r.status; throw e; }
     return r;
@@ -141,6 +144,82 @@ const HXD = (() => {
     return h;
   }
 
+  /* ---------------- Fotos für den Bogen ----------------
+     Jedes Foto wird verkleinert (max. 1600 px), auf dem Handy zwischengespeichert und dann nach
+     Google Drive geladen: Ordner „HOXTER Fotos“ / „<Termin-Nr> <Name>“. Der Bogen am Surface holt sie dort ab.
+     Ohne Netz oder Anmeldung bleiben sie in der Warteschlange und gehen später raus. */
+  const FROOT = 'HOXTER Fotos', FOLDER = 'application/vnd.google-apps.folder', UP = 'https://www.googleapis.com/upload/drive/v3/files';
+  let FC = load('hxu_fcount', {}), PEND = {}, upBusy = false, dbP = null;
+  function db() {
+    if (!dbP) dbP = new Promise((ok, no) => { const r = indexedDB.open('hxu_fotos', 1); r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'key' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+    return dbP;
+  }
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction('q', mode), s = t.objectStore('q'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => no(t.error); }); };
+  async function countPending() { const all = await tx('readonly', s => s.getAll()); PEND = {}; (all || []).forEach(x => { PEND[x.tid] = (PEND[x.tid] || 0) + 1; }); return all || []; }
+  function shrink(f) {
+    return new Promise((ok, no) => {
+      const u = URL.createObjectURL(f), i = new Image();
+      i.onload = () => { const s = Math.min(1, 1600 / Math.max(i.width, i.height)), c = document.createElement('canvas'); c.width = Math.round(i.width * s); c.height = Math.round(i.height * s); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? ok(b) : no(new Error('Bild')), 'image/jpeg', 0.85); };
+      i.onerror = () => { URL.revokeObjectURL(u); no(new Error('Das Bild konnte nicht gelesen werden.')); };
+      i.src = u;
+    });
+  }
+  const q = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  async function findOrMake(name, parent, contains) {
+    const cond = contains ? `name contains '${q(name)}'` : `name='${q(name)}'`;
+    const j = await (await api(`${API}?q=${encodeURIComponent(`'${parent}' in parents and ${cond} and mimeType='${FOLDER}' and trashed=false`)}&fields=files(id,name)&orderBy=createdTime`)).json();
+    const f = (j.files || []).find(x => !contains || x.name.split(' ')[0] === name);
+    if (f) return f.id;
+    return null;
+  }
+  async function mkFolder(name, parent) {
+    return (await (await api(`${API}?fields=id`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, mimeType: FOLDER, parents: [parent] }) })).json()).id;
+  }
+  async function termFolder(tid, label) {
+    const fc = load('hxu_fdirs', {}); if (fc[tid]) return fc[tid];
+    const root = (await findOrMake(FROOT, 'root')) || await mkFolder(FROOT, 'root');
+    const id = (await findOrMake(String(tid), root, true)) || await mkFolder((String(tid) + ' ' + String(label || '').replace(/[\\/:*?"<>|]+/g, ' ')).trim(), root);
+    fc[tid] = id; store('hxu_fdirs', fc); return id;
+  }
+  async function upload(manual) {
+    if (upBusy) return;
+    const all = await countPending(); refreshUi();
+    if (!all.length) return;
+    if (!tokenOk() || !D.file) {
+      if (!manual) return;
+      try { await login(); } catch (e) { toast(e.message); return; }
+      if (!D.file) { toast('Für die Fotos bitte beim Anmelden auch „Dateien erstellen“ erlauben.'); return; }
+    }
+    upBusy = true; refreshUi(); let n = 0;
+    try {
+      for (const x of all) {
+        const dir = await termFolder(x.tid, x.label), b = 'hxf' + Date.now().toString(36);
+        const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name: x.name, parents: [dir] })}\r\n--${b}\r\nContent-Type: image/jpeg\r\n\r\n`, x.blob, `\r\n--${b}--`]);
+        try { await api(`${UP}?uploadType=multipart&fields=id`, { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body }); }
+        catch (e) { if (e.status === 404) { const fc = load('hxu_fdirs', {}); delete fc[x.tid]; store('hxu_fdirs', fc); } throw e; }
+        await tx('readwrite', s => s.delete(x.key));
+        FC[x.tid] = (FC[x.tid] || 0) + 1; store('hxu_fcount', FC); n++;
+      }
+      toast('📷 ' + n + ' Foto' + (n === 1 ? '' : 's') + ' hochgeladen – im Bogen am Surface abrufbar');
+    } catch (e) { if (manual || !e.auth) toast(n ? n + ' Fotos hochgeladen, der Rest folgt: ' + e.message : 'Fotos noch nicht hochgeladen: ' + e.message); }
+    finally { upBusy = false; await countPending(); refreshUi(); }
+  }
+  async function addFotos(a, files) {
+    let k = 0;
+    for (const f of files) {
+      try {
+        const blob = await shrink(f), ts = new Date(), nm = 'Foto_' + ts.toISOString().slice(0, 19).replace(/[-:T]/g, '') + '_' + (++k) + '.jpg';
+        await tx('readwrite', s => s.put({ key: Date.now() + '_' + k, tid: String(a.id), label: a.bv || a.customer || '', name: nm, blob }));
+      } catch (e) { toast(e.message); }
+    }
+    await countPending(); refreshUi();
+    if (k) toast('📷 ' + k + ' Foto' + (k === 1 ? '' : 's') + ' gespeichert' + (tokenOk() && D.file ? ' – wird hochgeladen …' : ' – zum Hochladen auf „⬆ hochladen“ tippen'));
+    upload(false);
+  }
+  countPending().then(refreshUi).catch(() => {});
+  window.addEventListener('online', () => upload(false));
+  setInterval(() => upload(false), 60000);
+
   /* Automatik: beim Öffnen, beim Zurückkehren in die App und alle 3 Minuten */
   function auto(force) {
     if (!D.on || !tokenOk() || document.hidden) return;
@@ -153,7 +232,8 @@ const HXD = (() => {
   setTimeout(() => auto(true), 300);
 
   return {
-    connect, disconnect, sync, boxHtml,
+    connect, disconnect, sync, boxHtml, addFotos, upload,
+    fotoCount: id => FC[String(id)] || 0, fotoPending: id => PEND[String(id)] || 0, get uploading() { return upBusy; },
     preload: () => loadGis().catch(() => {}),
     get on() { return !!D.on; },
     get ready() { return !!clientId(); },

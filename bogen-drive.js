@@ -99,6 +99,60 @@
     }
   }
 
+  /* Fotos vom Handy: Google Drive „HOXTER Fotos/<Termin-Nr> …“ – neue Bilder erscheinen unter „Fotos“
+     und werden mit einem Tipp in den Bogen übernommen (verkleinert wie bisher). */
+  function hxFotos() {
+    const th = document.getElementById('thumbs'), box = document.createElement('div');
+    box.id = 'hxfoto'; box.style.cssText = 'margin-top:12px'; th.after(box);
+    const cache = {}; let busy = false, last = '';
+    const taken = () => new Set(photos.map(p => p.src).filter(Boolean));
+    async function list() {
+      if (!bogenTermin) return null;
+      const root = (await G.list(`name='HOXTER Fotos' and mimeType='${FOLDER}' and trashed=false`, 'files(id)', 'createdTime'))[0];
+      if (!root) return [];
+      const dirs = (await G.list(`'${root.id}' in parents and name contains '${q(bogenTermin)}' and mimeType='${FOLDER}' and trashed=false`, 'files(id,name)', 'createdTime')).filter(d => d.name.split(' ')[0] === String(bogenTermin));
+      let out = [];
+      for (const d of dirs) out = out.concat(await G.list(`'${d.id}' in parents and mimeType contains 'image/' and trashed=false`, 'files(id,name,createdTime)', 'createdTime'));
+      return out;
+    }
+    async function blobOf(id) { if (!cache[id]) cache[id] = (await G.api(`${API}/${id}?alt=media`)).blob(); return cache[id]; }
+    async function take(f) {
+      const b = await blobOf(f.id), p = await shrink(new File([b], f.name, { type: b.type || 'image/jpeg' }));
+      p.src = f.id; photos.push(p); drawThumbs();
+    }
+    async function refresh(force) {
+      if (busy || document.hidden || !G.tokenOk() || !navigator.onLine) { if (!bogenTermin) box.innerHTML = ''; return; }
+      if (!bogenTermin) { box.innerHTML = ''; return; }
+      busy = true;
+      try {
+        const fs = await list(), have = taken(), neu = (fs || []).filter(f => !have.has(f.id)), key = bogenTermin + '|' + neu.map(f => f.id).join(',');
+        if (key === last && !force) return; last = key;
+        box.innerHTML = '';
+        if (!fs || !fs.length) { box.innerHTML = '<div style="font-size:13px;color:var(--mut)">📱 Noch keine Fotos vom Handy zu diesem Termin (Handy-App → „📷 Fotos für den Bogen“).</div>'; return; }
+        const h = document.createElement('div'); h.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-weight:700';
+        h.textContent = neu.length ? `📱 ${neu.length} neue${neu.length === 1 ? 's' : ''} Foto${neu.length === 1 ? '' : 's'} vom Handy – antippen zum Übernehmen` : `📱 Alle ${fs.length} Handy-Fotos sind im Bogen ✓`;
+        if (neu.length > 1) { const all = document.createElement('button'); all.type = 'button'; all.className = 'btn small'; all.textContent = 'Alle übernehmen';
+          all.onclick = async () => { all.disabled = true; for (const f of neu) { try { await take(f); } catch (e) {} } refresh(true); }; h.append(all); }
+        box.append(h);
+        const g = document.createElement('div'); g.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:8px';
+        for (const f of neu) {
+          const d = document.createElement('div'); d.className = 'th'; d.style.cssText = 'cursor:pointer;outline:3px dashed #3b82f6;outline-offset:-3px'; d.title = 'Antippen: in den Bogen übernehmen';
+          const im = new Image(); blobOf(f.id).then(b => { im.src = URL.createObjectURL(b); }).catch(() => {});
+          d.append(im); d.onclick = async () => { d.style.opacity = '.4'; try { await take(f); } catch (e) { st('Foto konnte nicht geladen werden.'); } refresh(true); };
+          g.append(d);
+        }
+        box.append(g);
+      } catch (e) { console.warn('Handy-Fotos', e); }
+      finally { busy = false; }
+    }
+    setInterval(() => refresh(false), 15000);
+    window.addEventListener('focus', () => refresh(false));
+    window.addEventListener('hx-login', () => refresh(true));
+    window.hxFotoRefresh = refresh;
+    window.addEventListener('hashchange', () => setTimeout(() => refresh(true), 2500));
+    setTimeout(() => refresh(true), 1500);
+  }
+
   const ROOT = new Dir('Google Drive', rootId);
   window.hxDirGet = async () => ROOT;
   window.HXROOT = ROOT;
@@ -115,6 +169,7 @@
       updDir(); dirH = ROOT;
       try { await linkFolder(); } catch (e) {}
       try { await autoFile(true); } catch (e) {}
+      try { window.hxFotoRefresh(true); } catch (e) {}
       st('Mit Google Drive verbunden – der Bogen wird automatisch gespeichert.');
     };
     b.onclick = async () => {
@@ -125,6 +180,7 @@
     // Nachholen, was ohne Internet/Anmeldung nicht gespeichert werden konnte
     setInterval(() => { updDir(); if (G.tokenOk() && navigator.onLine) autoFile(); }, 60000);
     window.addEventListener('online', () => { if (G.tokenOk()) autoFile(); });
+    hxFotos();
     G.loadGis().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     updDir();

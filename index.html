@@ -303,6 +303,9 @@ function card(a, isNext) {
       <button class="btn" data-act="msg" data-id="${a.id}" ${phones.length ? '' : 'disabled'}>💬 Bin unterwegs</button>
       <button class="btn" data-act="done" data-id="${a.id}">${done ? '↺ Doch offen' : '✓ Erledigt'}</button>
     </div>
+    ${drv() ? (() => { const n = drv().fotoCount(a.id), p = drv().fotoPending(a.id); return `<div class="row2">
+      <button class="btn" data-act="foto" data-id="${a.id}">📷 Fotos für den Bogen${n ? ` <small style="opacity:.8">(${n} in Drive)</small>` : ''}</button>
+      ${p ? `<button class="btn" data-act="foto-up" style="color:var(--warn);border-color:var(--warn)">${drv().uploading ? '⏳ lädt hoch …' : `⬆ ${p} hochladen`}</button>` : ''}</div>`; })() : ''}
     ${a.desc ? `<details><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
   </article>`;
 }
@@ -506,6 +509,13 @@ document.addEventListener('click', async e => {
     case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
     case 'msg': if (a) openMsg(a); break;
+    case 'foto': if (a && drv()) {
+      if (!drv().on) { toast('Für die Fotos zuerst unter ⚙ mit Google Drive verbinden.'); break; }
+      let inp = $('#foto-in');
+      if (!inp) { inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true; inp.id = 'foto-in'; inp.hidden = true; document.body.appendChild(inp);
+        inp.onchange = () => { const t = findA(inp.dataset.id), fs = [...inp.files]; inp.value = ''; if (t && fs.length) drv().addFotos(t, fs); }; }
+      inp.dataset.id = a.id; inp.click(); } break;
+    case 'foto-up': if (drv()) drv().upload(true); break;
     case 'pack-range': PACK_RANGE = el.dataset.r; PACK_OPEN = true; render(); break;
     case 'day-ok': {
       const n = el.dataset.n, items = packList(dayList(DAY)).filter(x => isCustomer(x) && !doneOf(x) && matsOf(x).some(m => m.n === n));

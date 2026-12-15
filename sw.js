@@ -1,5 +1,5 @@
-/* HOXTER Unterwegs – Service Worker: App offline verfügbar machen, Erinnerungen anklicken */
-const CACHE = 'hx-unterwegs-v5';
+﻿/* HOXTER Unterwegs â€“ Service Worker: App offline verfÃ¼gbar machen, Erinnerungen anklicken */
+const CACHE = 'hx-unterwegs-v6';
 const FILES = ['./', './index.html', './drive.js', './manifest.webmanifest', './planer.html', './gdrive.js', './planer.webmanifest',
   './bogen.html', './bogen-drive.js', './pdf-lib.min.js', './bogen.webmanifest', './icon-192.png', './icon-512.png'];
 
