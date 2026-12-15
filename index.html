@@ -342,11 +342,20 @@ function suggestMats(a) {
   if (/luftschweller/.test(t)) add('Luftschweller');
   return out;
 }
+/* Packliste kurz halten: Scheibendichtungen sind immer im Auto (fallen weg),
+   HOS-Teile nur als „HOS A“ / „HOS AU“ / „HOS AW“ … ohne Einzelteile. */
+function normMat(n) {
+  n = String(n || '').trim();
+  if (!n || /scheibendichtung/i.test(n)) return '';
+  const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(n);
+  return h ? 'HOS ' + h[1].toUpperCase() : n;
+}
 function matsOf(a) {
   const o = OV[a.id] || {}, removed = o.matRemoved || [];
-  const plan = (Array.isArray(a.pack) ? a.pack : []).map(n => ({ n, src: 'plan' }));
-  const sug = plan.length ? [] : suggestMats(a).map(n => ({ n, src: 'vorschlag' }));
-  const own = (o.matExtra || []).map(n => ({ n, src: 'eigen' }));
+  const nm = (l, src) => l.map(n => ({ n: normMat(n), src })).filter(m => m.n);
+  const hasPlan = Array.isArray(a.pack) && a.pack.length, plan = nm(hasPlan ? a.pack : [], 'plan');
+  const sug = hasPlan ? [] : nm(suggestMats(a), 'vorschlag');
+  const own = nm(o.matExtra || [], 'eigen');
   const seen = new Set();
   return [...plan, ...sug, ...own].filter(m => !removed.includes(m.n) && !seen.has(m.n) && seen.add(m.n))
     .map(m => ({ ...m, ok: !!(o.matOk && o.matOk[m.n]) }));
