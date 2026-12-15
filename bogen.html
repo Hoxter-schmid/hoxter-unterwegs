@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HOXTER Bogen</title><link rel="manifest" href="bogen.webmanifest"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#231f20">
+<style>
+:root{--bg:#fff;color-scheme:light;--card:#fff;--ink:#1c1b1c;--mut:#666;--bar:#bfbfbf;--hd:#231f20;--ok:#231f20;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.sheet{max-width:880px;margin:16px auto;background:var(--card);border:1px solid #ddd;overflow:hidden}
+.hd{background:#231f20;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:26px 28px}
+.hd h1{margin:0;font-size:20px}
+.logo{height:26px;width:auto;display:block}
+.bar{background:var(--bar);padding:14px 28px;display:flex;flex-wrap:wrap;gap:12px 32px;font-weight:700}
+.bar label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.bar input{width:24px;height:24px;accent-color:var(--ok)}
+.body{padding:22px 28px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+.sec{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.03em;margin:22px 0 8px}
+.sec:after{content:"";flex:1;border-top:2px solid var(--ink)}
+.row{display:grid;grid-template-columns:120px 1fr;gap:8px;align-items:end;margin:6px 0}
+.row span{color:var(--mut);font-size:14px;padding-bottom:6px}
+input[type=text],input[type=email],input[type=tel],input[type=date],input[type=time],textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1.5px solid var(--ink);padding:6px 2px;border-radius:0}
+textarea{border:1.5px solid var(--ink);min-height:200px;padding:8px;resize:vertical}
+input:focus,textarea:focus{outline:2px solid #3b82f6;outline-offset:1px}
+.sig{background:#fff;border:1px solid #999;width:100%;aspect-ratio:10/3;touch-action:none;display:block}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px 18px;cursor:pointer;background:#231f20;color:#fff}
+:root:not([data-theme="light"]) .btn.sec2{background:transparent}
+.btn.sec2{background:transparent;color:var(--ink);border:1.5px solid var(--ink)}
+.small{padding:6px 10px;font-size:13px}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-top:10px}
+.th{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:#0002}
+.th img{width:100%;height:100%;object-fit:cover}
+.th button{position:absolute;top:4px;right:4px;padding:2px 8px;font-size:16px;line-height:1.2}
+.send{background:var(--bar);padding:20px 28px}.send .row span{color:var(--ink)}select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:transparent;border:1.5px solid var(--ink);padding:8px;border-radius:0}details{font-size:14px}summary{cursor:pointer;color:var(--mut)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+#st{margin-top:12px;min-height:1.4em;font-size:14px}
+.ft{padding:16px 28px 22px;font-size:12px;color:var(--mut);display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ft b{color:var(--ink)}.ml{margin-left:128px}.miss{outline:2px solid #b00020!important;outline-offset:1px}.hid,.hid2{display:none!important}.pen{border:0;background:transparent;color:var(--mut);cursor:pointer;font-size:15px;padding:0 4px;border-radius:4px}.pen:hover{background:#0001}.more{background:transparent;border:0;color:var(--mut);text-decoration:underline;cursor:pointer;font:inherit;font-size:13px;padding:4px 0;margin:2px 0}@media(max-width:620px){.ml{margin-left:113px}}
+@media(max-width:620px){.cols{grid-template-columns:1fr}.row{grid-template-columns:105px 1fr}.hd h1{font-size:16px}.logo{height:18px}.ft{grid-template-columns:1fr}}
+
+:root[data-theme="dark"]{--bg:#121316;color-scheme:dark;--card:#1b1d22;--ink:#f0f1f4;--mut:#9aa0ab;--bar:#262930;--hd:#16181c;--ok:#e5e7eb}
+:root[data-theme="dark"] .sheet{border-color:#2f333d}
+:root[data-theme="dark"] .hd{background:var(--hd);border-bottom:1px solid #2f333d}
+:root[data-theme="dark"] button,:root[data-theme="dark"] .btn{background:#2d313a;color:#f0f1f4;border:1px solid #3f4451}
+:root[data-theme="dark"] .btn.sec2{background:transparent;color:var(--ink);border:1.5px solid #6b7280}
+:root[data-theme="dark"] select option{background:#1b1d22;color:#f0f1f4}
+:root[data-theme="dark"] .pen{color:#9aa0ab}
+:root[data-theme="dark"] .pen:hover{background:#fff2}
+:root[data-theme="dark"] .more{color:#9aa0ab}
+:root[data-theme="dark"] #km{color:var(--mut)!important}
+:root[data-theme="dark"] #clr{background:#2d313a!important;color:#f0f1f4!important;border-color:#6b7280!important}
+:root[data-theme="dark"] #prev #clr{background:#fff!important;color:#777!important;border:1px solid #bbb!important}
+:root[data-theme="dark"] #prev .btn{background:#231f20;color:#fff;border:0}
+:root[data-theme="dark"] #prev{background:#fff!important;color:#1c1b1c!important;color-scheme:light}
+:root[data-theme="dark"] #olist{background:#1b1d22!important;color:#f0f1f4!important}
+:root[data-theme="dark"] #olist>div>div:first-child{background:#1b1d22!important;border-bottom-color:#2f333d!important}
+</style></head><body>
+<div class="sheet">
+<div class="hd"><h1>Reklamations-Erfassungsbogen</h1><img class="logo" id="logo" alt="hoxter" src="data:image/png;base64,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"></div>
+<div class="bar" id="art"><label><input type="checkbox" value="Garantie">Garantie</label><label><input type="checkbox" value="Kulanz">Kulanz</label><label><input type="checkbox" value="bezahlter Service">bezahlter Service</label><label><input type="checkbox" value="Transportschaden">Transportschaden</label></div>
+<div class="body">
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sec2 small" id="themebtn" type="button" title="Hell-/Dunkelmodus wechseln">🌙 Dunkel</button><button class="btn small" id="prevbtn" type="button">Vorschau zum Unterschreiben</button><button class="btn sec2 small" id="openf" type="button">Bogen öffnen</button><button class="btn sec2 small" id="newsheet" type="button">Neuer Bogen</button><input type="file" id="loadf" accept=".json,application/json" hidden></div>
+<div style="margin:10px 0 4px"><div style="font-size:14px;color:var(--mut);margin-bottom:4px">Fall einfügen (Zeile aus deiner Liste, mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.)</div><textarea id="fallin" style="min-height:70px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:14px"></span></div></div>
+<div class="cols">
+<div><div class="sec">Endkundenadresse</div>
+<div class="row"><span>Name</span><input type="text" id="ek_name" autocomplete="name"></div>
+<div class="row"><span>Straße</span><input type="text" id="ek_str" autocomplete="street-address"></div>
+<div class="row"><span>PLZ/Ort</span><input type="text" id="ek_plz" autocomplete="postal-code"></div>
+<div class="row"><span>Telefonnummer</span><input type="tel" id="ek_tel"></div>
+<div class="row"><span>E-Mail</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email"></div></div>
+<div><div class="sec">Ofenbaubetrieb</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><select id="obsel" aria-label="Ofenbaubetrieb wählen" style="flex:1;min-width:140px;width:auto"></select><button class="btn sec2 small" id="obadd" type="button">+ Betrieb speichern</button><button class="btn sec2 small" id="obdel" type="button">Löschen</button></div>
+<div class="row"><span>Name</span><input type="text" id="ob_name" list="dl_ob" autocomplete="off"><datalist id="dl_ob"></datalist></div>
+<div class="row"><span>Straße</span><input type="text" id="ob_str"></div>
+<div class="row"><span>PLZ/Ort</span><input type="text" id="ob_plz"></div>
+<div class="row"><span>Telefonnummer Ansprechpartner</span><input type="tel" id="ob_tel"></div></div>
+</div>
+<div class="sec">Produktbeschreibung</div>
+<div class="row"><span>Typbezeichnung</span><input type="text" id="typ"></div>
+<div class="row"><span>Ausführung/Farbe</span><input type="text" id="farbe"></div>
+<div class="row"><span>Anbau/Blendrahmen</span><input type="text" id="anbau"></div>
+<div class="sec">Notizen</div>
+<div class="row"><span>Uhrzeit von / bis</span><div style="display:flex;gap:8px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div></div>
+<textarea id="notes" aria-label="Notizen"></textarea>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tplsel" aria-label="Textbaustein wählen" style="flex:1;min-width:160px;width:auto"></select><button class="btn sec2 small" id="tpladd" type="button">In Notizen einfügen</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="tplnew" placeholder="Neuen Textbaustein in die Auswahlliste aufnehmen" style="flex:1;min-width:160px;width:auto"><button class="btn sec2 small" id="tplsave" type="button">+ Zur Liste</button><button class="btn sec2 small" id="tpldel" type="button">Gewählten aus Liste löschen</button></div></div>
+<div class="sec">Fotos</div>
+<input type="file" id="pic" accept="image/*" multiple hidden>
+<button class="btn sec2" id="addpic" type="button">Fotos aufnehmen / hinzufügen</button>
+<div id="thumbs"></div>
+<div class="cols" style="margin-top:22px">
+<div class="row" style="grid-template-columns:90px 1fr"><span>Ort, Datum</span><input type="text" id="ort"></div>
+<div><div class="row" style="grid-template-columns:1fr"><span>Unterschrift – Kunde (mit Finger oder Stift)</span></div>
+<canvas class="sig" id="sig" width="600" height="180"></canvas>
+<button class="btn sec2 small" id="clr" type="button" title="Unterschrift löschen" aria-label="Unterschrift löschen" style="display:block;margin:4px 0 0 auto;width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#777;border:1px solid #bbb;font-size:15px;line-height:1">✕</button></div>
+</div></div>
+<div class="body" style="padding-top:0"><div class="sec">Interner Bericht (nur für den Innendienst)</div>
+<div class="row"><span>Grund der Reklamation</span><textarea id="grund" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Punkt"></textarea></div>
+<div class="row"><span>Techniker</span><input type="text" id="tech" value="Aaron Schmid"></div>
+<div class="row"><span>Datum Ortstermin</span><input type="date" id="tdat"></div>
+<div class="row"><span>Anfahrt (km)</span><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label style="font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px">einfach<input type="text" id="km1" inputmode="decimal" placeholder="km" style="width:84px"></label><label style="font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:2px">hin und zurück<input type="text" id="km" readonly tabindex="-1" aria-readonly="true" placeholder="km" style="width:84px;color:#444;border-bottom-style:dashed;cursor:default"></label><a class="btn sec2 small" id="maps" href="https://www.google.com/maps" target="_blank" rel="noopener" style="text-decoration:none;display:inline-block;margin-bottom:2px">Route (Google Maps)</a></div></div>
+<div class="row"><span>Arbeitszeit (Stunden)</span><input type="text" id="std" inputmode="decimal" placeholder="aus Uhrzeit bei Notizen berechnet"></div>
+<div class="row"><span>Material</span><textarea id="mat" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Artikel"></textarea></div>
+<div class="row"><span>Anmerkung Techniker</span><div style="display:flex;flex-direction:column;gap:8px"><textarea id="anm" rows="1" style="min-height:40px;overflow:hidden" placeholder="Weitere Anmerkungen, pro Zeile ein Punkt">Keine</textarea><select id="anmsel" aria-label="Lagerort Material"><option value="">Lagerort wählen …</option><option>Material Lager Aaron</option><option>Material Lager Altenstadt</option></select></div></div></div>
+<div class="send">
+<div class="acts" style="margin:0 0 6px;align-items:center"><button class="btn" id="savebtn" type="button">Speichern</button><span id="savemsg" role="status" aria-live="polite" style="font-size:14px;font-weight:700"></span><button class="btn sec2 small" id="statusbtn" type="button" title="Status umschalten">Status: offen</button><button class="btn sec2 small" id="dirbtn" type="button">Speicherordner wählen</button><button class="btn sec2 small" id="dirclr" type="button" hidden title="Wieder normale Downloads nutzen">✕</button></div>
+<div style="font-size:12px;color:var(--mut);margin-bottom:16px">Speichert automatisch in Google Drive: den Bogen in „Bogen-Dateien“, die PDF für den Kunden in „PDF Kunde“. Ohne Internet merkt sich der Bogen alles und lädt es später hoch.</div>
+<b>Video-Anleitungen in die Kunden-Mail</b>
+<div style="font-size:12px;color:var(--mut);margin:2px 0 6px">Angehakte Videos werden als Link in den Mailtext eingefügt (Strg+V). Gilt nur für die Mail an den Kunden.</div>
+<div id="vids" style="display:grid;gap:8px;margin-bottom:14px">
+<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Richtig anheizen</span><label><input type="checkbox" value="anheizen|ECKA">ECKA</label><label><input type="checkbox" value="anheizen|HAKA">HAKA</label><label><input type="checkbox" value="anheizen|UKA">UKA</label></div>
+<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Kaminscheibe reinigen</span><label><input type="checkbox" value="scheibe|ECKA">ECKA</label><label><input type="checkbox" value="scheibe|HAKA">HAKA</label><label><input type="checkbox" value="scheibe|UKA">UKA</label></div>
+</div>
+<b>PDF an den Kunden senden</b>
+<div class="acts"><button class="btn sec2" id="prevbtn2" type="button">Vorschau zum Unterschreiben</button><button id="mail" type="button">Per E-Mail an Kunden senden</button></div>
+<div id="warnk" role="alert" style="font-size:14px;margin-top:8px"></div>
+<b style="display:block;margin-top:22px">Schlussbericht an den Innendienst senden</b><div style="font-size:12px;color:var(--mut);margin:2px 0 6px">Erstellt einen fertigen Mail-Entwurf (Text und Fotos, ohne PDF-Anhang) und öffnet ihn in Outlook.</div>
+<div class="row" style="grid-template-columns:150px 1fr"><span>Name Innendienst</span><input type="text" id="iname" value="Christian"></div>
+<div class="row" style="grid-template-columns:150px 1fr"><span>E-Mail Innendienst</span><input type="email" id="imail" inputmode="email" value="service@hoxter.de"></div>
+<div class="acts"><button id="imail_btn" type="button">Schlussbericht an Innendienst senden</button></div>
+<div id="warni" role="alert" style="font-size:14px;margin-top:8px"></div>
+<div id="st" role="status" aria-live="polite"></div></div>
+<details style="padding:12px 28px;font-size:14px"><summary style="cursor:pointer;color:var(--mut)">Listen sichern und laden (Material, Betriebe, Textbausteine …)</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec2 small" id="listsave" type="button">Listen sichern</button><button class="btn sec2 small" id="listload" type="button">Listen laden</button><input type="file" id="listf" accept=".json,application/json" hidden></div><div style="margin-top:6px;color:var(--mut)">Beim Laden werden die Listen auf diesem Gerät durch die Listen aus der Datei ersetzt.</div></details>
+<div class="ft"><div><b>HOXTER GmbH</b><br>Haidmühlweg 5, 92665 Altenstadt an der Waldnaab<br>Tel.: +49(0)9602 944 7944<br>Email: service@hoxter.de<br>www.hoxter.de</div>
+<div><b>Ivo Bächer</b><br>technische Beratung<br>Zug- und Schornsteinberechnungen<br>Email: baecher@hoxter.de<br>Handy: +49(0)1737 465 814</div></div>
+<div style="padding:0 28px 14px;font-size:11px;color:var(--mut)">Version: HOXTER Bogen 2.0 · Web-App mit Google Drive, Stand 15.12.2026</div>
+</div>
+<div id="prev" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto"><div style="position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#555">Vorschau: Der Kunde unterschreibt unten</span><button class="btn" id="prevclose" type="button">Zurück zum Formular</button></div><div id="prevbody"></div></div></div>
+<div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
+<script src="pdf-lib.min.js"></script>
+<script src="gdrive.js"></script><script src="bogen-drive.js"></script>
+<script>
+const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
+const photos=[];
+// Auswahl Garantie/Kulanz/Service: nur eine
+
+// Fotos
+$('addpic').onclick=async()=>{if(window.showOpenFilePicker){try{const hs=await showOpenFilePicker({id:'hx-fotos',multiple:true,types:[{description:'Fotos',accept:{'image/*':['.jpg','.jpeg','.png','.webp']}}]});for(const h of hs){try{photos.push(await shrink(await h.getFile()))}catch(x){st('Ein Bild konnte nicht gelesen werden.')}}drawThumbs();return}catch(e){if(e&&e.name==='AbortError')return}}$('pic').click()};
+$('pic').onchange=async e=>{for(const f of e.target.files){try{photos.push(await shrink(f))}catch(x){st('Ein Bild konnte nicht gelesen werden.')}}e.target.value='';drawThumbs()};
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),w=Math.round(i.width*s),h=Math.round(i.height*s),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);URL.revokeObjectURL(u);ok({url:c.toDataURL('image/jpeg',.82),w,h})};i.onerror=no;i.src=u})}
+function drawThumbs(){queueSave();const t=$('thumbs');t.textContent='';photos.forEach((p,n)=>{const d=document.createElement('div');d.className='th';const i=new Image();i.src=p.url;const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Foto entfernen');b.onclick=()=>{photos.splice(n,1);drawThumbs()};d.append(i,b);t.append(d)})}
+// Unterschrift
+const cv=$('sig'),cx=cv.getContext('2d');let dr=false,signed=false;
+cx.lineWidth=3;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#111';
+const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();signed=true};
+cv.onpointermove=e=>{if(!dr)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};
+cv.onpointerup=cv.onpointercancel=()=>{dr=false;queueSave()};
+$('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;queueSave()};
+// PDF
+async function build(internal){
+ const PL=window.PDFLib;if(!PL)throw new Error('PDF-Bibliothek nicht geladen');
+ const {PDFDocument,StandardFonts,rgb}=PL;
+ const doc=await PDFDocument.create(),F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+ const W=595.28,H=841.89,K=H/1170,MM=72/25.4;
+ const ok=s=>String(s==null?'':s).replace(/[^\u0020-\u007E\u00A0-\u00FF\u2013\u2014\u2018\u2019\u201C\u201D\u201E\u2022\u2026\u20AC]/g,'?');
+ let pg=doc.addPage([W,H]);
+ const blk=rgb(0,0,0),gry=rgb(.235,.235,.235);
+ const T=(s,x,y,o)=>{o=o||{};pg.drawText(ok(s),{x:x*K,y:H-y*K,size:o.sz||9,font:o.b?B:F,color:o.c||blk})};
+ const Tm=(s,x,y,o)=>{o=o||{};pg.drawText(ok(s),{x:x*MM,y:H-y*MM,size:o.sz||10,font:o.b?B:F,color:blk})};
+ const L=(a,b,y,w)=>pg.drawLine({start:{x:a*K,y:H-y*K},end:{x:b*K,y:H-y*K},thickness:w||.7,color:blk});
+ const V=id=>$(id).value.trim();
+ const wrap=(s,w,sz,f)=>{const o=[];String(s).split('\n').forEach(par=>{let ln='';par.split(' ').forEach(wd=>{const t=ln?ln+' '+wd:wd;if(ln&&f.widthOfTextAtSize(ok(t),sz)>w){o.push(ln);ln=wd}else ln=t});o.push(ln)});return o};
+ pg.drawRectangle({x:0,y:H-106*K,width:W,height:106*K,color:rgb(35/255,31/255,32/255)});
+ pg.drawRectangle({x:0,y:H-157*K,width:W,height:51*K,color:rgb(191/255,191/255,191/255)});
+ T('Reklamations-Erfassungsbogen',39,81,{b:1,sz:14,c:rgb(1,1,1)});
+ const li=await doc.embedPng($('logo').src),lw=191*K,lh=lw*li.height/li.width;
+ pg.drawImage(li,{x:596*K,y:H-62*K-lh,width:lw,height:lh});
+ const sel=[...document.querySelectorAll('#art input')];
+ [[38,'Garantie'],[180,'Kulanz'],[318,'bezahlter Service'],[500,'Transportschaden']].forEach(([x,t],n)=>{
+  pg.drawRectangle({x:x*K,y:H-143*K,width:24*K,height:24*K,color:rgb(1,1,1),borderColor:blk,borderWidth:.85});
+  if(sel[n].checked){pg.drawLine({start:{x:(x+4)*K,y:H-123*K},end:{x:(x+20)*K,y:H-139*K},thickness:1.7,color:blk});pg.drawLine({start:{x:(x+20)*K,y:H-123*K},end:{x:(x+4)*K,y:H-139*K},thickness:1.7,color:blk})}
+  T(t,x+27,135,{b:1,sz:9.5})});
+ const head=(t,x,x2,y,e)=>{T(t,x,y+4,{b:1,sz:9.5});L(x2,e||787,y,2)};
+ head('Endkundenadresse',39,190,207,394);head('Ofenbaubetrieb',433,554,207);head('Produktbeschreibung',39,209,449);head('Notizen',39,104,654);
+ const row=(lab,val,lx,a,b,y,l2)=>{T(lab,lx,y+4,{c:gry});if(l2)T(l2,lx,y+21,{c:gry});L(a,b,y+5+(l2?17:0));
+  if(val){let t=ok(val);const mw=(b-a-4)*K;while(t.length>1&&F.widthOfTextAtSize(t,10)>mw)t=t.slice(0,-1);pg.drawText(t,{x:(a+2)*K,y:H-(y+1+(l2?17:0))*K,size:10,font:F,color:blk})}};
+ row('Name',V('ek_name'),39,138,394,256);row('Stra\u00dfe',V('ek_str'),39,138,394,294);row('PLZ/Ort',V('ek_plz'),39,138,394,333);row('Telefonnummer',V('ek_tel'),39,138,394,372);row('E-Mail',V('ek_mail'),39,138,394,411);
+ row('Name',V('ob_name'),433,531,787,256);row('Stra\u00dfe',V('ob_str'),433,531,787,294);row('PLZ/Ort',V('ob_plz'),433,531,787,333);row('Telefonnummer',V('ob_tel'),433,531,787,351,'Ansprechpartner');
+ row('Typbezeichnung',V('typ'),39,168,787,498);row('Ausf\u00fchrung/Farbe',V('farbe'),39,168,787,537);row('Anbau/Blendrahmen',V('anbau'),39,168,787,576);
+ const nl=wrap(notesOut(),748*K,10,F),per=12;
+ nl.slice(0,per).forEach((s,n)=>T(s,39,688+n*19.7,{sz:10}));
+ L(39,787,933,1.1);
+ row('Ort, Datum',fixDate(V('ort')),39,108,394,988);
+ T('Unterschrift \u2013 Kunde',433,992,{c:gry});L(563,787,994);
+ if(signed){const si=await doc.embedPng(cv.toDataURL('image/png'));pg.drawImage(si,{x:575*K,y:H-994*K,width:200*K,height:60*K})}
+ L(39,787,1042,1.1);T('HOXTER GmbH',39,1068,{b:1,sz:7.5});T('Ivo B\u00e4cher',286,1068,{b:1,sz:7.5});
+ ['Haidm\u00fchlweg 5, 92665 Altenstadt an der Waldnaab','Tel.: +49(0)9602 944 7944','Email: service@hoxter.de','www.hoxter.de'].forEach((s,n)=>T(s,39,1083+n*15,{sz:7.5}));
+ ['technische Beratung','Zug- und Schornsteinberechnungen','Email: baecher@hoxter.de','Handy: +49(0)1737 465 814'].forEach((s,n)=>T(s,286,1083+n*15,{sz:7.5}));
+ const rest=nl.slice(per);
+ for(let i=0;i<rest.length;i+=50){pg=doc.addPage([W,H]);Tm('Notizen (Fortsetzung)',15,20,{b:1,sz:12});rest.slice(i,i+50).forEach((s,n)=>Tm(s,15,30+n*5))}
+ if(internal){
+  for(let i=0;i<photos.length;i++){const p=photos[i],k=i%4;if(k===0){pg=doc.addPage([W,H]);Tm('Fotos \u2013 '+(V('ek_name')||'Reklamation'),8,10,{b:1})}
+   const im=await doc.embedJpg(p.url),c=k%2,y0=15+Math.floor(k/2)*138,r=Math.min(97/p.w,136/p.h),w=p.w*r,h=p.h*r,x=c?106.5:103.5-w,yt=y0+(136-h)/2;
+   pg.drawImage(im,{x:x*MM,y:H-(yt+h)*MM,width:w*MM,height:h*MM})}
+  pg=doc.addPage([W,H]);Tm('Schlussbericht (intern)',15,20,{b:1,sz:14});let y=32;
+  report().forEach(s=>{wrap(s||' ',180*MM,10.5,F).forEach(t=>{if(y>284){pg=doc.addPage([W,H]);y=20}Tm(t,15,y,{sz:10.5});if(/^(Ortstermin |Anmerkung|Grund der Reklamation)/.test(s))pg.drawLine({start:{x:15*MM,y:H-(y+.8)*MM},end:{x:15*MM+F.widthOfTextAtSize(ok(t),10.5),y:H-(y+.8)*MM},thickness:.57,color:blk});y+=5.5})})}
+ const nm=(internal?'Schlussbericht_':'Reklamation_')+pdfBase()+'.pdf';
+ return{blob:new Blob([await doc.save()],{type:'application/pdf'}),name:nm}}
+
+let bogenTermin='',bogenFile='',bogenLocked=false,bogenDate='',pendingOld='',lastNameWritten='',bogenStatus='offen',lastWhere='',savemsgT=0,dirH=null,lastJson='',lastListsJson='',fT=0,lT=0;
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('hxbogen',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function idbGet(k){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>ok(t.result);t.onerror=()=>no(t.error)})}
+async function idbSet(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite'),o=t.objectStore('kv');if(v===undefined)o.delete(k);else o.put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
+function updStatus(){const b=$('statusbtn');if(!b)return;b.textContent='Status: '+bogenStatus;b.style.color=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200';b.style.borderColor=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200'}
+function updDir(){$('dirbtn').textContent=dirH?'Ordner: '+dirH.name+' (\u00e4ndern)':'Speicherordner w\u00e4hlen';$('dirclr').hidden=true}
+async function dirPerm(h,ask){let p=await h.queryPermission({mode:'readwrite'});if(p==='granted')return true;if(!ask)return false;p=await h.requestPermission({mode:'readwrite'});return p==='granted'}
+async function writeFile(sub,name,blob,ask){if(!dirH||!(await dirPerm(dirH,ask)))return false;const d=sub?await dirH.getDirectoryHandle(sub,{create:true}):dirH,fh=await d.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return true}
+function openMail(u){if(window.hxOpenUrl){hxOpenUrl(u);return}try{location.href=u}catch(e){window.open(u,'_self')}}
+async function save(blob,name,sub){
+ if(dirH){try{if(await writeFile(sub,name,blob,true)){lastWhere='ordner';return}}catch(e){}}
+ lastWhere='download';
+ let dl=null;try{dl=window.claude&&await claude.use('downloads')}catch(e){}
+ if(dl){await dl.save({filename:name,data:blob});return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+}
+function computeName(){const n=nach($('ek_name').value||''),w=(n||$('ek_plz').value.replace(/^\d+\s*/,'')||'Kunde').replace(/[^\w\u00e4\u00f6\u00fc\u00c4\u00d6\u00dc\u00df-]+/g,'_');return (bogenDate||new Date().toISOString().slice(0,10))+'_'+w+'.json'}
+async function existsFile(n){try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien');await bd.getFileHandle(n);return true}catch(e){return false}}
+async function uniqueName(want,cur){if(want===cur||!(await existsFile(want)))return want;const base=want.replace(/\.json$/i,''),plz=($('ek_plz').value.match(/\d{5}/)||[''])[0];if(plz){const n=base+'_'+plz+'.json';if(n===cur||!(await existsFile(n)))return n}for(let i=2;i<50;i++){const n=base+'_'+i+'.json';if(n===cur||!(await existsFile(n)))return n}return want}
+async function reserveName(lock){if(!bogenDate)bogenDate=new Date().toISOString().slice(0,10);const want=computeName();
+ if(bogenFile&&(bogenLocked||bogenFile===want)){if(lock)bogenLocked=true;return bogenFile}
+ let nm=want;if(dirH){try{nm=await uniqueName(want,bogenFile)}catch(e){}}
+ if(bogenFile&&bogenFile!==nm)pendingOld=bogenFile;bogenFile=nm;if(lock)bogenLocked=true;return nm}
+async function dropOld(){if(pendingOld&&dirH&&pendingOld!==bogenFile){try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien');await bd.removeEntry(pendingOld)}catch(e){}}pendingOld=''}
+function adopt(name){bogenFile=name;bogenLocked=true;const m=/^(\d{4}-\d{2}-\d{2})/.exec(name);bogenDate=m?m[1]:'';lastJson='';lastNameWritten=name;pendingOld=''}
+function pdfBase(){return (bogenFile||computeName()).replace(/\.json$/i,'')}
+async function autoFile(force,lock){if(!dirH)return;if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))return;
+ try{const nm=await reserveName(!!lock),j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force)return;
+  if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;await dropOld();termStatus()}}catch(e){}}
+async function termStatus(){if(!bogenTermin)return;return termRec(bogenTermin,{file:bogenFile,status:bogenStatus,name:$('ek_name').value.trim(),at:Date.now()})}
+async function termRec(tid,rec){try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');m[tid]=rec;localStorage.setItem('hx_termin_status',JSON.stringify(m))}catch(e){}if(dirH){try{if(!(await dirPerm(dirH,false)))return;let m={};try{m=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{}}catch(e){}m[tid]=rec;await writeFile(null,'bogen_status.json',new Blob([JSON.stringify(m)],{type:'application/json'}),false)}catch(e){}}}
+function queueFile(){clearTimeout(fT);fT=setTimeout(autoFile,4000)}
+function listsObj(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
+async function readListsFile(){if(!dirH)return null;try{const fh=await dirH.getFileHandle('hoxter_listen.json'),f=await fh.getFile();return JSON.parse(await f.text())}catch(e){return null}}
+async function writeListsFile(ask){if(!dirH)return;const j=JSON.stringify({v:1,lists:listsObj(),settings:{iname:$('iname').value}});if(j===lastListsJson)return;try{if(await writeFile(null,'hoxter_listen.json',new Blob([j],{type:'application/json'}),!!ask))lastListsJson=j}catch(e){}}
+function queueLists(){clearTimeout(lT);lT=setTimeout(()=>writeListsFile(false),800)}
+async function syncListsFromFolder(first){const d=await readListsFile();if(d&&d.lists){LK.forEach(k=>{if(reg[k]&&Array.isArray(d.lists[k])){const a=first?un(k,d.lists[k],reg[k].get()):d.lists[k];reg[k].set(a);try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}})}if(d&&d.settings){const sv=d.settings;if(typeof sv.iname==='string'&&sv.iname.trim()&&(!first||!$('iname').value.trim())){$('iname').value=sv.iname;try{localStorage.setItem('hx_iname',sv.iname)}catch(e){}}}await writeListsFile(true)}
+async function linkFolder(){let first=true;try{first=!localStorage.getItem('hx_listen_linked')}catch(e){}await syncListsFromFolder(first);try{localStorage.setItem('hx_listen_linked','1')}catch(e){}}
+async function initFolder(){if(!dirH)return;try{if(await dirPerm(dirH,false)){await linkFolder()}else{const once=async()=>{document.removeEventListener('click',once,true);try{if(await dirPerm(dirH,true)){await linkFolder();st('Mit Google Drive verbunden, Listen sind aktuell.')}}catch(e){}};document.addEventListener('click',once,true)}}catch(e){}}
+$('iname').addEventListener('input',queueLists);
+$('statusbtn').onclick=()=>{bogenStatus=bogenStatus==='erledigt'?'offen':'erledigt';updStatus();queueSave();autoFile(true)};
+updStatus();
+const hasDir=true;updDir();
+if(hasDir)(window.hxDirGet?hxDirGet():idbGet('dir')).then(h=>{if(h){dirH=h;updDir();initFolder()}}).catch(()=>{});
+const say=m=>{st(m);try{alert(m)}catch(e){}};
+$('dirbtn').onclick=async()=>{if(!hasDir){say('Dein Browser oder diese Ansicht erlaubt die Ordnerwahl nicht. Sie geht nur in Edge oder Chrome am PC. Die Dateien werden normal heruntergeladen.');return}
+ try{const h=await showDirectoryPicker({mode:'readwrite'});dirH=h;await idbSet('dir',h).catch(()=>{});updDir();try{await syncListsFromFolder(true);localStorage.setItem('hx_listen_linked','1')}catch(e){}
+  st('Speicherordner gew\u00e4hlt: '+h.name+'. Bogen, PDFs und Listen werden dort gespeichert, andere Downloads bleiben unber\u00fchrt.')}catch(e){if(e&&e.name!=='AbortError')say('Der Ordner konnte nicht gew\u00e4hlt werden: '+(e.message||e.name))}};
+$('dirclr').onclick=async()=>{dirH=null;await idbSet('dir',undefined).catch(()=>{});updDir();st('Speicherordner entfernt. Dateien werden wieder normal heruntergeladen.')};
+function savedMsg(ok,where){const m=$('savemsg');clearTimeout(savemsgT);const t=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+ m.style.color=ok?'#1b7a2f':'#b00020';m.textContent=ok?'\u2713 Erfolgreich gespeichert ('+(where==='ordner'?'Google Drive':'Download-Ordner')+', '+t+' Uhr)':'\u2717 Speichern fehlgeschlagen';savemsgT=setTimeout(()=>{m.textContent=''},12000)}
+$('savebtn').onclick=async()=>{try{await reserveName(true);const r=await make();if(!r){savedMsg(false);return}await save(r.blob,r.name,'PDF Kunde');const w1=lastWhere;const nm=await saveBogen();const w2=lastWhere;savedMsg(true,(w1==='ordner'&&w2==='ordner')?'ordner':'download');st('Gespeichert: '+r.name+' und '+nm)}catch(e){savedMsg(false);st('Das Speichern ist fehlgeschlagen.')}};
+async function make(i){try{return await build(i)}catch(e){st('PDF konnte nicht erstellt werden: '+e.message);return null}}
+const bl=s=>s.split('\n').map(x=>x.trim()).filter(Boolean);
+function nach(n){return n.trim().replace(/^((fam(ilie)?|herr|frau|hr|fr|bv)(\.\s*|\s+))+/i,'').split(/\s+/).pop()}
+function anmLines(){const lg=$('anmsel').value,a=bl($('anm').value);if(lg&&!a.some(x=>x.startsWith(lg)))a.unshift(lg);const r=a.filter(x=>x!=='Keine');return r.length?r:['Keine']}
+function report(){return report0().map(fixGlas).map(s=>s.startsWith('* ')?'• '+s.slice(2):s)}
+function picHtml(pics){return pics.map(p=>{const w=559,h=Math.round(w*p.h/p.w);return '<p style="margin:12px 0 0">'+(p.cap?'<u>'+p.cap+'</u><br>':'')+'<img src="'+p.url+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px"></p>'}).join('')}
+function smallPics(pics){return Promise.all(pics.map(p=>new Promise(ok=>{if(!p||p.w<=1000){ok(p);return}const i=new Image();i.onload=()=>{try{const w=1000,h=Math.round(w*p.h/p.w),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);ok(Object.assign({},p,{url:c.toDataURL('image/jpeg',.78),w,h}))}catch(e){ok(p)}};i.onerror=()=>ok(p);i.src=p.url})))}
+async function copyRichPics(lines,pics,cut){
+ if(!pics.length)return copyRich(lines);
+ pics=await smallPics(pics);
+ const sp='<p style="margin:0">&nbsp;</p>',html=richHtml(lines.slice(0,cut))+sp+sp+sp+picHtml(pics)+sp+sp+sp+sp+richHtml(lines.slice(cut)),txt=lines.join('\n');
+ try{const d=document.createElement('div');d.contentEditable=true;d.innerHTML=html;d.style.cssText='position:fixed;left:-9999px;top:0;width:700px';document.body.append(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);const ok=document.execCommand('copy');s.removeAllRanges();d.remove();if(ok)return true}catch(e){}
+ try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);return true}catch(e){return false}}
+function richHtml(lines){const e=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;'),lk=s=>s.replace(/(https?:\/\/[^\s<]+)|([\w.+-]+@[\w-]+\.[\w.]*\w)|(\bwww\.hoxter\.de\b)/g,(m,u,em,w)=>'<a href="'+(u?u:em?'mailto:'+em:'https://'+w)+'">'+m+'</a>');let h='';lines.forEach(s=>{const b=s.startsWith('\u2022 ');h+=b?'<p style="margin:0 0 0 42px;text-indent:-14px">\u2022&nbsp;&nbsp;'+lk(e(s.slice(2)))+'</p>':'<p style="margin:0'+(/^(Vom 23\.12\.2026 |Die letzten Auslieferungen vor Weihnachten)/.test(s)?';color:#FF0000':'')+'">'+(/^(Ortstermin |Anmerkung|Grund der Reklamation)/.test(s)?'<u>'+e(s)+'</u>':(lk(e(s))||'&nbsp;'))+'</p>'});return '<div style="font-family:Calibri,sans-serif;font-size:11pt">'+h+'</div>'}
+async function copyRich(lines){const html=richHtml(lines),txt=lines.join('\n');try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);return true}catch(e){}try{const d=document.createElement('div');d.contentEditable=true;d.innerHTML=html;d.style.cssText='position:fixed;left:-9999px';document.body.append(d);const r=document.createRange();r.selectNodeContents(d);const s=getSelection();s.removeAllRanges();s.addRange(r);const ok=document.execCommand('copy');s.removeAllRanges();d.remove();return ok}catch(e){return false}}
+function report0(){const V=id=>$(id).value.trim(),art=getArts(),tech=V('tech'),n=V('iname'),dt=V('tdat').split('-').reverse().join('.');
+ return['Servus'+(n?' '+n:'')+',','','anbei die Nacharbeit der Reklamation Fa. '+V('ob_name').replace(/^((fa|bv)(\.\s*|\s+))+/i,'')+' BV '+nach(V('ek_name')),'','Grund der Reklamation:',...bl($('grund').value).map(x=>'* '+x),...art.map(a=>'* '+a),'','Ortstermin '+(tech?tech+' ':'')+'HOXTER GmbH – '+dt,...(V('km')?['* Anfahrt: '+V('km')+' km gesamt']:[]),...(V('std')?['* Arbeitszeit: '+V('std')+' '+(/^1([.,]0+)?$/.test(V('std'))?'Stunde':'Stunden')]:[]),'* Material:','',...bl($('mat').value),'','Anmerkung'+(tech?' '+tech:'')+':',...anmLines().map(x=>'* '+x)]}
+try{['iname'].forEach(k=>{const v=localStorage.getItem('hx_'+k);if(v)$(k).value=v;$(k).oninput=()=>{try{localStorage.setItem('hx_'+k,$(k).value)}catch(e){}}})}catch(e){}
+$('tdat').value=new Date().toISOString().slice(0,10);
+function calcStd(){const a=$('t1').value,b=$('t2').value;if(!a||!b)return;const m=x=>{const p=x.split(':');return p[0]*60+ +p[1]};let d=m(b)-m(a);if(d<0)d+=1440;$('std').value=(Math.round(d/60*100)/100).toLocaleString('de-DE')}
+$('t1').oninput=$('t2').oninput=calcStd;
+$('anmsel').onchange=()=>{const o=['Material Lager Aaron','Material Lager Altenstadt'],t=$('anm'),v=$('anmsel').value,l=bl(t.value).filter(x=>!o.includes(x)&&x!=='Keine');if(v)l.unshift(v);t.value=l.length?l.join('\n'):'Keine'};
+$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';
+$('km1').oninput=()=>{const n=parseFloat($('km1').value.replace(',','.'));$('km').value=isNaN(n)?'':(Math.round(n*20)/10).toLocaleString('de-DE')};
+function upMaps(){const o='Haidmühlweg 5, 92665 Altenstadt an der Waldnaab',d=[$('ek_str').value,$('ek_plz').value].map(s=>s.trim()).filter(Boolean).join(', ');$('maps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(o)+(d?'&destination='+encodeURIComponent(d):'')}
+['ek_str','ek_plz'].forEach(k=>$(k).addEventListener('input',upMaps));upMaps();
+let ortEd=false;$('ort').addEventListener('input',()=>{ortEd=!!$('ort').value});
+function upOrt(){if(ortEd)return;const o=$('ek_plz').value.replace(/^\s*\d{4,5}\s*/,'').trim();$('ort').value=(o?o+', ':'')+new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
+$('ek_plz').addEventListener('input',upOrt);upOrt();
+let tpls=[];try{const s=JSON.parse(localStorage.getItem('hx_tpls'));if(Array.isArray(s))tpls=s}catch(e){}
+function drawTpl(sel){const s=$('tplsel');s.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent=tpls.length?'Textbaustein wählen …':'Noch keine Textbausteine';s.append(o0);tpls.forEach(m=>{const o=document.createElement('option');o.textContent=m;s.append(o)});s.value=sel||''}
+function saveTpl(){push('hx_tpls',tpls);try{localStorage.setItem('hx_tpls',JSON.stringify(tpls))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}}
+drawTpl();
+$('tpladd').onclick=()=>{const m=$('tplsel').value;if(!m)return;const t=$('notes');t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m};
+$('tplsave').onclick=()=>{const v=$('tplnew').value.trim();if(!v)return;if(!tpls.includes(v))tpls.push(v);saveTpl();drawTpl(v);$('tplnew').value=''};
+$('tpldel').onclick=()=>{const i=$('tplsel').selectedIndex-1;if(i<0)return;tpls.splice(i,1);saveTpl();drawTpl()};
+$('tplnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tplsave').click()}});
+function flash(kind,msg,ok){const e=$(kind==='k'?'warnk':'warni');if(e){e.textContent=msg;e.style.color=ok?'#1b7a2f':'#b00020';e.style.fontWeight='700';if(msg){try{e.scrollIntoView({block:'nearest'})}catch(x){}}}st(msg)}
+async function sendInternal(){flash('i','',true);
+ if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
+ const to=$('imail').value.trim();
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('i','Bitte die E-Mail-Adresse des Innendienstes eintragen.',false);$('imail').focus();return}
+ if(!gate('i'))return;
+ const rep=report(),lines=rep,bi=await bogenImage(),rn=await reserveName(true),r=await make(true);if(!r){flash('i','Die PDF konnte nicht erstellt werden.',false);return}
+ let ok=true;try{await save(r.blob,r.name,'PDF Innendienst')}catch(e){ok=false}
+ let stOk=true;if(ok){bogenStatus='erledigt';updStatus();if(dirH){try{await autoFile(true);const nf=await (await (await dirH.getDirectoryHandle('Bogen-Dateien')).getFileHandle(bogenFile)).getFile();stOk=getStr(await nf.slice(0,6000).text(),'status')==='erledigt'}catch(e){stOk=false}}}
+ const subj='Service Fa. '+$('ob_name').value.trim().replace(/^((fa|bv)(\.\s*|\s+))+/i,'')+' BV '+$('ek_name').value.trim().replace(/^((fam(ilie)?|herr|frau|hr|fr|bv)(\.\s*|\s+))+/i,'').split(/\s+/).pop();
+ /* Mail-Entwurf (.eml): Text, Fotos + Bogen-Bild im Mailtext, PDF als Anhang – kein Strg+V mehr nötig */
+ const pics=await smallPics(photos.concat(bi?[bi]:[]));
+ const eml=await buildEmlRich(to,'baecher@hoxter.de',subj,lines,pics,null,''),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
+ const opened=window.hxSaveOpen?await hxSaveOpen(eml,en,'Mail-Entwürfe'):(dlBlob(eml,en),false);
+ flash('i',ok?('Mail-Entwurf an den Innendienst '+(opened?'ist in Outlook geöffnet':'„'+en+'“ wurde heruntergeladen (Datei öffnen)')+': Text und Fotos sind schon drin (ohne PDF-Anhang, die PDF liegt im Ordner „PDF Innendienst“). Prüfen und senden.'+(stOk?'':' Achtung: Der Status „erledigt“ konnte nicht in der Bogen-Datei gespeichert werden (Speicherordner prüfen).')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok&&stOk)}
+async function buildEmlRich(to,cc,subj,lines,pics,pdf,pdfName){
+ const st=Date.now().toString(36),bd='=_hx_'+st,rb='=_hxr_'+st,ew=t=>'=?UTF-8?B?'+b64t(t)+'?=',sp='<p style="margin:0">&nbsp;</p>';
+ pics=pics.filter(p=>p&&/^data:image\/(jpeg|png);base64,/.test(p.url));
+ const cid=pics.map((p,i)=>'bild'+(i+1)+'.'+st+'@hoxter');
+ const imgs=pics.map((p,i)=>{const w=559,h=Math.round(w*p.h/p.w);return '<p style="margin:12px 0 0">'+(p.cap?'<u>'+p.cap+'</u><br>':'')+'<img src="cid:'+cid[i]+'" width="'+w+'" height="'+h+'" style="width:'+w+'px;height:'+h+'px"></p>'}).join('');
+ const html='<html><head><meta charset="utf-8"></head><body>'+richHtml(lines)+sp+sp+(pics.length?imgs+sp+sp:'')+richHtml(SIG)+'</body></html>';
+ const h=['From: HOXTER Service <service@hoxter.de>'];if(to)h.push('To: '+to);if(cc)h.push('Cc: '+cc);
+ h.push('Subject: '+ew(subj),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','','--'+bd,'Content-Type: multipart/related; boundary="'+rb+'"; type="text/html"','','--'+rb,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap76(b64t(html)).replace(/\r\n$/,''));
+ pics.forEach((p,i)=>{const m=/^data:(image\/(jpeg|png));base64,(.*)$/.exec(p.url),ext=m[2]==='png'?'png':'jpg';h.push('--'+rb,'Content-Type: '+m[1]+'; name="bild'+(i+1)+'.'+ext+'"','Content-Transfer-Encoding: base64','Content-ID: <'+cid[i]+'>','Content-Disposition: inline; filename="bild'+(i+1)+'.'+ext+'"','',wrap76(m[3]).replace(/\r\n$/,''))});
+ h.push('--'+rb+'--');if(pdf)h.push('--'+bd,'Content-Type: application/pdf; name="'+ew(pdfName)+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+ew(pdfName)+'"','',wrap76(await b64blob(pdf)).replace(/\r\n$/,''));h.push('--'+bd+'--','');
+ return new Blob([h.join('\r\n')],{type:'message/rfc822'})}
+$('imail_btn').onclick=()=>sendInternal().catch(e=>flash('i','Fehler beim Senden: '+(e&&e.message||e),false));
+const VID={'anheizen|ECKA':'https://www.youtube.com/watch?v=Qgsed9PgaI4','anheizen|HAKA':'https://www.youtube.com/watch?v=UsqZtiiNI04','anheizen|UKA':'https://www.youtube.com/watch?v=bWrHmfWiPQM','scheibe|ECKA':'https://www.youtube.com/watch?v=cjpDzVzV6u0','scheibe|HAKA':'https://www.youtube.com/watch?v=q5vsTw84l-8','scheibe|UKA':'https://www.youtube.com/watch?v=HColgv8qU20'},VIDT={anheizen:'Richtig anheizen',scheibe:'Kaminscheibe reinigen'};
+function getVids(){return [...document.querySelectorAll('#vids input:checked')].map(c=>c.value)}
+function setVids(a){const s=[].concat(a||[]);document.querySelectorAll('#vids input').forEach(c=>{c.checked=s.includes(c.value)});}
+function vidLines(){const v=getVids();if(!v.length)return[];const o=['','Hier finden Sie '+(v.length>1?'Video-Anleitungen':'eine Video-Anleitung')+' f\u00fcr Ihr Ger\u00e4t:'];v.forEach(k=>{const[t,g]=k.split('|');o.push('','\u2022 '+VIDT[t]+' ('+g+'): '+VID[k])});return o}
+function custLines(){return['Sehr geehrte Damen und Herren,','','anbei finden Sie im Anhang unsere Abschlussmeldung.'].concat(vidLines(),['','Hiermit ist unser Servicefall abgeschlossen.','Sollten Sie R\u00fcckfragen haben sind wir gerne f\u00fcr Sie erreichbar.'])}
+const SIG=['Mit freundlichen Grüßen','','Ihr Hoxter Service-Team','Aaron Schmid','','Hoxter GmbH','Haidmühl\u200bweg\u00a05','92665\u00a0Alten\u200bstadt a.d.Waldnaab','','Homepage: www.hoxter.de','E-Mail: service@hoxter.de','','Vom 23.12.2026 bis 02.01.2027 bleibt die Firma Hoxter GmbH geschlossen.','Die letzten Auslieferungen vor Weihnachten erfolgen am 16.12.2026. Die ersten Auslieferungen im Jahr 2027 erfolgen am 07.01.2027.','','Wir verarbeiten Ihre Daten zum Zwecke gesetzlicher oder vertraglicher Pflichten oder im berechtigten Interesse. Wenn Sie auch zu den Ihnen zustehenden Rechten als Betroffener Näheres erfahren möchten, folgen Sie bitte folgendem Link: http://www.hoxter.eu/de/impressum/'];
+window.hxSigHtml=()=>richHtml(SIG);/* Signatur auch für den Tourenplaner */
+function b64t(t){return btoa(unescape(encodeURIComponent(t)))}
+function wrap76(x){return x.replace(/.{1,76}/g,'$&\r\n')}
+async function b64blob(bl){const u=new Uint8Array(await bl.arrayBuffer());let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function buildEml(to,subj,lines,pdf,pdfName){const bd='=_hx_'+Date.now().toString(36),html='<html><body>'+richHtml(lines)+'</body></html>',ew=t=>'=?UTF-8?B?'+b64t(t)+'?=';
+ const h=['From: HOXTER Service <service@hoxter.de>'];if(to)h.push('To: '+to);
+ h.push('Subject: '+ew(subj),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','','--'+bd,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap76(b64t(html)).replace(/\r\n$/,''),'--'+bd,'Content-Type: application/pdf; name="'+ew(pdfName)+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+ew(pdfName)+'"','',wrap76(await b64blob(pdf)).replace(/\r\n$/,''),'--'+bd+'--','');
+ return new Blob([h.join('\r\n')],{type:'message/rfc822'})}
+function dlBlob(bl,name){const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+async function sendCustomer(){flash('k','',true);
+ if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
+ const to=$('ek_mail').value.trim();
+ if(to&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('k','Die E-Mail-Adresse des Kunden ist ungültig. Bitte prüfen.',false);$('ek_mail').classList.add('miss');$('ek_mail').focus();return}
+ if(!gate('k'))return;
+ const rn=await reserveName(true),r=await make();if(!r){flash('k','Die PDF konnte nicht erstellt werden.',false);return}
+ let ok=true;try{await save(r.blob,r.name,'PDF Kunde')}catch(e){ok=false}
+ let hs='';try{hs=await saveBogen()}catch(e){}
+ const eml=await buildEml(to,'Abschlussbericht Hoxter GmbH',custLines().concat([''],SIG),r.blob,r.name),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
+ const opened=window.hxSaveOpen?await hxSaveOpen(eml,en,'Mail-Entwürfe'):(dlBlob(eml,en),false);
+ flash('k',ok?('Mail-Entwurf „'+en+'“ '+(opened?'ist in Outlook geöffnet: ':'wurde heruntergeladen. Datei öffnen: ')+'Outlook zeigt die fertige Mail von service@hoxter.de'+(to?' an '+to:'')+' mit PDF-Anhang und Signatur. Prüfen und senden.'+(hs?' Zusätzlich ist die Bogen-Datei „'+hs+'“ zum Weiterbearbeiten gespeichert.':'')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok)}
+$('mail').onclick=()=>sendCustomer().catch(e=>flash('k','Fehler beim Senden: '+(e&&e.message||e),false));
+const reg={};
+function btn(t){const b=document.createElement('button');b.type='button';b.className='btn sec2 small';b.textContent=t;return b}
+function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.getItem(key));if(Array.isArray(s))arr=s}catch(e){}
+ const f=$(id),host=document.createElement('div'),sel=document.createElement('select'),add=btn('+ Text speichern'),del=btn('Gewählten löschen');
+ host.className='ml';host.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;margin-bottom:6px';sel.setAttribute('aria-label','Auswahl '+id);sel.style.cssText='flex:1;min-width:140px;width:auto';
+ const dl=document.createElement('datalist');dl.id='dl_'+id;document.body.append(dl);if(!multi)f.setAttribute('list',dl.id);
+ const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?'Auswahl …':'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);arr.forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
+ const sv=()=>{push(key,arr);try{localStorage.setItem(key,JSON.stringify(arr))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}};
+ sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}))};
+ add.onclick=()=>{const v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
+ del.onclick=()=>{const i=sel.selectedIndex-1;if(i<0)return;arr.splice(i,1);sv();draw()};
+ host.append(sel,add,del);f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>T.forEach(e=>e.classList.toggle('hid'));lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()}}}
+mkList('grund','hx_l_grund',true);mkList('mat','hx_mats',true);mkList('typ','hx_l_typ',false);mkList('farbe','hx_l_farbe',false);mkList('anbau','hx_l_anbau',false);
+let obs=[];try{const s=JSON.parse(localStorage.getItem('hx_obs'));if(Array.isArray(s))obs=s}catch(e){}
+const OBF=['ob_name','ob_str','ob_plz','ob_tel'];
+function drawOb(v){const s=$('obsel');s.textContent='';const dl=$('dl_ob');dl.textContent='';obs.forEach(b=>{const q=document.createElement('option');q.value=b.ob_name;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=obs.length?'Betrieb wählen …':'Noch leer: Daten eintragen, dann „+ Betrieb speichern“';s.append(o);obs.forEach((b,i)=>{const p=document.createElement('option');p.value=i;p.textContent=b.ob_name;s.append(p)});s.value=v==null?'':v}
+function saveObs(){push('hx_obs',obs);try{localStorage.setItem('hx_obs',JSON.stringify(obs))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}}
+$('ob_name').addEventListener('change',()=>{const v=$('ob_name').value.trim().toLowerCase(),b=obs.find(x=>x.ob_name.toLowerCase()===v);if(!b)return;OBF.forEach(k=>{$(k).value=b[k]||'';$(k).dispatchEvent(new Event('input',{bubbles:true}))})});
+$('obsel').onchange=()=>{const b=obs[$('obsel').value];if(!b)return;OBF.forEach(k=>{$(k).value=b[k]||'';$(k).dispatchEvent(new Event('input',{bubbles:true}))})};
+$('obadd').onclick=()=>{const b={};OBF.forEach(k=>b[k]=$(k).value.trim());if(!b.ob_name){st('Bitte zuerst den Namen des Ofenbaubetriebs eintragen.');return}const i=obs.findIndex(x=>x.ob_name.toLowerCase()===b.ob_name.toLowerCase());if(i>=0)obs[i]=b;else obs.push(b);saveObs();drawOb(i>=0?i:obs.length-1);st('Betrieb gespeichert.')};
+$('obdel').onclick=()=>{const i=$('obsel').value;if(i==='')return;obs.splice(+i,1);saveObs();drawOb()};
+drawOb();
+const SEED_TYP=[['HAKA',['32/44','37/50','60/50','63/51','67/38','67/51','78/57','80/50','89/45','89/72','110/51','150/51']],['ECKA',['50/35/45','51/51/51','60/35/50','67/45/51','70/40/38','76/45/57','80/35/50','90/40/40']],['UKA',['35/45/35/50','35/60/35/50','35/80/35/50','37/55/37/57','37/75/37/57','37/95/37/57','37/125/37/57','56/50/56/52','69/48/69/51','86/50/86/52']],['BLOX',['50','R55','R55 Keramik','H60','H83','E75','U77','H60W']],['HE',['37/50','50/35/45']],['GT',['32/44','37/50','50/37','60/50','63/51','67/38','50/35/45','51/51/51','70/40/38']]].flatMap(([p,a])=>a.map(x=>p+' '+x));
+function seedLocal(){try{if(localStorage.getItem('hx_seed_typ1'))return;const a=un('hx_l_typ',reg.hx_l_typ.get(),SEED_TYP);reg.hx_l_typ.set(a);localStorage.setItem('hx_l_typ',JSON.stringify(a));localStorage.setItem('hx_seed_typ1','1')}catch(e){}}
+const SEED_MAT=SEED_TYP.flatMap(t=>[t+' Außenscheibe',t+' Innenscheibe']);
+function seedLocalMat(){try{if(localStorage.getItem('hx_seed_mat1'))return;const a=un('hx_mats',reg.hx_mats.get(),SEED_MAT);reg.hx_mats.set(a);localStorage.setItem('hx_mats',JSON.stringify(a));localStorage.setItem('hx_seed_mat1','1')}catch(e){}}
+const SEED_TPL=["HOS A: Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel", "HOS AW: Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel", "HOS AU: Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel", "HOS AWU: Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel", "HOS U: Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel", "Bitte KEINE flüssigen Reiniger benutzen!", "Bitte 24 Stunden NICHT heizen! Der Dichtungskleber muss erst aushärten.", "Außenscheibe inkl. aller Scheibendichtungen", "Innenscheibe inkl. aller Scheibendichtungen", "Hauptdichtung und Dichtungskleber", "Federring und Schraube + Gleitmittel", "Lufthebel Spange und Schmiermittel", "Umlenkrollen 4x,  Zugseile 2x,  Laufrollen 8x, Karabiner x 2.", "Innere U-Schiene getauscht. Lackschaden.", "Alle Scheibendichtungen"];
+function seedLocalTpl(){try{if(localStorage.getItem('hx_seed_tpl1'))return;const a=un('hx_tpls',reg.hx_tpls.get(),SEED_TPL);reg.hx_tpls.set(a);localStorage.setItem('hx_tpls',JSON.stringify(a));localStorage.setItem('hx_seed_tpl1','1')}catch(e){}}
+const SEED_GRUND=["Dichtungen austauschen", "Innere U-Schiene tauschen", "Glasbruch", "Dichtung Tür schleift am Luftschweller und franzt aus", "Knackende Luftklappe HOS"];
+function seedLocalGrund(){try{if(localStorage.getItem('hx_seed_grund1'))return;const a=un('hx_l_grund',reg.hx_l_grund.get(),SEED_GRUND);reg.hx_l_grund.set(a);localStorage.setItem('hx_l_grund',JSON.stringify(a));localStorage.setItem('hx_seed_grund1','1')}catch(e){}}
+const LK=['hx_mats','hx_tpls','hx_obs','hx_l_grund','hx_l_typ','hx_l_farbe','hx_l_anbau'];
+reg.hx_tpls={get:()=>tpls,set:a=>{tpls=a;drawTpl()}};reg.hx_obs={get:()=>obs,set:a=>{obs=a;drawOb()}};
+function suggest(ta,src){const box=document.createElement('div');box.style.cssText='display:none;border:1px solid #888;background:var(--card);max-height:260px;overflow:auto;margin:2px 0 6px';
+ const row=ta.parentElement.classList.contains('row')?ta.parentElement:null;if(row){box.className='ml';row.after(box)}else ta.after(box);
+ const li=()=>{const p=ta.selectionStart,v=ta.value,s=v.lastIndexOf('\n',p-1)+1;let e=v.indexOf('\n',p);if(e<0)e=v.length;const raw=v.slice(s,p),m=/^\s*\d+\s*x\s+/i.exec(raw),pre=m?m[0]:'';return{s,e,pre,q:raw.slice(pre.length).trim()}};
+ const upd=()=>{const{q}=li();box.textContent='';if(q.length<2){box.style.display='none';return}
+  const ql=q.toLowerCase(),res=[...new Set(src())].filter(x=>x.toLowerCase().includes(ql)&&x.toLowerCase()!==ql).sort((a,b)=>(b.toLowerCase().startsWith(ql)-a.toLowerCase().startsWith(ql))||a.localeCompare(b,'de',{numeric:true})).slice(0,60);
+  if(!res.length){box.style.display='none';return}
+  res.forEach(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.style.cssText='display:block;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-bottom:1px solid #8884;border-radius:0;padding:8px 10px;font-weight:400';
+   b.onmousedown=ev=>ev.preventDefault();
+   b.onclick=()=>{const{s,e,pre}=li();ta.value=ta.value.slice(0,s)+pre+x+ta.value.slice(e);ta.focus();const c=s+pre.length+x.length;ta.setSelectionRange(c,c);box.style.display='none';ta.dispatchEvent(new Event('input',{bubbles:true}))};box.append(b)});box.style.display='block'};
+ ta.addEventListener('input',upd);ta.addEventListener('blur',()=>setTimeout(()=>{box.style.display='none'},200))}
+suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get());suggest($('notes'),()=>reg.hx_tpls.get());
+let dbDoc=null,wq=Promise.resolve(),cur={};
+function allLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
+function push(key,arr){queueLists();if(!dbDoc)return;cur[key]=arr;const sn=JSON.stringify(cur);wq=wq.then(()=>dbDoc.set(JSON.parse(sn))).catch(()=>st('Die Synchronisierung ist fehlgeschlagen. Die Liste ist nur auf diesem Gerät gespeichert.'))}
+function un(k,r,l){if(k==='hx_obs'){const o=[...r];l.forEach(b=>{if(!o.some(x=>x.ob_name.toLowerCase()===b.ob_name.toLowerCase()))o.push(b)});return o}return [...r,...l.filter(x=>!r.includes(x))]}
+async function initDb(){let d=null;try{d=await claude.use('db')}catch(e){}
+ if(!d){seedLocal();seedLocalMat();seedLocalTpl();seedLocalGrund();return}dbDoc=d.doc('settings/lists');
+ let first=true;try{first=!localStorage.getItem('hx_synced')}catch(e){}
+ dbDoc.onSnapshot(snap=>{const loc=allLists(),rem=snap.exists?(snap.data()||{}):{},out={};let chg=false;
+  LK.forEach(k=>{if(!reg[k])return;let a=Array.isArray(rem[k])?rem[k]:null;
+   if(a===null){a=loc[k];chg=true}else if(first){const u=un(k,a,loc[k]);if(JSON.stringify(u)!==JSON.stringify(a)){a=u;chg=true}}
+   out[k]=a;if(JSON.stringify(a)!==JSON.stringify(loc[k])){reg[k].set(a);try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}});
+  if(rem.seed_typ1)out.seed_typ1=true;else{const a=un('hx_l_typ',out.hx_l_typ||[],SEED_TYP);out.hx_l_typ=a;reg.hx_l_typ.set(a);try{localStorage.setItem('hx_l_typ',JSON.stringify(a))}catch(e){}out.seed_typ1=true;chg=true}
+  if(rem.seed_mat1)out.seed_mat1=true;else{const a=un('hx_mats',out.hx_mats||[],SEED_MAT);out.hx_mats=a;reg.hx_mats.set(a);try{localStorage.setItem('hx_mats',JSON.stringify(a))}catch(e){}out.seed_mat1=true;chg=true}
+  cur=out;first=false;try{localStorage.setItem('hx_synced','1')}catch(e){}
+  if(chg){const sn=JSON.stringify(out);wq=wq.then(()=>dbDoc.set(JSON.parse(sn))).catch(()=>{})}
+ },()=>{})}
+initDb();
+let warned='',warnT=0;
+function gate(kind){const m=[],ids=[],add=(t,...x)=>{m.push(t);ids.push(...x)};
+ document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));
+ if(!signed)add('Unterschrift','sig');
+ if(!getArts().length)add('Service-Fall','art');
+ if(kind==='i'&&!$('grund').value.trim())add('Grund der Reklamation','grund');
+ if(kind==='k'&&!$('ek_mail').value.trim())add('Kunden-E-Mail','ek_mail');
+ if(kind==='i'&&!photos.length)add('Fotos','addpic');
+ if(kind==='k'&&(!$('t1').value||!$('t2').value))add('Uhrzeiten (von/bis)','t1','t2');
+ if(kind==='i'&&!$('std').value.trim())add('Arbeitszeit','std');
+ if(kind==='i'&&$('km')&&!$('km').value.trim())add('Kilometer','km');
+ if(kind==='i'&&$('mat')&&!$('mat').value.trim())add('Material','mat');
+ const k=kind+m.join();
+ if(m.length&&(warned!==k||Date.now()-warnT<1500)){if(warned!==k)warnT=Date.now();warned=k;ids.forEach(i=>$(i).classList.add('miss'));flash(kind,'Es fehlt noch: '+m.join(', ')+'. Zum Senden trotzdem nochmal tippen.',false);return false}
+ warned='';return true}
+document.addEventListener('input',e=>{if(e.target&&e.target.classList)e.target.classList.remove('miss');const a=e.target.closest&&e.target.closest('#art');if(a)a.classList.remove('miss')});
+document.addEventListener('change',e=>{const a=e.target.closest&&e.target.closest('#art');if(a)a.classList.remove('miss')});
+$('sig').addEventListener('pointerdown',()=>$('sig').classList.remove('miss'));
+const DF=['ek_name','ek_str','ek_plz','ek_tel','ek_mail','ob_name','ob_str','ob_plz','ob_tel','typ','farbe','anbau','notes','ort','grund','tech','tdat','km1','km','t1','t2','std','mat','anm','anmsel'];
+let dT=0;
+function saveDraft(){queueFile();const f={};DF.forEach(k=>f[k]=$(k).value);const d={vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,art:getArts(),sig:signed?cv.toDataURL('image/png'):'',photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));st('Entwurf gesichert, aber ohne Fotos (zu groß).')}catch(x){}}}
+function queueSave(){clearTimeout(dT);dT=setTimeout(saveDraft,700)}
+document.addEventListener('input',queueSave);document.addEventListener('change',queueSave);
+function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,f,art:getArts(),sig:signed?cv.toDataURL('image/png'):'',photos}}
+function applyDraft(d){setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true;queueSave()};im.src=d.sig}ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore()}
+async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;if(dirH&&await dirPerm(dirH,true)){try{start=await dirH.getDirectoryHandle(sub||'Bogen-Dateien')}catch(e){start=dirH}}
+  const [h]=await showOpenFilePicker({types:[{description:'Bogen',accept:{'application/json':['.json']}}],...(start?{startIn:start}:{})});const f=await h.getFile();
+  try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
+ $('loadf').click()}
+function getStr(h,k){const key='"'+k+'":"';let i=h.indexOf(key);if(i<0)return '';i+=key.length;let o='';for(;i<h.length;i++){const c=h[i];if(c==='\\'){o+=h[i]+h[i+1];i++;continue}if(c==='"')break;o+=c}try{return JSON.parse('"'+o+'"')}catch(e){return o}}
+async function listBoegen(){const d=await dirH.getDirectoryHandle('Bogen-Dateien'),out=[];for await(const [n,h] of d.entries()){if(h.kind!=='file'||!/\.json$/i.test(n))continue;const f=await h.getFile(),head=await f.slice(0,6000).text();out.push({n,h,t:f.lastModified,status:getStr(head,'status')==='erledigt'?'erledigt':'offen',name:getStr(head,'ek_name'),firma:getStr(head,'ob_name')})}out.sort((a,b)=>b.t-a.t);return out}
+let oItems=[],oUndo=null,oDelArm='',oDelT=0;
+function oClosePanel(){$('olist').style.display='none';document.body.style.overflow=''}
+function oBtn(txt,css){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;'+css;return b}
+function renderOList(){const q=$('osearch').value.trim().toLowerCase(),b=$('olistbody');b.textContent='';
+ if(oUndo){const u=document.createElement('div');u.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:8px;background:#fff4e0;color:#6b4200;font-size:14px';
+  const ut=document.createElement('div');ut.style.flex='1';ut.textContent='„'+(oUndo.label)+'“ liegt jetzt im Ordner „Papierkorb“.';
+  const ub=oBtn('↩ Rückgängig','background:#fff;border:1px solid #c98a2b;color:#6b4200');ub.onclick=oRestore;u.append(ut,ub);b.append(u)}
+ const f=oItems.filter(x=>(x.name+' '+x.firma+' '+x.n).toLowerCase().includes(q));
+ const c=document.createElement('div');c.style.cssText='font-size:13px;color:#777;margin:6px 0 2px';
+ c.textContent=oItems.length?(q?f.length+' von '+oItems.length+' Bögen':oItems.length+' Bögen · neueste zuerst · 🗑 legt den Bogen in den Papierkorb-Ordner'):'';b.append(c);
+ if(!f.length){const e=document.createElement('div');e.style.padding='12px 4px';e.textContent=oItems.length?'Keine Treffer.':'Noch keine Bögen im Ordner.';b.append(e);return}
+ f.forEach(x=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #ddd;cursor:pointer';
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.n),date=m?m[3]+'.'+m[2]+'.'+m[1]:new Date(x.t).toLocaleDateString('de-DE');
+  const l=document.createElement('div');l.style.flex='1';const t1=document.createElement('b'),t2=document.createElement('div');t1.textContent=x.name||x.n;t2.style.cssText='font-size:13px;color:#777';t2.textContent=date+(x.firma?' · '+x.firma:'')+' · '+x.n+(bogenFile===x.n?' · gerade geöffnet':'');l.append(t1,t2);
+  const bd=document.createElement('span');bd.textContent=x.status==='erledigt'?'✓ erledigt':'○ offen';bd.style.cssText='font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;'+(x.status==='erledigt'?'background:#dff3e3;color:#1b7a2f':'background:#fdeacc;color:#8a5200');
+  bd.title='Klicken: Status wechseln (offen ↔ erledigt)';bd.style.cursor='pointer';
+  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;if(bogenFile===x.n){bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
+  const armed=oDelArm===x.n;
+  const del=oBtn(armed?'Wirklich löschen? Nochmal tippen':'🗑',armed?'background:#e03131;border:1px solid #e03131;color:#fff':'background:transparent;border:1px solid #d0d0d0;color:#c92a2a');
+  del.title='Bogen löschen (kommt in den Ordner „Papierkorb“, Rückgängig möglich)';
+  del.onclick=e=>{e.stopPropagation();if(oDelArm!==x.n){oDelArm=x.n;clearTimeout(oDelT);oDelT=setTimeout(()=>{oDelArm='';renderOList()},4000);renderOList();return}clearTimeout(oDelT);oDelArm='';oDelete(x)};
+  r.onclick=async()=>{try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){st('Die Datei konnte nicht gelesen werden.')}};
+  r.append(l,bd,del);b.append(r)})}
+async function oUniqueName(dir,n){let nm=n,i=2;for(;;){try{await dir.getFileHandle(nm);nm=n.replace(/(\.json)?$/i,' ('+(i++)+')$1')}catch(e){return nm}}}
+async function oTermDrop(tid){if(!tid)return null;let old=null;try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');old=m[tid]||null}catch(e){}
+ try{const f=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{};if(f[tid])old=f[tid]}catch(e){}
+ await termRec(tid,{file:'',status:'',deleted:true,at:Date.now()});return old}
+async function oDelete(x){try{const f=await x.h.getFile(),txt=await f.text();let d=null;try{d=JSON.parse(txt)}catch(e){}
+  const pk=await dirH.getDirectoryHandle('Papierkorb',{create:true}),pn=await oUniqueName(pk,x.n);
+  const w=await (await pk.getFileHandle(pn,{create:true})).createWritable();await w.write(txt);await w.close();
+  await (await dirH.getDirectoryHandle('Bogen-Dateien')).removeEntry(x.n);
+  const tid=d&&d.termin?String(d.termin):'',oldRec=await oTermDrop(tid);
+  if(bogenFile===x.n){bogenFile='';bogenLocked=false;lastJson='';lastNameWritten='';pendingOld='';bogenTermin='';const nb=$('newsheet');nb.onclick();nb.onclick()}
+  oItems=oItems.filter(y=>y!==x);oUndo={n:x.n,pn,txt,tid,oldRec,label:x.name||x.n};renderOList();st('Bogen in den Papierkorb gelegt: '+x.n)}
+ catch(e){st('Der Bogen konnte nicht gelöscht werden.');try{oItems=await listBoegen()}catch(_){}renderOList()}}
+async function oRestore(){const u=oUndo;if(!u)return;try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien'),nm=await oUniqueName(bd,u.n);
+  const w=await (await bd.getFileHandle(nm,{create:true})).createWritable();await w.write(u.txt);await w.close();
+  try{await (await dirH.getDirectoryHandle('Papierkorb')).removeEntry(u.pn)}catch(e){}
+  if(u.tid&&u.oldRec)await termRec(u.tid,Object.assign({},u.oldRec,{file:nm,at:Date.now()}));
+  oUndo=null;oItems=await listBoegen();renderOList();st('Bogen wiederhergestellt: '+nm)}catch(e){st('Wiederherstellen hat nicht geklappt.')}}
+async function openOList(){$('olist').style.display='block';document.body.style.overflow='hidden';$('olistbody').textContent='Lade …';$('osearch').value='';oUndo=null;oDelArm='';try{oItems=await listBoegen()}catch(e){oItems=[]}renderOList()}
+$('osearch').addEventListener('input',renderOList);
+$('oclose').onclick=oClosePanel;
+$('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
+$('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
+$('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
+let curCase='',faelle={};
+function blank(){DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false}
+function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
+function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
+window.addEventListener('hashchange',tryHash);
+async function initFaelle(){let d=null;try{d=await claude.use('db')}catch(e){}if(!d)return;
+ d.collection('faelle').onSnapshot(qs=>{faelle={};qs.docs.forEach(x=>{faelle[x.id]=x.data()||{}});tryHash()},()=>{})}
+initFaelle();
+function fixGlas(s){return s.replace(/(Außen|Innen)glas/gi,(m,p)=>p+'scheibe')}
+function getArts(){return [...document.querySelectorAll('#art input:checked')].map(c=>c.value)}
+function setArts(a){const s=[].concat(a||[]);document.querySelectorAll('#art input').forEach(c=>{c.checked=s.includes(c.value)})}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>')}
+function notesOut(){let n=$('notes').value.trim();const a=$('t1').value,b=$('t2').value,sd=$('std').value.trim();if(a&&b){const z='Zeit: '+a+' bis '+b+' Uhr'+(sd?' ('+sd+' Std.)':''),L=n.split('\n');if(/^Ortstermin/i.test(L[0])){L.splice(1,0,z);n=L.join('\n')}else n=n?n+'\n'+z:z}return fixGlas(n)}
+function bogenHtml(img){const V=id=>esc($(id).value.trim()),arts=['Garantie','Kulanz','bezahlter Service','Transportschaden'],on=getArts();
+ const row=(l,v)=>'<div style="display:flex;gap:10px;border-bottom:1.5px solid #1c1b1c;padding:7px 0;min-height:34px"><span style="width:118px;flex:none;color:#555;font-size:13px">'+l+'</span><span>'+v+'</span></div>';
+ const sec=t=>'<div style="display:flex;align-items:center;gap:12px;font-weight:700;margin:20px 0 6px">'+t+'<span style="flex:1;border-top:2px solid #1c1b1c"></span></div>';
+ const box=a=>'<span style="display:inline-flex;align-items:center;gap:8px;margin-right:26px;font-weight:700;vertical-align:middle;line-height:20px"><span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:20px;height:20px;border:1.5px solid #000;background:#fff;line-height:1;font-size:14px">'+(on.includes(a)?'X':'')+'</span>'+a+'</span>';
+ const sig=img?(signed?'<img src="'+cv.toDataURL('image/png')+'" style="height:60px">':''):'<div id="prevsig"></div>';
+ return '<div style="background:#fff;color:#1c1b1c;font:14px/1.4 Helvetica,Arial,sans-serif;width:100%">'
+ +'<div style="background:#231f20;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:22px 24px"><b style="font-size:19px">Reklamations-Erfassungsbogen</b><img src="'+$('logo').src+'" style="height:24px"></div>'
+ +'<div style="background:#bfbfbf;padding:12px 24px;line-height:2">'+arts.map(box).join('')+'</div>'
+ +'<div style="padding:4px 24px 20px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 36px"><div>'+sec('Endkundenadresse')+row('Name',V('ek_name'))+row('Straße',V('ek_str'))+row('PLZ/Ort',V('ek_plz'))+row('Telefonnummer',V('ek_tel'))+row('E-Mail',V('ek_mail'))+'</div><div>'+sec('Ofenbaubetrieb')+row('Name',V('ob_name'))+row('Straße',V('ob_str'))+row('PLZ/Ort',V('ob_plz'))+row('Telefon Ansprechpartner',V('ob_tel'))+'</div></div>'
+ +sec('Produktbeschreibung')+row('Typbezeichnung',V('typ'))+row('Ausführung/Farbe',V('farbe'))+row('Anbau/Blendrahmen',V('anbau'))
+ +sec('Notizen')+'<div style="min-height:120px;border-bottom:1.5px solid #1c1b1c;padding:6px 0">'+esc(notesOut())+'</div>'
+ +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 36px;margin-top:22px"><div>'+row('Ort, Datum',esc(fixDate($('ort').value.trim())))+'</div><div><div style="color:#555;font-size:13px;margin-bottom:4px">Unterschrift – Kunde</div>'+sig+'</div></div>'
+ +'<div style="border-top:1px solid #1c1b1c;margin-top:22px;padding-top:12px;display:flex;gap:40px;flex-wrap:wrap;font-size:11px;color:#555"><div><b style="color:#1c1b1c">HOXTER GmbH</b><br>Haidmühlweg 5, 92665 Altenstadt an der Waldnaab<br>Tel.: +49(0)9602 944 7944<br>Email: service@hoxter.de<br>www.hoxter.de</div><div><b style="color:#1c1b1c">Ivo Bächer</b><br>technische Beratung<br>Zug- und Schornsteinberechnungen<br>Email: baecher@hoxter.de<br>Handy: +49(0)1737 465 814</div></div>'
+ +'</div></div>'}
+async function bogenImage(){const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff';host.innerHTML=bogenHtml(true);document.body.append(host);
+ try{const el=host.firstElementChild,w=794,h=Math.ceil(el.getBoundingClientRect().height),xml=new XMLSerializer().serializeToString(el);
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><foreignObject x="0" y="0" width="'+w+'" height="'+h+'"><div xmlns="http://www.w3.org/1999/xhtml"><style>*{box-sizing:border-box}</style>'+xml+'</div></foreignObject></svg>';
+  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);await im.decode();
+  const c=document.createElement('canvas');c.width=Math.round(w*1.5);c.height=Math.round(h*1.5);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
+  return{url:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height}}catch(e){return null}finally{host.remove()}}
+
+let sigAnchor=null;
+function openPrev(){autoFile(true,true);$('prevbody').innerHTML=bogenHtml(false);sigAnchor=$('sig').previousElementSibling;$('prevsig').append($('sig'),$('clr'));$('prev').style.display='block';document.body.style.overflow='hidden';$('prev').scrollTop=0}
+function closePrev(){if(sigAnchor){sigAnchor.after($('sig'));$('sig').after($('clr'))}$('prev').style.display='none';document.body.style.overflow='';$('prevbody').textContent='';queueSave()}
+$('prevbtn').onclick=$('prevbtn2').onclick=openPrev;$('prevclose').onclick=closePrev;
+function parseFall(txt){txt=txt.replace(/\[([^\]]*)\]\(mailto:[^)]*\)/gi,'$1');const L=txt.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(name|beschreibung)$/i.test(s)),cnt=s=>s.split(',').length,o={};
+ const nameL=L.find(l=>/\bBV\b/i.test(l)&&cnt(l)<3);let descL=L.find(l=>l!==nameL&&cnt(l)>=3);if(!descL&&L.length===1&&cnt(L[0])>=3)descL=L[0];
+ if(nameL){const m=/^(.*?)\s*\bBV\b\s+(.*)$/i.exec(nameL);if(m){const fa=m[1].trim();if(fa&&!/^service$/i.test(fa))o.ob_name=fa}}
+ if(!descL)return o;
+ const bal=s=>{let t=s.replace(/\(\s+/g,'(').replace(/\s+\)/g,')');if((t.match(/\(/g)||[]).length>(t.match(/\)/g)||[]).length)t+=')';return t.trim()};
+ const parts=descL.split(',').map(s=>s.trim()),artRe=/^(garantie|kulanz|bezahlter service|transportschaden)/i,ai=parts.findIndex(p=>artRe.test(p)),notes=[];
+ const grab=s=>s.replace(/\(([^)]*)\)/g,(m,t)=>{notes.push(t.trim());return ''}).trim();
+ if(ai<0){o.typ=bal(parts[0]);o.grund=bal(parts.slice(1).join(', '));return o}
+ let ae=ai;while(ae+1<parts.length&&artRe.test(parts[ae+1]))ae++;const AM={'garantie':'Garantie','kulanz':'Kulanz','bezahlter service':'bezahlter Service','transportschaden':'Transportschaden'};o.art=parts.slice(ai,ae+1).map(p=>AM[artRe.exec(p)[1].toLowerCase()]);parts.slice(ai,ae+1).forEach(grab);
+ const before=parts.slice(0,ai);o.typ=bal(before[0]||'');o.grund=bal(before.slice(1).reduce((a,p)=>a?a+(/^(und|oder)\b/i.test(p)?' ':', ')+p:p,''));
+ const rest=parts.slice(ae+1).map(grab).filter(Boolean),pi=rest.findIndex(p=>/^\d{5}\b/.test(p));
+ if(pi>=0){o.ek_plz=rest[pi];if(pi>=2){o.ek_str=rest[pi-1];o.ek_name=rest.slice(0,pi-1).join(', ')}else if(pi===1)o.ek_name=rest[0]}else o.ek_name=rest[0]||'';
+ rest.slice(pi>=0?pi+1:1).forEach(p=>{const em=/[\w.+-]+@[\w-]+(\.[\w-]+)+/.exec(p);if(em)o.ek_mail=em[0];else if(/^tel/i.test(p))o.ek_tel=p.replace(/^tel\.?\s*:?\s*/i,'')});
+ if(notes.length)o.anm=notes.join('\n');return o}
+$('fallok').onclick=()=>{const o=parseFall($('fallin').value),done=[];
+ const put=(id,v)=>{if(!v)return;$(id).value=v;$(id).dispatchEvent(new Event('input',{bubbles:true}));done.push(id)};
+ ['ek_name','ek_str','ek_plz','ek_tel','ek_mail','typ','grund'].forEach(k=>put(k,o[k]));
+ if(o.ob_name){put('ob_name',o.ob_name);const b=obs.find(x=>x.ob_name.toLowerCase()===o.ob_name.toLowerCase());if(b)OBF.forEach(k=>put(k,b[k]))}
+ if(o.anm){const a=$('anm');a.value=(a.value.trim()&&a.value.trim()!=='Keine'?a.value.trim()+'\n':'')+o.anm;a.dispatchEvent(new Event('input',{bubbles:true}));done.push('anm')}
+ if(o.art){setArts(o.art);done.push('art')}
+ queueSave();
+ if(done.length){$('fallst').textContent='Fall übernommen ('+done.length+' Felder). Bitte kurz prüfen.';$('fallin').value=''}else $('fallst').textContent='Nichts erkannt. Erwartet: Zeile mit BV, dann Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.'};
+async function saveBogen(){const nm=await reserveName(true);await save(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),nm,'Bogen-Dateien');lastJson=JSON.stringify(snapshot());lastNameWritten=nm;await dropOld();return nm}
+async function saveLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});await save(new Blob([JSON.stringify({v:1,lists:o})],{type:'application/json'}),'Listen_'+new Date().toISOString().slice(0,10)+'.json')}
+$('listsave').onclick=async()=>{try{await saveLists();st('Listen gesichert.')}catch(e){st('Die Listen wurden nicht gespeichert.')}};
+$('listload').onclick=()=>$('listf').click();
+$('listf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.lists)throw new Error('x');let n=0;LK.forEach(k=>{if(reg[k]&&Array.isArray(d.lists[k])){reg[k].set(d.lists[k]);push(k,d.lists[k]);try{localStorage.setItem(k,JSON.stringify(d.lists[k]))}catch(x){}n++}});st('Listen geladen: '+n+' Listen ersetzt.')}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
+function mkPen(target,list,title){const pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title=title||'Auswahlliste bearbeiten';pen.setAttribute('aria-label',pen.title);pen.onclick=()=>list.forEach(e=>e.classList.toggle('hid'));target.append(' ',pen);list.forEach(e=>e.classList.add('hid'))}
+{const box=$('obsel').parentElement;mkPen(box.previousElementSibling,[box])}
+{const box=$('tplnew').parentElement;mkPen($('tplsel').parentElement,[box])}
+const moreGroups=[];
+function mkMore(ids){const rows=[];ids.forEach(i=>{const r=$(i).closest('.row');rows.push(r);const n=r.nextElementSibling;if(n&&n.classList.contains('ml'))rows.push(n)});
+ const b=document.createElement('button');b.type='button';b.className='more';rows[0].before(b);let open=false;
+ const set=o=>{open=o;rows.forEach(r=>r.classList.toggle('hid2',!o));b.textContent=o?'Weniger Felder \u25B4':'Mehr Felder \u25BE'};
+ b.onclick=()=>set(!open);moreGroups.push(()=>{if(!open&&ids.some(i=>$(i).value.trim()))set(true)});set(false)}
+function grow(t){t.style.height='auto';t.style.height=Math.max(40,t.scrollHeight+2)+'px'}
+function refreshMore(){moreGroups.forEach(f=>f());['grund','mat','anm'].forEach(i=>grow($(i)))}
+mkMore(['farbe','anbau']);
+document.addEventListener('input',refreshMore);
+let nsT=0;
+$('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
+ DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';
+ document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
+try{const d=JSON.parse(sessionStorage.getItem('hx_draft')||localStorage.getItem('hx_draft')||'null');if(d){setVids(d.vid);curCase=d.case||'';bogenTermin=d.termin||'';bogenFile=d.bf||'';bogenLocked=!!d.bl;bogenDate=d.bd||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true};im.src=d.sig}upMaps()}}catch(e){}
+function fixDate(s){return s.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g,(m,d,mo,y)=>d.padStart(2,'0')+'.'+mo.padStart(2,'0')+'.'+y)}
+$('ort').value=fixDate($('ort').value);
+refreshMore();
+
+(function(){
+ const tb=$('themebtn');
+ function applyTheme(t){
+  document.documentElement.setAttribute('data-theme',t);
+  if(tb)tb.textContent=t==='dark'?'☀️ Hell':'🌙 Dunkel';
+  try{localStorage.setItem('hx_theme',t)}catch(e){}
+ }
+ let saved='dark';
+ try{const s=localStorage.getItem('hx_theme');if(s==='light'||s==='dark')saved=s}catch(e){}
+ applyTheme(saved);
+ if(tb)tb.onclick=()=>applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+})();
+
+/* ---- Tourenplaner-Verbindung: #termin=<base64url-JSON> ---- */
+function fromTermin(t){
+ const parts=String(t.address||'').split(',').map(s=>s.trim()).filter(Boolean);
+ let plz='',str='';
+ const pi=parts.findIndex(p=>/^\d{5}\b/.test(p));
+ if(pi>=0){plz=parts[pi];str=parts.slice(0,pi).join(', ')}else{str=parts.join(', ')}
+ const AM={'garantie':'Garantie','kulanz':'Kulanz','bezahlter service':'bezahlter Service','transportschaden':'Transportschaden'},art=[],re=/^(garantie|kulanz|bezahlter service|transportschaden)\b[\s:\-\u2013]*/i;
+ const strip=s=>String(s||'').split(',').map(x=>{x=x.trim();let m;while((m=re.exec(x))){const k=AM[m[1].toLowerCase()];if(!art.includes(k))art.push(k);x=x.slice(m[0].length).trim()}return x}).filter(Boolean).join(', ');
+ const issue=strip(t.issue),device=strip(t.device);
+ return{art,ob_name:(t.dealer||'').trim(),ek_name:(t.customer||'').trim(),ek_str:str,ek_plz:plz,ek_tel:(t.phone||'').trim(),ek_mail:(t.email||'').trim(),typ:device,grund:issue};/* interne Notiz aus dem Tourenplaner wird bewusst NICHT übernommen */
+}
+function startFromTermin(t){
+ const has=['ek_name','ek_str','ek_plz','ek_tel','ek_mail','ob_name','grund','mat'].some(k=>$(k).value.trim());
+ if(has&&!confirm('Der aktuelle Bogen enthält schon Eingaben.\n\nOK = neuen Bogen aus dem Tourenplaner-Termin anlegen (aktueller Bogen wird geleert, falls gespeichert ist er in der Bogen-Liste).\nAbbrechen = aktuellen Bogen behalten.'))return;
+ if(has){$('newsheet').onclick();$('newsheet').onclick()}
+ const o=fromTermin(t);
+ setArts(o.art);
+ Object.keys(o).forEach(k=>{if(k!=='art'&&o[k]&&$(k)){$(k).value=o[k];$(k).dispatchEvent(new Event('input',{bubbles:true}))}});
+ upMaps();upOrt();queueSave();refreshMore();
+ bogenTermin=String(t.id||'');if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)){$('tdat').value=t.date}
+ queueSave();autoFile(true);
+ st('Bogen aus Tourenplaner-Termin angelegt: '+(o.ek_name||'Kunde'));
+ window.scrollTo(0,0);
+}
+async function openExisting(t,h){
+ const load=async()=>{const bd=await h.getDirectoryHandle('Bogen-Dateien');const f=await (await bd.getFileHandle(t.file)).getFile();const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(t.file);bogenTermin=String(t.id||d.termin||'');st('Bogen geladen: '+t.file);window.scrollTo(0,0)};
+ try{if(await h.queryPermission({mode:'readwrite'})==='granted'){await load();return}}catch(e){startFromTermin(t);return}
+ st('Dieser Termin hat schon einen Bogen ('+t.file+'). Bitte einmal irgendwo klicken, um ihn zu öffnen.');
+ const once=async()=>{document.removeEventListener('click',once,true);try{if(await h.requestPermission({mode:'readwrite'})==='granted'){dirH=h;try{updDir()}catch(e){}await load()}else startFromTermin(t)}catch(e){startFromTermin(t)}};
+ document.addEventListener('click',once,true)}
+async function handleHash(){
+ const m=/^#termin=([\w-]+)/.exec(location.hash);if(!m)return;
+ try{let s=m[1].replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const t=JSON.parse(decodeURIComponent(escape(atob(s))));
+  history.replaceState(null,'',location.pathname+location.search);
+  if(t.file){let h=null;try{h=await (window.hxDirGet?hxDirGet():idbGet('dir'))}catch(e){}if(h){await openExisting(t,h);return}}
+  startFromTermin(t);
+ }catch(e){history.replaceState(null,'',location.pathname+location.search);st('Termin aus dem Tourenplaner konnte nicht gelesen werden.')}
+}
+window.addEventListener('hashchange',handleHash);
+setTimeout(handleHash,50);
+
+function syncVidNote(){const re=/\(Video\) per E-Mail an den Kunden gesendet\.?$/,v=getVids(),t=$('anm'),keep=bl(t.value).filter(x=>x!=='Keine'&&!re.test(x)),add=[];
+ if(v.some(k=>k.startsWith('anheizen')))add.push('Heizanleitung (Video) per E-Mail an den Kunden gesendet');
+ if(v.some(k=>k.startsWith('scheibe')))add.push('Reinigungsanleitung (Video) per E-Mail an den Kunden gesendet.');
+ const all=keep.concat(add);t.value=all.length?all.join('\n'):'Keine';t.dispatchEvent(new Event('input',{bubbles:true}))}
+document.getElementById('vids').addEventListener('change',()=>{syncVidNote();queueSave()});
+
+try{if(!window.name)window.name='hoxter_bogen'}catch(e){}
+
+{const _ad=applyDraft;applyDraft=function(d){_ad(d);if(!$('anm').value.trim())$('anm').value='Keine'}}
+$('anm').addEventListener('focus',()=>{if($('anm').value.trim()==='Keine')$('anm').select()});
+$('anm').addEventListener('blur',()=>{if(!$('anm').value.trim()){$('anm').value='Keine';try{queueSave()}catch(e){}}});
+if(!$('anm').value.trim())$('anm').value='Keine';
+
+try{hxBogenAfter()}catch(e){console.error(e)}
+</script></body></html>

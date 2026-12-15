@@ -692,9 +692,20 @@ function renderOffen() {
     const wk = weekKeyOfDate(a.date), w = parseWeekKey(wk), head = wk !== lw ? `<div class="ow">KW ${w.kw} / ${w.year}</div>` : ''; lw = wk;
     const b = BOGEN[a.id];
     return head + `<div class="orow"><div class="t"><span class="src">${esc(fmtLong(a.date))}, ${esc(a.time)}</span><br><b>${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</b>${a.address ? ' · ' + esc(a.address) : ''}<br><span class="src">${b ? 'Bogen angefangen – Schlussbericht fehlt' : 'noch kein Bogen'}</span></div>
-      <button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
+      <button class="btn sm" data-act="bogen" data-id="${a.id}">📋 Bogen</button><button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
   }).join('');
 }
+
+/* ---------------- Reklamationsbogen öffnen (mit den Termindaten, vorhandener Bogen wird geladen) ---------------- */
+function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : '📋 Bogen offen'; }
+function openBogen(a) {
+  const p = { file: (BOGEN[a.id] || {}).file || '', id: a.id, dealer: a.dealer || '', bv: a.bv || '', customer: a.customer || '', address: a.address || '', phone: a.phone || '', email: a.email || mailFromText(a.desc), device: a.device || '', issue: a.issue || '', date: a.date || '', time: a.time || '' };
+  const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen');
+  if (!w) toast('Das Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); else try { w.focus(); } catch (e) {}
+}
+// Zurück aus dem Bogen: Status neu holen
+window.addEventListener('focus', () => { if (G.tokenOk() && Date.now() - (window._bfT || 0) > 20000) { window._bfT = Date.now(); KT.checked = 0; loadSide(false).then(render); } });
 
 /* ---------------- Anzeige ---------------- */
 function devBadge(dev) {
@@ -747,6 +758,7 @@ function card(a, clash) {
     <div class="acts">
       <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">✉️ Terminbestätigung</button>
       <button class="lnk" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">ohne Datei</button>
+      <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id)}</button>
       <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
       ${a.address ? `<button class="btn sm blue" data-act="route-prev" data-id="${a.id}">🗺 Von Termin</button>` : ''}
       <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
@@ -901,6 +913,7 @@ document.addEventListener('click', async e => {
       const via = apps.slice(0, -1).slice(0, 9); if (apps.length > 10) toast('Google Maps erlaubt höchstens 9 Zwischenstopps.');
       window.open(mapsDir(apps[apps.length - 1], startLoc(), via), '_blank', 'noopener'); break; }
     case 'mail': if (a) mailDraft(a); break;
+    case 'bogen': if (a) openBogen(a); break;
     case 'mail-copy': if (a) mailCopy(a); break;
     case 'pack-del': if (a) change(() => { const l = packOf(a).slice(); l.splice(+el.dataset.i, 1); a.pack = l; }); break;
     case 'pack-reset': if (a) change(() => { delete a.pack; }); break;
@@ -968,6 +981,7 @@ window.addEventListener('online', () => { if (DIRTY) push(); else pull(false); }
 window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(renderBanner, 60000);
 
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 prepKT();
 restoreDraft();
 render();
