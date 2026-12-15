@@ -84,6 +84,14 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .hint{font-size:13px;color:var(--mut);margin-top:8px}
 .info{font-size:13px;color:var(--mut);text-align:center;margin:4px 0 12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px}
+.devbig{display:inline-flex;align-items:baseline;gap:8px;margin-top:10px;border-radius:10px;padding:6px 14px;font-size:26px;font-weight:800;letter-spacing:.02em;border:2px solid}
+.devbig span{font-size:17px;font-weight:600;opacity:.85}
+.devbig.hos{background:#3d2d10;border-color:#a8781f;color:#ffcf7a}
+.devbig.ofen{background:#13314a;border-color:#2b6ca3;color:#a8d8ff}
+.devbig.none{font-size:15px;font-weight:600;background:#262c35;border-color:#3b4452;color:var(--mut)}
+.seg{display:flex;gap:6px;margin:6px 0 8px}
+.seg button{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-size:13px;font-weight:600}
+.seg button.on{background:#3a4350;border-color:#5a6574;color:#fff}
 .mat{margin-top:10px;background:#161b21;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
 .mh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;margin-bottom:2px}
 .lnk{background:none;border:0;color:var(--info);font-weight:600;font-size:14px;padding:6px 2px}
@@ -141,7 +149,7 @@ let OV  = load('hxu_ov', {});             // eigene Änderungen je Termin: {stat
 let SET = load('hxu_set', { tech: '', defCall: 0, msg: '' });
 let REM = load('hxu_rem', {});            // bereits gezeigte Erinnerungen
 let DAY = todayStr();
-let PACK_OPEN = false;
+let PACK_OPEN = false, PACK_RANGE = 'tag';   // Packliste: aufgeklappt? Tag oder Woche?
 
 const STATUS = {
   confirmed: 'Bestätigt', unreached: 'Nicht erreicht', mailbox: 'Mailbox', callback: 'Rückruf', none: 'Offen'
@@ -230,15 +238,7 @@ function render() {
     const url = mapsUrl(dest) + (s.length ? '&waypoints=' + encodeURIComponent(s.join('|')) : '');
     html += `<div class="tour"><a class="btn nav" href="${esc(url)}" target="_blank" rel="noopener">🧭 Ganze Tour in Maps (${stops.length > 10 ? '10 von ' + stops.length : stops.length} Stopps)</a></div>`;
   }
-  const dm = dayMats(list);
-  if (dm.length) {
-    const okN = dm.filter(x => x.ok === x.cnt).length;
-    html += `<details class="pack" ${PACK_OPEN ? 'open' : ''}><summary>🧰 Packliste für den Tag <span class="mc ${okN === dm.length ? 'all' : ''}">${okN}/${dm.length}</span></summary>
-      ${dm.map(x => `<div class="mi ${x.ok === x.cnt ? 'ok' : ''}">
-        <button class="ck" data-act="day-ok" data-n="${esc(x.n)}">${x.ok === x.cnt ? '✓' : ''}</button>
-        <span class="mn" data-act="day-ok" data-n="${esc(x.n)}">${x.cnt > 1 ? '<b>' + x.cnt + '×</b> ' : ''}${esc(x.n)}<small>${esc(x.who.join(', '))}</small></span></div>`).join('')}
-    </details>`;
-  }
+  html += packBox(list);
   if (!list.length) {
     const nd = (TP.appointments || []).map(a => a.date).filter(d => d > DAY).sort()[0];
     const pd = (TP.appointments || []).map(a => a.date).filter(d => d < DAY).sort().pop();
@@ -275,9 +275,9 @@ function card(a, isNext) {
     <h3>${esc(a.customer || '(ohne Name)')}</h3>
     <div class="sub">${esc([a.dealer, a.bv].filter(Boolean).join(' · '))}</div>
     ${addr ? `<div class="addr">📍 ${esc(addr)}</div>` : '<div class="addr" style="color:var(--warn)">📍 Keine Adresse hinterlegt</div>'}
-    <div class="dev"><b>${esc(a.device || 'Gerät?')}</b>${a.issue ? ' – ' + esc(a.issue) : ''}</div>
+    ${devBadge(a.device)}
+    ${a.issue ? `<div class="dev">${esc(a.issue)}</div>` : ''}
     ${a.note ? `<div class="note">📝 ${esc(a.note)}</div>` : ''}
-    ${matBox(a)}
     <div class="acts">
       <a class="btn nav ${addr ? '' : 'dis'} ${phones.length % 2 === 0 ? 'full' : ''}" href="${addr ? esc(mapsUrl(addr)) : '#'}" target="_blank" rel="noopener">🧭 Route</a>
       ${phones.map(p => `<a class="btn call" href="tel:${esc(p.num.replace(/[^\d+]/g, ''))}" data-called="${a.id}">📞 <span class="lbl">${esc(p.label)}<small>${esc(p.num)}</small></span></a>`).join('')}
@@ -291,6 +291,16 @@ function card(a, isNext) {
     </div>
     ${a.desc ? `<details><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
   </article>`;
+}
+
+/* ---------------- Gerätetyp groß anzeigen ---------------- */
+function devBadge(dev) {
+  dev = String(dev || '').trim();
+  if (!dev) return '<div class="devbig none">Gerät unbekannt</div>';
+  const hos = /^(HOS\s?-?\s?(?:AWU|AW|AU|A|U))\b\s*(.*)$/i.exec(dev);
+  if (hos) return `<div class="devbig hos">${esc(hos[1].replace(/\s*-?\s*/g, '').replace(/^HOS/i, 'HOS ').toUpperCase())}${hos[2] ? `<span>${esc(hos[2].replace(/^dm\s*/i, 'Ø ').replace(/(\d)\s+mm/i, '$1mm'))}</span>` : ''}</div>`;
+  const m = /^([A-Za-z]+)\s*(.*)$/.exec(dev);
+  return `<div class="devbig ofen">${esc(m ? m[1].toUpperCase() : dev)}${m && m[2] ? `<span>${esc(m[2])}</span>` : ''}</div>`;
 }
 
 /* ---------------- Material ---------------- */
@@ -324,24 +334,32 @@ function matsOf(a) {
   return [...plan, ...sug, ...own].filter(m => !removed.includes(m.n) && !seen.has(m.n) && seen.add(m.n))
     .map(m => ({ ...m, ok: !!(o.matOk && o.matOk[m.n]) }));
 }
-function matBox(a) {
-  const ms = matsOf(a), okN = ms.filter(m => m.ok).length, hasSug = ms.some(m => m.src === 'vorschlag');
-  return `<div class="mat"><div class="mh"><span>🧰 Mitnehmen${ms.length ? ` <span class="mc ${okN === ms.length ? 'all' : ''}">${okN}/${ms.length}</span>` : ''}</span>
-      <button class="lnk" data-act="mat-add" data-id="${a.id}">＋ Teil</button></div>
-    ${ms.length ? ms.map(m => `<div class="mi ${m.ok ? 'ok' : ''}">
-        <button class="ck" data-act="mat-ok" data-id="${a.id}" data-n="${esc(m.n)}" aria-label="abhaken">${m.ok ? '✓' : ''}</button>
-        <span class="mn" data-act="mat-ok" data-id="${a.id}" data-n="${esc(m.n)}">${esc(m.n)}${m.src === 'vorschlag' ? ' <i>Vorschlag</i>' : ''}</span>
-        <button class="rm" data-act="mat-rm" data-id="${a.id}" data-n="${esc(m.n)}" aria-label="entfernen">×</button></div>`).join('')
-      : '<div class="mi none">Kein Material hinterlegt.</div>'}
-    ${hasSug ? '<div class="mhint">Vorschläge aus Gerät und Fehler – bitte prüfen.</div>' : ''}
-  </div>`;
-}
-function dayMats(list) {
+function dayMats(list, withDay) {
   const m = new Map();
   list.filter(a => isCustomer(a) && !doneOf(a)).forEach(a => matsOf(a).forEach(x => {
-    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0 }; e.cnt++; e.who.push(String(a.customer || '').replace(/^Fam\.\s*/, '')); if (x.ok) e.ok++; m.set(x.n, e);
+    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0, sug: false }; e.cnt++;
+    e.who.push(String(a.customer || '').replace(/^Fam\.\s*/, '') + (withDay ? ' (' + WD[new Date(a.date + 'T12:00').getDay()].slice(0, 2) + ')' : ''));
+    if (x.ok) e.ok++; if (x.src === 'vorschlag') e.sug = true; m.set(x.n, e);
   }));
   return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'de'));
+}
+function weekList(day) {
+  const d = new Date(day + 'T12:00'), mo = addDays(day, -((d.getDay() + 6) % 7)), su = addDays(mo, 6);
+  return { mo, su, list: (TP ? TP.appointments : []).filter(a => a.date >= mo && a.date <= su).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))) };
+}
+function packList(dayL) { return PACK_RANGE === 'woche' ? weekList(DAY).list : dayL; }
+function packBox(dayL) {
+  const wk = weekList(DAY);
+  if (!dayMats(dayL).length && !dayMats(wk.list).length) return '';
+  const dm = dayMats(packList(dayL), PACK_RANGE === 'woche'), okN = dm.filter(x => x.ok === x.cnt).length;
+  return `<details class="pack" ${PACK_OPEN ? 'open' : ''}><summary>🧰 Packliste ${PACK_RANGE === 'woche' ? 'für die Woche' : 'für den Tag'} <span class="mc ${okN === dm.length ? 'all' : ''}">${okN}/${dm.length}</span></summary>
+    <div class="seg"><button class="${PACK_RANGE === 'tag' ? 'on' : ''}" data-act="pack-range" data-r="tag">Tag</button><button class="${PACK_RANGE === 'woche' ? 'on' : ''}" data-act="pack-range" data-r="woche">Woche ${fmtD(wk.mo).slice(0, 6)}–${fmtD(wk.su).slice(0, 6)}</button></div>
+    ${dm.length ? dm.map(x => `<div class="mi ${x.ok === x.cnt ? 'ok' : ''}">
+      <button class="ck" data-act="day-ok" data-n="${esc(x.n)}">${x.ok === x.cnt ? '✓' : ''}</button>
+      <span class="mn" data-act="day-ok" data-n="${esc(x.n)}">${x.cnt > 1 ? '<b>' + x.cnt + '×</b> ' : ''}${esc(x.n)}${x.sug ? ' <i>Vorschlag</i>' : ''}<small>${esc(x.who.join(', '))}</small></span></div>`).join('')
+      : '<div class="mi none">Für diesen Zeitraum ist kein Material nötig.</div>'}
+    ${dm.some(x => x.sug) ? '<div class="mhint">„Vorschlag“ = abgeleitet aus Gerät und Fehler, weil im Tourenplaner nichts hinterlegt ist.</div>' : ''}
+  </details>`;
 }
 
 /* ---------------- Erinnerungen ---------------- */
@@ -463,15 +481,9 @@ document.addEventListener('click', async e => {
     case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
     case 'msg': if (a) openMsg(a); break;
-    case 'mat-ok': if (a) { const o = OV[a.id] = OV[a.id] || {}; o.matOk = o.matOk || {}; o.matOk[el.dataset.n] = !o.matOk[el.dataset.n]; store('hxu_ov', OV); render(); } break;
-    case 'mat-rm': if (a && confirm('„' + el.dataset.n + '“ aus der Liste für ' + (a.customer || 'diesen Termin') + ' entfernen?')) {
-      const o = OV[a.id] = OV[a.id] || {}; o.matExtra = (o.matExtra || []).filter(x => x !== el.dataset.n);
-      if (!(o.matRemoved || []).includes(el.dataset.n)) (o.matRemoved = o.matRemoved || []).push(el.dataset.n);
-      store('hxu_ov', OV); render(); } break;
-    case 'mat-add': if (a) { const n = (prompt('Teil für ' + (a.customer || 'diesen Termin') + ' hinzufügen:') || '').trim();
-      if (n) { const o = OV[a.id] = OV[a.id] || {}; (o.matExtra = o.matExtra || []).push(n); o.matRemoved = (o.matRemoved || []).filter(x => x !== n); store('hxu_ov', OV); render(); } } break;
+    case 'pack-range': PACK_RANGE = el.dataset.r; PACK_OPEN = true; render(); break;
     case 'day-ok': {
-      const n = el.dataset.n, items = dayList(DAY).filter(x => isCustomer(x) && !doneOf(x) && matsOf(x).some(m => m.n === n));
+      const n = el.dataset.n, items = packList(dayList(DAY)).filter(x => isCustomer(x) && !doneOf(x) && matsOf(x).some(m => m.n === n));
       const allOk = items.every(x => matsOf(x).find(m => m.n === n).ok);
       items.forEach(x => { const o = OV[x.id] = OV[x.id] || {}; o.matOk = o.matOk || {}; o.matOk[n] = !allOk; });
       store('hxu_ov', OV); PACK_OPEN = true; render(); break;
