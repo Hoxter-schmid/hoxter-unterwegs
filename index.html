@@ -84,6 +84,24 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .hint{font-size:13px;color:var(--mut);margin-top:8px}
 .info{font-size:13px;color:var(--mut);text-align:center;margin:4px 0 12px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px}
+.mat{margin-top:10px;background:#161b21;border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+.mh{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:15px;margin-bottom:2px}
+.lnk{background:none;border:0;color:var(--info);font-weight:600;font-size:14px;padding:6px 2px}
+.mc{display:inline-block;font-size:12px;border-radius:9px;padding:0 7px;margin-left:6px;background:#3d2d10;color:#ffc46b}
+.mc.all{background:#163222;color:#7fe39a}
+.mi{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #262d36;font-size:15px}
+.mi:first-of-type{border-top:0}
+.mi .ck{flex:none;width:30px;height:30px;border-radius:8px;border:2px solid #4a5563;background:#10141a;color:#7fe39a;font-weight:700;font-size:16px;padding:0}
+.mi.ok .ck{border-color:#2f7a45;background:#163222}
+.mi .mn{flex:1;cursor:pointer}
+.mi.ok .mn{color:var(--mut);text-decoration:line-through}
+.mi .mn i{font-style:normal;font-size:11px;color:#8cc8ff;background:#13314a;border-radius:6px;padding:0 5px;margin-left:4px;text-decoration:none;display:inline-block}
+.mi .mn small{display:block;font-size:12px;color:var(--mut);text-decoration:none}
+.mi .rm{flex:none;background:none;border:0;color:var(--mut);font-size:20px;padding:0 6px}
+.mi.none{color:var(--mut);font-size:14px}
+.mhint{font-size:12px;color:var(--mut);margin-top:4px}
+.pack{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.pack summary{font-weight:600;font-size:16px;color:var(--tx);padding:4px 0}
 .other{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
 </style>
 </head>
@@ -123,6 +141,7 @@ let OV  = load('hxu_ov', {});             // eigene Änderungen je Termin: {stat
 let SET = load('hxu_set', { tech: '', defCall: 0, msg: '' });
 let REM = load('hxu_rem', {});            // bereits gezeigte Erinnerungen
 let DAY = todayStr();
+let PACK_OPEN = false;
 
 const STATUS = {
   confirmed: 'Bestätigt', unreached: 'Nicht erreicht', mailbox: 'Mailbox', callback: 'Rückruf', none: 'Offen'
@@ -211,6 +230,15 @@ function render() {
     const url = mapsUrl(dest) + (s.length ? '&waypoints=' + encodeURIComponent(s.join('|')) : '');
     html += `<div class="tour"><a class="btn nav" href="${esc(url)}" target="_blank" rel="noopener">🧭 Ganze Tour in Maps (${stops.length > 10 ? '10 von ' + stops.length : stops.length} Stopps)</a></div>`;
   }
+  const dm = dayMats(list);
+  if (dm.length) {
+    const okN = dm.filter(x => x.ok === x.cnt).length;
+    html += `<details class="pack" ${PACK_OPEN ? 'open' : ''}><summary>🧰 Packliste für den Tag <span class="mc ${okN === dm.length ? 'all' : ''}">${okN}/${dm.length}</span></summary>
+      ${dm.map(x => `<div class="mi ${x.ok === x.cnt ? 'ok' : ''}">
+        <button class="ck" data-act="day-ok" data-n="${esc(x.n)}">${x.ok === x.cnt ? '✓' : ''}</button>
+        <span class="mn" data-act="day-ok" data-n="${esc(x.n)}">${x.cnt > 1 ? '<b>' + x.cnt + '×</b> ' : ''}${esc(x.n)}<small>${esc(x.who.join(', '))}</small></span></div>`).join('')}
+    </details>`;
+  }
   if (!list.length) {
     const nd = (TP.appointments || []).map(a => a.date).filter(d => d > DAY).sort()[0];
     const pd = (TP.appointments || []).map(a => a.date).filter(d => d < DAY).sort().pop();
@@ -249,6 +277,7 @@ function card(a, isNext) {
     ${addr ? `<div class="addr">📍 ${esc(addr)}</div>` : '<div class="addr" style="color:var(--warn)">📍 Keine Adresse hinterlegt</div>'}
     <div class="dev"><b>${esc(a.device || 'Gerät?')}</b>${a.issue ? ' – ' + esc(a.issue) : ''}</div>
     ${a.note ? `<div class="note">📝 ${esc(a.note)}</div>` : ''}
+    ${matBox(a)}
     <div class="acts">
       <a class="btn nav ${addr ? '' : 'dis'} ${phones.length % 2 === 0 ? 'full' : ''}" href="${addr ? esc(mapsUrl(addr)) : '#'}" target="_blank" rel="noopener">🧭 Route</a>
       ${phones.map(p => `<a class="btn call" href="tel:${esc(p.num.replace(/[^\d+]/g, ''))}" data-called="${a.id}">📞 <span class="lbl">${esc(p.label)}<small>${esc(p.num)}</small></span></a>`).join('')}
@@ -262,6 +291,57 @@ function card(a, isNext) {
     </div>
     ${a.desc ? `<details><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
   </article>`;
+}
+
+/* ---------------- Material ---------------- */
+/* Vorschläge aus Gerät + Fehler, wenn im Tourenplaner keine Packliste steht */
+function suggestMats(a) {
+  const t = [a.issue, a.desc, a.note].join(' ').toLowerCase(), dev = String(a.device || ''), out = [];
+  const add = s => { if (!out.includes(s)) out.push(s); };
+  const hos = /\bHOS\s?(AWU|AW|AU|A|U)\b/i.exec(dev + ' ' + (a.desc || ''));
+  const ofen = /\b(HAKA|ECKA|UKA|BLOX|HE|GT)\s+([A-Z]?\d{2,3}[A-Z]?(?:\/\d{2,3}[A-Z]?)*)/.exec(dev);
+  if (hos && /luftklappe|knack|e0\d|fehler|steuer|motor|display/.test(t))
+    add('HOS ' + hos[1].toUpperCase() + ' : Funkdisplay, Netzteil + Kabel, Motor, Steuereinheit');
+  if (/glas|scheibe/.test(t)) {
+    add(ofen ? ofen[1] + ' ' + ofen[2] + ' Außen- oder Innenscheibe (prüfen)' : 'Passende Scheibe (Typ prüfen)');
+    add('Alle Scheibendichtungen');
+  }
+  if (/dichtung/.test(t)) add(/haupt|tür/.test(t) ? 'Hauptdichtung und Dichtungskleber' : 'Alle Scheibendichtungen');
+  if (/seilzug|zugseil|laufrolle|seil/.test(t)) add('Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner x 2.');
+  if (/lufthebel/.test(t)) add('Lufthebel-Spange inkl. teflonbeschichteter Stange und Schmiermittel');
+  if (/u-schiene/.test(t)) add('Innere U-Schiene');
+  if (/spannfeder|federring/.test(t)) add('Spannfeder, Schmiermittel');
+  if (/türkontakt/.test(t)) add('Türkontakt');
+  if (/luftschweller/.test(t)) add('Luftschweller');
+  return out;
+}
+function matsOf(a) {
+  const o = OV[a.id] || {}, removed = o.matRemoved || [];
+  const plan = (Array.isArray(a.pack) ? a.pack : []).map(n => ({ n, src: 'plan' }));
+  const sug = plan.length ? [] : suggestMats(a).map(n => ({ n, src: 'vorschlag' }));
+  const own = (o.matExtra || []).map(n => ({ n, src: 'eigen' }));
+  const seen = new Set();
+  return [...plan, ...sug, ...own].filter(m => !removed.includes(m.n) && !seen.has(m.n) && seen.add(m.n))
+    .map(m => ({ ...m, ok: !!(o.matOk && o.matOk[m.n]) }));
+}
+function matBox(a) {
+  const ms = matsOf(a), okN = ms.filter(m => m.ok).length, hasSug = ms.some(m => m.src === 'vorschlag');
+  return `<div class="mat"><div class="mh"><span>🧰 Mitnehmen${ms.length ? ` <span class="mc ${okN === ms.length ? 'all' : ''}">${okN}/${ms.length}</span>` : ''}</span>
+      <button class="lnk" data-act="mat-add" data-id="${a.id}">＋ Teil</button></div>
+    ${ms.length ? ms.map(m => `<div class="mi ${m.ok ? 'ok' : ''}">
+        <button class="ck" data-act="mat-ok" data-id="${a.id}" data-n="${esc(m.n)}" aria-label="abhaken">${m.ok ? '✓' : ''}</button>
+        <span class="mn" data-act="mat-ok" data-id="${a.id}" data-n="${esc(m.n)}">${esc(m.n)}${m.src === 'vorschlag' ? ' <i>Vorschlag</i>' : ''}</span>
+        <button class="rm" data-act="mat-rm" data-id="${a.id}" data-n="${esc(m.n)}" aria-label="entfernen">×</button></div>`).join('')
+      : '<div class="mi none">Kein Material hinterlegt.</div>'}
+    ${hasSug ? '<div class="mhint">Vorschläge aus Gerät und Fehler – bitte prüfen.</div>' : ''}
+  </div>`;
+}
+function dayMats(list) {
+  const m = new Map();
+  list.filter(a => isCustomer(a) && !doneOf(a)).forEach(a => matsOf(a).forEach(x => {
+    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0 }; e.cnt++; e.who.push(String(a.customer || '').replace(/^Fam\.\s*/, '')); if (x.ok) e.ok++; m.set(x.n, e);
+  }));
+  return [...m.values()].sort((a, b) => a.n.localeCompare(b.n, 'de'));
 }
 
 /* ---------------- Erinnerungen ---------------- */
@@ -383,6 +463,19 @@ document.addEventListener('click', async e => {
     case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
     case 'msg': if (a) openMsg(a); break;
+    case 'mat-ok': if (a) { const o = OV[a.id] = OV[a.id] || {}; o.matOk = o.matOk || {}; o.matOk[el.dataset.n] = !o.matOk[el.dataset.n]; store('hxu_ov', OV); render(); } break;
+    case 'mat-rm': if (a && confirm('„' + el.dataset.n + '“ aus der Liste für ' + (a.customer || 'diesen Termin') + ' entfernen?')) {
+      const o = OV[a.id] = OV[a.id] || {}; o.matExtra = (o.matExtra || []).filter(x => x !== el.dataset.n);
+      if (!(o.matRemoved || []).includes(el.dataset.n)) (o.matRemoved = o.matRemoved || []).push(el.dataset.n);
+      store('hxu_ov', OV); render(); } break;
+    case 'mat-add': if (a) { const n = (prompt('Teil für ' + (a.customer || 'diesen Termin') + ' hinzufügen:') || '').trim();
+      if (n) { const o = OV[a.id] = OV[a.id] || {}; (o.matExtra = o.matExtra || []).push(n); o.matRemoved = (o.matRemoved || []).filter(x => x !== n); store('hxu_ov', OV); render(); } } break;
+    case 'day-ok': {
+      const n = el.dataset.n, items = dayList(DAY).filter(x => isCustomer(x) && !doneOf(x) && matsOf(x).some(m => m.n === n));
+      const allOk = items.every(x => matsOf(x).find(m => m.n === n).ok);
+      items.forEach(x => { const o = OV[x.id] = OV[x.id] || {}; o.matOk = o.matOk || {}; o.matOk[n] = !allOk; });
+      store('hxu_ov', OV); PACK_OPEN = true; render(); break;
+    }
     case 'goto': DAY = el.dataset.d; render(); window.scrollTo(0, 0); break;
     case 'jump': $('#ap-' + el.dataset.id)?.scrollIntoView({ behavior: 'smooth' }); break;
     case 'close': if (e.target === el || el.tagName === 'BUTTON') closeSheet(); break;
@@ -403,6 +496,7 @@ document.addEventListener('click', async e => {
       } break;
   }
 });
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('pack')) PACK_OPEN = e.target.open; }, true);
 $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importTP); e.target.value = ''; });
 $('#prev').onclick = () => { DAY = addDays(DAY, -1); render(); window.scrollTo(0, 0); };
 $('#next').onclick = () => { DAY = addDays(DAY, 1); render(); window.scrollTo(0, 0); };
