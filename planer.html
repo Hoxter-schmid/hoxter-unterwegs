@@ -633,7 +633,14 @@ function autoPack(a) {
   if (/lufthebel/i.test(txt)) add('Lufthebel-Spange + Schmiermittel');
   return out;
 }
-const packOf = a => Array.isArray(a.pack) ? a.pack : autoPack(a);
+/* Wie auf dem Handy: Scheibendichtungen sind immer im Auto (fallen weg), HOS nur als Typ („HOS AW“) */
+function normMat(n) {
+  n = String(n || '').trim();
+  if (!n || /scheibendichtung/i.test(n)) return '';
+  const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(n);
+  return h ? 'HOS ' + h[1].toUpperCase() : n;
+}
+const packOf = a => [...new Set((Array.isArray(a.pack) ? a.pack : autoPack(a)).map(normMat).filter(Boolean))];
 function packHtml(a) {
   const l = packOf(a), own = Array.isArray(a.pack);
   return `<div class="pack"><b>📦 Material:</b>${l.map((m, i) => `<span class="chip">${esc(m)}<button data-act="pack-del" data-id="${a.id}" data-i="${i}" title="Entfernen">×</button></span>`).join('') || '<span class="src">nichts</span>'}
