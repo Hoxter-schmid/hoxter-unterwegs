@@ -155,7 +155,8 @@ const STATUS = {
   confirmed: 'Bestätigt', unreached: 'Nicht erreicht', mailbox: 'Mailbox', callback: 'Rückruf', none: 'Offen'
 };
 const RESULT_BTNS = [['confirmed', '✓ Erreicht'], ['mailbox', 'Mailbox'], ['unreached', 'Nicht erreicht'], ['callback', 'Rückruf']];
-const DEFAULT_MSG = 'Guten Tag, hier ist {name} vom HOXTER Service. Ich bin auf dem Weg zu Ihnen und voraussichtlich gegen {zeit} Uhr da. Viele Grüße';
+const drv = () => (typeof HXD !== 'undefined' ? HXD : null);   // Google-Drive-Teil (drive.js)
+const DEFAULT_MSG ='Guten Tag, hier ist {name} vom HOXTER Service. Ich bin auf dem Weg zu Ihnen und voraussichtlich gegen {zeit} Uhr da. Viele Grüße';
 
 /* ---------------- Auswerten der Termindaten ---------------- */
 const PHONE_G = /(?:\+\d{2,3}[\s\-\/]?(?:\(0\))?\s?\d[\d\s\-\/]{5,}\d|\b0\d{2,5}[\s\-\/]*\d[\d\s\-\/]{3,}\d)/g;
@@ -220,11 +221,17 @@ function render() {
   const list = dayList(DAY), cust = list.filter(isCustomer);
   $('#dayS').textContent = TP ? (cust.length ? cust.length + (cust.length === 1 ? ' Kundentermin' : ' Kundentermine') + (list.length > cust.length ? ' + ' + (list.length - cust.length) + ' weitere' : '') : list.length ? list.length + ' Termin(e)' : 'keine Termine') : '';
 
+  const D = drv();
   if (!TP) {
     $('#list').innerHTML = `<div class="empty"><h3>Willkommen 👋</h3>
-      <p>Lade einmal deinen Tourenplan. Auf dem Handy wählst du im Dateidialog <b>Google Drive</b> und dort die Datei <b>tourenplaner.json</b> aus deinem HOXTER-Ordner.</p>
-      <p class="hint">Die Datei wird nur gelesen – am bisherigen Programm ändert sich nichts.</p>
-      <button class="btn pr" data-act="import">📂 Tourenplan laden</button></div>`;
+      ${D && D.ready
+        ? `<p>Verbinde die App einmal mit deinem Google Drive. Danach holt sie sich den Tourenplan <b>automatisch</b>.</p>
+           <button class="btn pr" data-act="drive-connect">🔗 Mit Google Drive verbinden</button>
+           ${D.err ? `<p class="hint" style="color:var(--bad)">${esc(D.err)}</p>` : ''}
+           <p class="hint">Oder von Hand: <a href="#" data-act="import" style="text-decoration:underline">Datei tourenplaner.json auswählen</a></p>`
+        : `<p>Lade einmal deinen Tourenplan. Auf dem Handy wählst du im Dateidialog <b>Google Drive</b> und dort die Datei <b>tourenplaner.json</b> aus deinem HOXTER-Ordner.</p>
+           <button class="btn pr" data-act="import">📂 Tourenplan laden</button>`}
+      <p class="hint">Der Tourenplan wird nur gelesen – am bisherigen Programm ändert sich nichts.</p></div>`;
     renderReminders(); return;
   }
 
@@ -233,6 +240,10 @@ function render() {
   const nextA = DAY === t ? open.find(a => !a.time || tsAt(a.date, a.time) >= now - 45 * 60000) : null;
   const stops = open.map(addressOf).filter(Boolean);
   let html = '';
+  // Drive verbunden, aber Anmeldung (1 Std.) abgelaufen und länger nicht geprüft → ein Tippen holt den neuen Stand
+  if (D && D.on && !D.tokenOk && !D.busy && now - D.checkedAt > 20 * 60000) {
+    html += `<button class="btn" data-act="drive-sync" style="width:100%;margin-bottom:10px;flex-direction:column;gap:0;background:#13314a;border-color:#1f4f75;color:#a8d8ff">🔄 Tourenplan aus Drive aktualisieren<small>zuletzt geprüft: ${D.checkedAt ? new Date(D.checkedAt).toLocaleString('de-DE', { weekday: 'short', hour: '2-digit', minute: '2-digit' }) + ' Uhr' : 'noch nie'}</small></button>`;
+  }
   if (stops.length > 1) {
     const s = stops.slice(0, 10), dest = s.pop();
     const url = mapsUrl(dest) + (s.length ? '&waypoints=' + encodeURIComponent(s.join('|')) : '');
@@ -247,7 +258,10 @@ function render() {
       ${!nd && pd ? `<button class="btn" data-act="goto" data-d="${pd}">Letzter Tourtag: ${fmtD(pd)}</button>` : ''}</div>`;
   }
   html += list.map(a => card(a, a === nextA)).join('');
-  html += `<div class="info">Tourenplan-Stand: ${TP.savedAt ? new Date(TP.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–'} · <a href="#" data-act="import" style="text-decoration:underline">neu laden</a></div>`;
+  const stand = TP.savedAt ? new Date(TP.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–';
+  html += D && D.on
+    ? `<div class="info">Tourenplan-Stand: ${stand} · aus Google Drive${D.busy ? ' · wird geprüft …' : D.checkedAt ? ', geprüft ' + hm(new Date(D.checkedAt)) : ''}${D.err ? `<br><span style="color:var(--bad)">${esc(D.err)}</span>` : ''} · <a href="#" data-act="drive-sync" style="text-decoration:underline">jetzt prüfen</a></div>`
+    : `<div class="info">Tourenplan-Stand: ${stand} · <a href="#" data-act="import" style="text-decoration:underline">neu laden</a></div>`;
   $('#list').innerHTML = html;
   renderReminders();
 }
@@ -439,8 +453,10 @@ function openSettings() {
   const notifState = !('Notification' in window) ? 'nicht verfügbar' : Notification.permission === 'granted' ? 'an ✓' : Notification.permission === 'denied' ? 'blockiert (in den Android-Einstellungen freigeben)' : 'aus';
   $('#sheet').innerHTML = `<div class="sheet" data-act="close"><div class="in">
     <h2>⚙ Einstellungen</h2>
+    <label>Google Drive (Tourenplan automatisch holen)</label>
+    <div id="drv-box">${drv() ? drv().boxHtml() : ''}</div>
     <div class="stack">
-      <button class="btn pr" data-act="import">📂 Tourenplan laden / aktualisieren</button>
+      <button class="btn" data-act="import">📂 Tourenplan von Hand laden (Datei)</button>
       <button class="btn" data-act="notif">🔔 Benachrichtigungen: ${notifState}</button>
     </div>
     <label>Dein Name (für Nachrichten an Kunden)</label>
@@ -457,18 +473,24 @@ function openSettings() {
     </div>
     <p class="hint">Die Erinnerungen kommen zuverlässig, solange die App geöffnet ist oder im Hintergrund läuft. Wurde sie von Android beendet, siehst du fällige Anrufe beim nächsten Öffnen oben als rote Leiste.</p>
   </div></div>`;
+  if (drv()) drv().preload();   // Google-Anmeldung vorladen, damit das Fenster beim Tippen nicht blockiert wird
 }
 
-function importTP(text) {
-  let d; try { d = JSON.parse(text); } catch (e) { toast('Das ist keine gültige Datei.'); return; }
-  if (!d || !Array.isArray(d.appointments)) { toast('Das ist nicht die Datei tourenplaner.json.'); return; }
+/* opts.auto = vom automatischen Drive-Abgleich: nichts schließen, nicht wegspringen, nur kurz melden */
+function importTP(text, opts = {}) {
+  const fail = m => { if (opts.auto) throw new Error(m); toast(m); return false; };
+  let d; try { d = JSON.parse(text); } catch (e) { return fail('Das ist keine gültige Datei.'); }
+  if (!d || !Array.isArray(d.appointments)) return fail('Das ist nicht die Datei tourenplaner.json.');
+  const first = !TP, before = TP && TP.savedAt;
   TP = { savedAt: d.savedAt || Date.now(), techName: d.techName || '', startLocation: d.startLocation || '', appointments: d.appointments.map(a => ({ ...a, id: String(a.id) })) };
   store('hxu_tp', TP);
   if (!SET.tech && TP.techName) { SET.tech = TP.techName; store('hxu_set', SET); }
   const n = TP.appointments.filter(a => a.date >= todayStr() && isCustomer(a)).length;
+  if (opts.auto && !first) { if (before !== TP.savedAt) { render(); toast('Tourenplan aktualisiert'); } return true; }
   $('#sheet').innerHTML = '';
   if (!dayList(DAY).length) { const nd = TP.appointments.map(a => a.date).filter(x => x >= todayStr()).sort()[0]; if (nd) DAY = nd; }
   render(); toast('Tourenplan geladen · ' + n + ' kommende Kundentermine');
+  return true;
 }
 
 document.addEventListener('click', async e => {
@@ -478,6 +500,9 @@ document.addEventListener('click', async e => {
   const act = el.dataset.act, a = el.dataset.id ? findA(el.dataset.id) : null;
   switch (act) {
     case 'import': e.preventDefault(); $('#file').click(); break;
+    case 'drive-connect': e.preventDefault(); if (drv()) { const c = $('#set-cid'); drv().connect(c ? c.value : null); } break;
+    case 'drive-sync': e.preventDefault(); if (drv()) drv().sync(true); break;
+    case 'drive-off': if (drv() && confirm('Verbindung zu Google Drive trennen?\n\nDer Tourenplan auf dem Handy bleibt, wird aber nicht mehr automatisch aktualisiert.')) drv().disconnect(); break;
     case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
     case 'msg': if (a) openMsg(a); break;
@@ -504,7 +529,8 @@ document.addEventListener('click', async e => {
     }
     case 'wipe':
       if (confirm('Tourenplan-Kopie, Anruf-Ergebnisse und Einstellungen auf diesem Gerät löschen?\n\nDein Tourenplaner und dein Drive sind davon nicht betroffen.')) {
-        ['hxu_tp', 'hxu_ov', 'hxu_set', 'hxu_rem'].forEach(k => localStorage.removeItem(k)); TP = null; OV = {}; SET = { tech: '', defCall: 0, msg: '' }; REM = {}; closeSheet();
+        if (drv() && drv().on) drv().disconnect();
+        ['hxu_tp', 'hxu_ov', 'hxu_set', 'hxu_rem', 'hxu_drive'].forEach(k => localStorage.removeItem(k)); location.reload();
       } break;
   }
 });
@@ -524,5 +550,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 render(); tick(); setInterval(tick, 20000);
 if (location.hash.length > 1) setTimeout(() => $('#ap-' + location.hash.slice(1))?.scrollIntoView(), 200);
 </script>
+<script src="drive.js"></script>
+<script>render();</script>
 </body>
 </html>
