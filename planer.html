@@ -836,7 +836,7 @@ function card(a, clash) {
       ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
     </div>
-    <div class="ttl">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
+    <div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
     ${a.desc || a.issue ? `<div class="case">📋 ${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
     <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.device ? 'Gerät: ' + esc(a.device) : ''].filter(Boolean).join(' · ')}</div>
     <div class="meta">${a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'}</div>
