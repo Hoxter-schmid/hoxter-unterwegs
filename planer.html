@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181c22">
+<link rel="manifest" href="planer.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>HOXTER Tourenplaner</title>
+<style>
+:root{--bg:#121519;--bar:#181c22;--card:#1b2027;--bd:#2f3742;--tx:#eef1f4;--mut:#9aa5b1;--pr:#d64538;--ok:#40c463;--warn:#f0a73a;--bad:#ff6b6b;--info:#4dabf7}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,Roboto,Arial,sans-serif;font-size:15px;line-height:1.35}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:var(--tx);background:#10141a;border:1px solid #3b4452;border-radius:8px;padding:7px 9px;width:100%}
+input:focus,textarea:focus{outline:2px solid #3b6ea8;outline-offset:0}
+textarea{resize:vertical}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--bar);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.brand{font-weight:300;letter-spacing:.18em;font-size:18px;margin-right:6px}
+.nb{min-width:38px;height:38px;border-radius:8px;border:1px solid var(--bd);background:#20262e;font-size:18px}
+.wk{min-width:200px;text-align:center;line-height:1.1}
+.wk b{display:block;font-size:16px}.wk span{font-size:12px;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;border-radius:8px;border:1px solid var(--bd);background:#232a33;font-weight:600;padding:5px 12px;white-space:nowrap}
+.btn:hover{filter:brightness(1.2)}
+.btn.pr{background:var(--pr);border-color:var(--pr);color:#fff}
+.btn.sm{min-height:30px;padding:3px 9px;font-size:13px}
+.btn.blue{background:#13314a;border-color:#1f4f75;color:#a8d8ff}
+.btn.del{color:#ff9b9b}
+.sp{flex:1}
+.search{position:relative;width:300px}
+.search input{padding-left:30px}
+.search::before{content:"🔍";position:absolute;left:9px;top:7px;font-size:14px;opacity:.7}
+.pop{position:absolute;top:40px;left:0;right:0;max-height:70vh;overflow:auto;background:#1b2027;border:1px solid #3b4452;border-radius:10px;z-index:30;display:none;box-shadow:0 8px 30px #000a}
+.pop.open{display:block}
+.pop button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262d36;padding:8px 10px}
+.pop button:hover,.pop button.sel{background:#262d36}
+.pop small{color:var(--mut)} .pop mark{background:#6b4d16;color:#fff;border-radius:3px}
+.save{font-size:12px;color:var(--mut);max-width:260px;text-align:right}
+.save.err{color:var(--bad)} .save.ok{color:#7fe39a}
+.wrap{display:grid;grid-template-columns:380px 1fr;gap:16px;padding:14px;max-width:1500px;margin:0 auto;align-items:start}
+@media(max-width:980px){.wrap{grid-template-columns:1fr}.search{width:100%}}
+.panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.panel h2{margin:0 0 8px;font-size:16px}
+.form{position:sticky;top:70px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fl{font-size:12px;color:var(--mut);margin:8px 0 3px;display:block}
+.info{border-radius:8px;padding:7px 9px;font-size:13px;margin-top:8px;background:#163222;border:1px solid #245a37;color:#9df0b4}
+.info.warn{background:#3d2d10;border-color:#8a6a2b;color:#ffd79a}
+.info.dupe{background:#4a1a16;border-color:var(--pr);color:#ffc9c3}
+.missing{border-color:var(--warn)!important;background:#2e230f!important}
+.editing{outline:2px solid var(--warn);outline-offset:2px}
+.banner{margin:10px 14px 0;padding:10px 12px;border-radius:10px;background:#13314a;border:1px solid #1f4f75;color:#cfe7ff;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.err{background:#4a1a16;border-color:var(--pr);color:#ffd9d4}
+.day{margin-bottom:16px}
+.dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 2px;border-bottom:2px solid var(--bd);margin-bottom:8px}
+.dh b{font-size:17px}.dh .today{color:var(--pr);font-weight:700}
+.dh .plz{font-size:12px;color:var(--mut);flex:1;min-width:200px}
+.ap{background:var(--card);border:1px solid var(--bd);border-left:5px solid #3b4452;border-radius:10px;padding:10px 12px;margin-bottom:10px}
+.ap.st-confirmed{border-left-color:#2f9e44}.ap.st-unreached{border-left-color:#e8a317}.ap.st-callback{border-left-color:#1c7ed6}.ap.st-whatsapp{border-left-color:#12b886}.ap.st-mailbox{border-left-color:#9c36b5}
+.ap.flash{animation:fl 2.2s}
+@keyframes fl{0%,40%{box-shadow:0 0 0 3px var(--warn)}100%{box-shadow:none}}
+.ar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ar input[type=time]{width:108px;font-size:20px;font-weight:800;color:#ff5a4a;padding:3px 6px}
+.ar input[type=date]{width:150px}
+.clash{border-color:var(--warn)!important}
+.cw{font-size:12px;color:var(--warn)}
+.sts{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
+.sts button{border:1px solid var(--bd);background:#20262e;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:600}
+.sts .on.confirmed{background:#163222;border-color:#2f9e44;color:#7fe39a}.sts .on.unreached{background:#3d2d10;border-color:#e8a317;color:#ffd27a}
+.sts .on.callback{background:#13314a;border-color:#1c7ed6;color:#8cc8ff}.sts .on.whatsapp{background:#0f3330;border-color:#12b886;color:#7ff0d3}.sts .on.mailbox{background:#2d1638;border-color:#9c36b5;color:#e3a6f5}
+.ttl{font-size:16px;font-weight:700;margin-top:6px}
+.dev{display:inline-block;border-radius:7px;padding:1px 8px;font-weight:800;font-size:14px;border:1.5px solid;margin-right:6px}
+.dev.hos{background:#3d2d10;border-color:#a8781f;color:#ffcf7a}.dev.ofen{background:#13314a;border-color:#2b6ca3;color:#a8d8ff}
+.meta{font-size:14px;color:#cbd5e1;margin-top:4px}
+.meta a{color:#74c0fc;text-decoration:none}
+.case{font-size:13px;color:var(--mut);margin-top:4px}
+.note{display:flex;gap:6px;align-items:center;margin-top:6px}
+.note input{padding:4px 8px;font-size:13px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-size:11px;border-radius:6px;padding:1px 6px;background:#262c35;color:var(--mut);margin-left:6px;vertical-align:middle}
+.empty{color:var(--mut);text-align:center;padding:40px 10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:10px;z-index:60}
+.sheet{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center}
+.sheet .in{background:var(--bar);border:1px solid var(--bd);border-radius:14px;padding:16px;width:min(560px,94vw);max-height:90vh;overflow:auto}
+.sheet h2{margin:0 0 10px}
+.hint{font-size:12px;color:var(--mut);margin-top:6px}
+.kv{display:grid;grid-template-columns:140px 1fr;gap:4px 10px;font-size:14px;margin:8px 0}
+.kv span{color:var(--mut)}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">HOXTER</span>
+  <button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
+  <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
+  <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
+  <button class="btn sm" id="wtoday">Heute</button>
+  <div class="search"><input id="q" placeholder="Suchen in allen Wochen … (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
+  <span class="sp"></span>
+  <span class="save" id="save"></span>
+  <a class="btn sm" href="./" title="Handy-Ansicht">📱</a>
+  <button class="btn sm" id="set" title="Verbindung & Einstellungen">⚙</button>
+</header>
+<div id="banner"></div>
+<div class="wrap">
+  <section class="panel form" id="formPanel">
+    <h2 id="formT">➕ Termin erfassen</h2>
+    <label class="fl">1. Ticket-Text einfügen – die Felder füllen sich selbst</label>
+    <textarea id="raw" rows="4" placeholder="Hier den Text aus dem Fall einfügen (Strg+V) …"></textarea>
+    <div id="pinfo"></div>
+    <div class="grid2" style="margin-top:6px">
+      <div><label class="fl">Datum</label><input type="date" id="f-date"></div>
+      <div><label class="fl">Ankunftszeit</label><input type="time" id="f-time" value="08:30"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="fl">Firma (Kachelofenbauer)</label><input id="f-dealer"></div>
+      <div><label class="fl">BV</label><input id="f-bv"></div>
+    </div>
+    <label class="fl">Kunde</label><input id="f-customer">
+    <label class="fl">Adresse</label><input id="f-address" placeholder="Straße 1, 12345 Ort">
+    <div class="grid2">
+      <div><label class="fl">Telefon</label><input id="f-phone"></div>
+      <div><label class="fl">E-Mail Kunde</label><input id="f-email"></div>
+    </div>
+    <div class="grid2">
+      <div><label class="fl">Gerät</label><input id="f-device" placeholder="z. B. HOS AW, UKA 37/75/37/57"></div>
+      <div><label class="fl">Fehler / Tätigkeit</label><input id="f-issue"></div>
+    </div>
+    <label class="fl">Beschreibung (Original)</label><textarea id="f-desc" rows="2"></textarea>
+    <label class="fl">Interne Notiz (geht nicht in Mails)</label><input id="f-note">
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn pr" id="fsave" style="flex:1">Termin speichern</button>
+      <button class="btn" id="fclear">Leeren</button>
+    </div>
+  </section>
+  <section id="week"></section>
+</div>
+<div id="sheet"></div>
+
+<script src="gdrive.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   HOXTER Tourenplaner (neu) – speichert in DIESELBE tourenplaner.json
+   wie der bisherige Planer. Beide können parallel benutzt werden.
+   - Vor dem Schreiben wird immer der aktuelle Stand aus Drive geholt und
+     zusammengeführt (eigene Änderungen gewinnen, sonst der andere Stand).
+   - 1 Sicherung pro Tag in „Sicherung“ (tourenplaner_webapp_JJJJ-MM-TT.json).
+   - Ohne Anmeldung wird nur auf diesem PC gemerkt und später nachgeholt.
+   ===================================================================== */
+const CLIENT_ID = '1065318840704-e5j0ad5588q7ue59cj1k45p5uq72r2ot.apps.googleusercontent.com';
+const G = GDrive({ clientId: CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive', key: 'hxp_drive' });
+const FILE = 'tourenplaner.json';
+const STATUSES = ['none', 'confirmed', 'unreached', 'callback', 'whatsapp', 'mailbox'];
+const ST_BTNS = [['confirmed', '✓ Bestätigt'], ['unreached', '📵 Nicht erreicht'], ['callback', '⏳ Rückruf'], ['whatsapp', '💬 WhatsApp'], ['mailbox', '📼 Mailbox']];
+const DEFAULT_START = 'Betzigau, Deutschland';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = n => String(n).padStart(2, '0');
+const todayYmd = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const DEVICE = (() => { let d = localStorage.getItem('hxp_device'); if (!d) { d = 'web-' + Math.random().toString(36).slice(2, 9); localStorage.setItem('hxp_device', d); } return d; })();
+
+/* ---------------- Kalenderwochen (wie im bisherigen Planer) ---------------- */
+function isoWeekOf(ds) { const d = new Date(ds + 'T12:00:00'); if (isNaN(d)) return null; const day = (d.getDay() + 6) % 7; d.setDate(d.getDate() - day + 3); const w1 = new Date(d.getFullYear(), 0, 4, 12); return { kw: 1 + Math.round(((d - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7), year: d.getFullYear() }; }
+const weekKeyOfDate = ymd => { const w = isoWeekOf(ymd); return w ? w.year + '-W' + pad(w.kw) : ''; };
+const parseWeekKey = k => { const m = /^(\d{4})-W(\d{2})$/.exec(k || ''); return m ? { year: +m[1], kw: +m[2] } : null; };
+function isoMondayUTC(y, kw) { const j4 = new Date(Date.UTC(y, 0, 4)); return Date.UTC(y, 0, 4 - ((j4.getUTCDay() + 6) % 7) + (kw - 1) * 7); }
+const ymdToUTC = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : null; };
+const utcToYmd = ms => { const d = new Date(ms); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); };
+const weekMonday = k => { const w = parseWeekKey(k); return w ? utcToYmd(isoMondayUTC(w.year, w.kw)) : ''; };
+const addDays = (ymd, n) => utcToYmd(ymdToUTC(ymd) + n * 86400000);
+const WD = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+const wdOf = ymd => WD[new Date(ymd + 'T12:00').getDay()];
+const fmtNum = ymd => { const [y, m, d] = (ymd || '').split('-'); return ymd ? d + '.' + m + '.' + y : ''; };
+const fmtLong = ymd => ymd ? wdOf(ymd) + ', ' + fmtNum(ymd) : 'ohne Datum';
+
+/* ---------------- Datenformat: genau wie der bisherige Planer ---------------- */
+function normApp(item, idx) {
+  return {
+    id: typeof item.id === 'number' ? item.id : Date.now() + (idx || 0),
+    date: item.date || '', time: item.time || '08:30', dealer: item.dealer || '', bv: item.bv || '',
+    customer: item.customer || '', address: item.address || '', phone: item.phone || '', desc: item.desc || '',
+    device: item.device || '', issue: item.issue || '', note: item.note || '',
+    status: STATUSES.includes(item.status) ? item.status : 'none',
+    ...(item.done ? { done: true } : {}),
+    ...(Array.isArray(item.pack) ? { pack: item.pack.map(String) } : {}),
+    ...(item.email ? { email: String(item.email) } : {}),
+    ...(item.mailTo ? { mailTo: String(item.mailTo) } : {}),
+    ...(item.mailSent && item.mailSent.at ? { mailSent: { at: +item.mailSent.at, date: String(item.mailSent.date || ''), time: String(item.mailSent.time || '') } } : {})
+  };
+}
+const baseMap = list => { const m = {}; list.forEach(a => { m[a.id] = JSON.stringify(a); }); return m; };
+// 3-Wege-Abgleich (wie im bisherigen Planer): eigene Änderungen gewinnen, sonst gilt der andere Stand
+function merge3(base, local, remote) {
+  const L = new Map(local.map(a => [a.id, a])), R = new Map(remote.map(a => [a.id, a])), out = [];
+  const pick = id => { const l = L.get(id), r = R.get(id); const changed = (l ? JSON.stringify(l) : undefined) !== base[id]; return changed ? (l || null) : (r || null); };
+  local.forEach(a => { const v = pick(a.id); if (v) out.push(v); });
+  remote.forEach(a => { if (!L.has(a.id)) { const v = pick(a.id); if (v) out.push(v); } });
+  return out;
+}
+
+/* ---------------- Zustand ---------------- */
+let C = {}; try { C = JSON.parse(localStorage.getItem('hxp_cache')) || {}; } catch (e) {}
+let ALL = Array.isArray(C.all) ? C.all.map(normApp) : [];
+let BASE = C.base || {};                 // Stand der Datei beim letzten Lesen/Schreiben (für den Abgleich)
+let META = C.meta || {};                 // { fileId, modifiedTime, parentId, folder, extra:{…} }
+let DIRTY = !!C.dirty;                   // Änderungen, die noch nicht in Drive sind
+let WEEK = localStorage.getItem('hxp_week') || weekKeyOfDate(todayYmd());
+if (WEEK < weekKeyOfDate(todayYmd()) && !C.all) WEEK = weekKeyOfDate(todayYmd());
+let EDIT = null, busy = false, wTimer = 0, SAVE = { s: '', t: 0, msg: '' };
+
+const cache = () => { try { localStorage.setItem('hxp_cache', JSON.stringify({ all: ALL, base: BASE, meta: META, dirty: DIRTY })); } catch (e) { toast('Speichern auf diesem PC nicht möglich: ' + e.message); } };
+const settings = () => META.extra || {};
+const startLoc = () => (settings().startLocation || DEFAULT_START).trim();
+const techName = () => (settings().techName || 'Aaron Schmid').trim();
+
+/* Jede Änderung läuft hier durch: merken, anzeigen, gleich in Drive speichern */
+function change(fn, msg) {
+  fn();
+  DIRTY = true; cache(); render();
+  if (msg) toast(msg);
+  clearTimeout(wTimer); wTimer = setTimeout(push, 900);
+}
+function setSave(s, msg) {
+  SAVE = { s, t: Date.now(), msg: msg || '' };
+  const el = $('#save'), t = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  el.className = 'save ' + (s === 'ok' || s === 'remote' ? 'ok' : s === 'err' || s === 'local' ? 'err' : '');
+  el.textContent = s === 'ok' ? '✓ In Drive gespeichert ' + t : s === 'remote' ? '🔄 Neuer Stand aus Drive ' + t : s === 'busy' ? '… speichert' : s === 'load' ? '… lädt aus Drive'
+    : s === 'local' ? '⚠ Nur auf diesem PC – bitte anmelden' : s === 'err' ? '✗ ' + (msg || 'Fehler') : '';
+  el.title = msg || '';
+  renderBanner();
+}
+
+/* ---------------- Drive: Datei finden, lesen, schreiben ---------------- */
+async function locate() {
+  if (META.fileId) {
+    try { const m = await G.meta(META.fileId); if (!m.trashed) return m; } catch (e) { if (e.auth || (e.status && e.status !== 404)) throw e; }
+  }
+  const f = (await G.list(`name='${FILE}' and trashed=false`))[0];
+  if (!f) throw new Error('Die Datei tourenplaner.json wurde in deinem Google Drive nicht gefunden.');
+  let folder = '';
+  try { folder = (await G.meta(f.parents[0], 'name')).name; } catch (e) {}
+  META = Object.assign({}, META, { fileId: f.id, modifiedTime: '', parentId: f.parents && f.parents[0], folder });
+  return f;
+}
+function parsePlan(txt) {
+  const d = JSON.parse(txt);
+  if (!d || !Array.isArray(d.appointments)) throw new Error('tourenplaner.json hat ein unerwartetes Format – es wird nichts gespeichert.');
+  const { appointments, ...extra } = d;
+  return { apps: appointments.map(normApp), extra };
+}
+/* Neuen Stand aus Drive holen. Bei eigenen offenen Änderungen wird zusammengeführt. */
+async function pull(force) {
+  if (busy || !G.tokenOk()) return;
+  busy = true;
+  try {
+    const m = await locate();
+    if (!force && m.modifiedTime === META.modifiedTime) return;
+    setSave('load');
+    const r = parsePlan(await G.readText(META.fileId));
+    const before = JSON.stringify(ALL);
+    if (DIRTY) ALL = merge3(BASE, ALL, r.apps);
+    else ALL = r.apps;
+    BASE = baseMap(r.apps); META.modifiedTime = m.modifiedTime; META.extra = r.extra; META.err = '';
+    cache();
+    if (JSON.stringify(ALL) !== before) { render(); setSave('remote'); } else setSave('ok');
+    if (DIRTY) { clearTimeout(wTimer); wTimer = setTimeout(push, 200); }
+  } catch (e) { handleErr(e); }
+  finally { busy = false; }
+}
+/* Eigene Änderungen nach Drive schreiben – vorher immer den aktuellen Stand prüfen */
+async function push() {
+  if (!DIRTY) return;
+  if (!G.tokenOk()) { setSave('local'); return; }
+  if (busy) { clearTimeout(wTimer); wTimer = setTimeout(push, 600); return; }
+  busy = true; setSave('busy');
+  try {
+    const m = await locate();
+    if (m.modifiedTime !== META.modifiedTime) {           // jemand anderes hat inzwischen gespeichert
+      const r = parsePlan(await G.readText(META.fileId));
+      ALL = merge3(BASE, ALL, r.apps); BASE = baseMap(r.apps); META.extra = r.extra; META.modifiedTime = m.modifiedTime;
+      render();
+    }
+    const n0 = Object.keys(BASE).length;
+    if (n0 > 5 && ALL.length === 0) throw new Error('Sicherheitsstopp: Es würden alle Termine gelöscht. Es wurde nichts gespeichert.');
+    await dailyBackup();
+    const payload = Object.assign({}, META.extra || {}, { app: 'HOXTER-Servicetouren-Planer', version: 4, savedAt: Date.now(), device: DEVICE, appointments: ALL });
+    const res = await G.writeText(META.fileId, JSON.stringify(payload, null, 1));
+    META.modifiedTime = res.modifiedTime; BASE = baseMap(ALL); DIRTY = false; META.err = '';
+    cache(); setSave('ok');
+  } catch (e) { handleErr(e); clearTimeout(wTimer); if (!e.auth) wTimer = setTimeout(push, 15000); }
+  finally { busy = false; }
+}
+/* 1 Sicherung pro Tag im Ordner „Sicherung“ neben tourenplaner.json, die letzten 14 bleiben */
+async function dailyBackup() {
+  const day = todayYmd();
+  if (localStorage.getItem('hxp_backup') === day || !META.parentId) return;
+  const dir = await G.folder(META.parentId, 'Sicherung', true);
+  const name = 'tourenplaner_webapp_' + day + '.json';
+  const have = await G.list(`'${dir.id}' in parents and name contains 'tourenplaner_webapp_' and trashed=false`, 'files(id,name)', 'name');
+  if (!have.some(f => f.name === name)) await G.copy(META.fileId, name, dir.id);
+  const ours = have.filter(f => /^tourenplaner_webapp_\d{4}-\d{2}-\d{2}\.json$/.test(f.name)).map(f => f.name === name ? null : f).filter(Boolean);
+  for (const f of ours.slice(0, Math.max(0, ours.length - 13))) { try { await G.trash(f.id); } catch (e) {} }
+  localStorage.setItem('hxp_backup', day);
+}
+function handleErr(e) {
+  console.error(e);
+  if (e.auth) { setSave('local'); return; }
+  META.err = e.message; cache(); setSave('err', e.message);
+}
+async function connect() {
+  try { await G.login(); } catch (e) { toast(e.message); renderBanner(); return; }
+  await pull(true);
+  if (DIRTY) push();
+  closeSheet(false);
+}
+
+/* ---------------- Ticket-Erkennung (aus dem bisherigen Planer übernommen) ---------------- */
+const CUST_RE = /^(?:Fam(?:ilie)?\.?|Eheleute|Herr|Frau|Hr\.|Fr\.)\s+\S/i;
+function famNachname(name) { const s = String(name || '').trim(); if (!s) return ''; const w = s.replace(/\b(Familie|Fam\.?|Herr|Frau|Hr\.?|Fr\.?)\s+/gi, ' ').replace(/\s+(und|u\.|&)\s+/gi, ' ').trim().split(/\s+/).filter(Boolean); return w.length ? 'Fam. ' + w[w.length - 1] : s; }
+function phoneCandidates(s) { return (String(s || '').match(/(?:\+\d|\b0)[\d \/\-()]{6,}\d/g) || []).map(p => p.trim()).filter(p => { const n = p.replace(/\D/g, '').length; return n >= 8 && n <= 15; }); }
+function plzPartIndex(parts) { let i = parts.findIndex(p => /^(?:[A-Z]{1,2}-)?\d{5}\s+\S/.test(p)); if (i === -1) i = parts.findIndex(p => /^(?:[A-Z]{1,2}-)?\d{4}\s+[A-ZÄÖÜ]/.test(p)); return i; }
+function mailFromText(s) { s = String(s || ''); const m = s.match(/E-?Mail\s*:?\s*([\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+)/i) || s.match(/([\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+)/); return m ? m[1].replace(/\.+$/, '') : ''; }
+function parseDesc(descLine) {
+  const out = { customer: '', address: '', phone: '', device: '', issue: '', email: '' }, src = String(descLine || '');
+  out.email = mailFromText(src);
+  const telAt = src.search(/\b(?:Tel(?:efon)?|Mobil|Handy)\b/i), cands = phoneCandidates(telAt >= 0 ? src.slice(telAt) : src);
+  out.phone = (cands[0] || phoneCandidates(src)[0] || '').replace(/[\s\-\/]+$/, '');
+  let clean = src.replace(/(?:Tel(?:efon)?|Mobil|Handy)\.?\s*:?\s*/gi, '').replace(/(?:E-?Mail)\s*:?\s*[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/gi, '').replace(/[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+/g, '');
+  phoneCandidates(clean).forEach(p => { clean = clean.split(p).join(''); });
+  clean = clean.replace(/\s+oder\s*(?=,|$)/gi, '');
+  const parts = clean.split(',').map(p => p.trim()).filter(p => p && !/^(oder|Tel\.?|Mail)$/i.test(p));
+  let plzIdx = plzPartIndex(parts), street = '', loc = '', streetIdx = -1;
+  if (plzIdx === -1) {
+    const j = parts.findIndex(p => /\D\s+(?:[A-Z]{1,2}-)?\d{4,5}\s+[A-ZÄÖÜ]/.test(p) && /\d/.test(p.replace(/\d{4,5}\s+\S.*$/, '')));
+    if (j !== -1) { const m = parts[j].match(/^(.*?\d+\s*[a-zA-Z]?)\s+((?:[A-Z]{1,2}-)?\d{4,5}\s+.+)$/); if (m) { street = m[1].trim(); loc = m[2].trim(); plzIdx = j; streetIdx = j; } }
+  } else { loc = parts[plzIdx]; const prev = parts[plzIdx - 1]; if (prev && !CUST_RE.test(prev) && prev.length <= 60) { street = prev; streetIdx = plzIdx - 1; } }
+  loc = loc.replace(/\s*(?:bitte|tel|mail).*$/i, '').trim();
+  out.address = [street, loc].filter(Boolean).join(', ');
+  let custIdx = parts.findIndex(p => CUST_RE.test(p));
+  if (custIdx !== -1 && plzIdx !== -1 && custIdx > plzIdx) custIdx = -1;
+  if (custIdx !== -1) out.customer = parts[custIdx];
+  const stops = [custIdx, streetIdx, plzIdx].filter(i => i >= 0), before = parts.slice(0, stops.length ? Math.min(...stops) : parts.length);
+  if (before.length) { out.device = before[0]; out.issue = before.slice(1).join(', '); }
+  return out;
+}
+function parseFields(raw) {
+  const lines = String(raw || '').replace(/\[([^\]]*)\]\((?:tel|mailto):[^)]*\)/gi, '$1').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let nameLine = '', descLine = '';
+  const nameIdx = lines.findIndex(l => l.toLowerCase() === 'name'), descIdx = lines.findIndex(l => l.toLowerCase().startsWith('beschreibung'));
+  if (nameIdx !== -1 && lines[nameIdx + 1]) nameLine = lines[nameIdx + 1]; else if (lines.length) nameLine = lines[0];
+  if (descIdx !== -1) { descLine = lines.slice(descIdx + 1).join(', '); if (!descLine && lines[descIdx].includes(':')) descLine = lines[descIdx].split(':').slice(1).join(':').trim(); }
+  else if (lines.length > 1) descLine = lines.slice(1).join(', ');
+  else if (lines.length === 1 && /,/.test(lines[0]) && /\d{4,5}\s+[A-ZÄÖÜ]/.test(lines[0])) { descLine = lines[0]; nameLine = ''; }
+  let dealer = nameLine, bv = '';
+  const bvM = nameLine.match(/\b(BV\.?\s+.*)$/i);
+  if (bvM) { bv = bvM[1].trim(); dealer = nameLine.replace(bvM[0], '').replace(/[\s\-–,]+$/, '').trim(); }
+  const d = parseDesc(descLine), customer = d.customer || (bv ? bv.replace(/^BV\.?\s+/i, 'Fam. ') : '');
+  return { dealer, bv, customer: famNachname(customer), address: d.address, phone: d.phone, email: d.email, desc: descLine, device: d.device, issue: d.issue };
+}
+// Doppelte Tickets: gleiche Telefonnummer, oder gleicher Nachname bzw. gleiche Straße mit gleicher PLZ
+function findDupes(o, exceptId) {
+  const digits = s => String(s || '').replace(/\D/g, '').replace(/^0049|^49/, '0'), plz = s => (/\b(\d{4,5})\b/.exec(s || '') || [])[1] || '';
+  const sur = s => normS(String(s || '').replace(/^(fam(ilie)?\.?|herr|frau|bv\.?)\s+/i, '')).split(/[^a-z0-9]+/).filter(Boolean).pop() || '';
+  const street = s => normS(String(s || '').split(',')[0]).replace(/stra(ss|ß)e\b|str\.?/g, 'str').replace(/[^a-z0-9]/g, '');
+  const p = digits(o.phone), z = plz(o.address), n = sur(o.customer) || sur(o.bv), st = street(o.address);
+  return ALL.filter(a => a.id !== exceptId && ((p.length >= 8 && digits(a.phone) === p) || (z && plz(a.address) === z && ((n.length >= 3 && (sur(a.customer) === n || sur(a.bv) === n)) || (st.length >= 5 && street(a.address) === st)))));
+}
+const dupeText = l => l.slice(0, 3).map(a => `${a.bv || a.customer || a.dealer} am ${fmtNum(a.date)}${a.time ? ' ' + a.time : ''}`).join(', ');
+// Zeitüberschneidung: weniger als 60 Minuten Abstand am selben Tag
+function timeClashes(list) {
+  const out = {}, mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }, byDay = {};
+  list.forEach(a => { if (a.date && mins(a.time) !== null) (byDay[a.date] = byDay[a.date] || []).push(a); });
+  Object.values(byDay).forEach(l => { l.sort((x, y) => mins(x.time) - mins(y.time)); for (let i = 1; i < l.length; i++) { const d = mins(l[i].time) - mins(l[i - 1].time); if (d < 60) { const t = b => `Nur ${d} Min. Abstand zu ${b.bv || b.customer || b.dealer} (${b.time} Uhr)`; out[l[i].id] = t(l[i - 1]); if (!out[l[i - 1].id]) out[l[i - 1].id] = t(l[i]); } } });
+  return out;
+}
+function normS(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+const telDigits = p => String(p || '').replace(/[^\d+]/g, '');
+const plzOf = s => (String(s || '').match(/\b\d{5}\b/) || [''])[0];
+
+/* ---------------- Anzeige ---------------- */
+function devBadge(dev) {
+  dev = String(dev || '').trim(); if (!dev) return '';
+  const h = /^(HOS\s?-?\s?(?:AWU|AW|AU|A|U))\b/i.exec(dev);
+  if (h) return `<span class="dev hos">${esc(h[1].replace(/\s*-?\s*/g, '').replace(/^HOS/i, 'HOS ').toUpperCase())}</span>`;
+  const m = /^(HAKA|ECKA|UKA|BLOX|HE|GT)\b/i.exec(dev);
+  return m ? `<span class="dev ofen">${esc(m[1].toUpperCase())}</span>` : '';
+}
+function weekApps() { return ALL.filter(a => weekKeyOfDate(a.date) === WEEK); }
+function render() {
+  const w = parseWeekKey(WEEK), mon = weekMonday(WEEK), tk = weekKeyOfDate(todayYmd());
+  $('#wkT').textContent = 'KW ' + w.kw + ' / ' + w.year;
+  const list = weekApps();
+  $('#wkS').textContent = 'Mo ' + fmtNum(mon).slice(0, 6) + ' – So ' + fmtNum(addDays(mon, 6)) + ' · ' + list.length + ' Termin' + (list.length === 1 ? '' : 'e') + (WEEK === tk ? ' · diese Woche' : '');
+  localStorage.setItem('hxp_week', WEEK);
+  if (!ALL.length && !META.fileId) { $('#week').innerHTML = `<div class="panel empty"><h2>Willkommen 👋</h2><p>Verbinde den Planer einmal mit deinem Google Drive.<br>Er arbeitet dann mit derselben <b>tourenplaner.json</b> wie dein bisheriger Planer.</p><button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button></div>`; renderBanner(); return; }
+  const clashes = timeClashes(ALL), t = todayYmd();
+  const days = [...new Set(list.map(a => a.date))].sort();
+  let html = '';
+  if (!list.length) html = `<div class="panel empty">In dieser Woche sind keine Termine eingetragen.</div>`;
+  days.forEach(d => {
+    const apps = list.filter(a => a.date === d).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
+    const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
+    html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
+      <span class="plz" title="Tages-PLZ-Zeile">${esc(plzLine)}</span>
+      <button class="btn sm" data-act="copy-plz" data-d="${d}">📋 PLZ-Zeile</button>
+      <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button></div>
+      ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
+  });
+  $('#week').innerHTML = html;
+  renderBanner();
+}
+function card(a, clash) {
+  return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}" id="ap-${a.id}">
+    <div class="ar">
+      <input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern">
+      <input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">
+      ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
+      <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
+    </div>
+    <div class="ttl">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${a.mailSent ? `<span class="tag" title="Terminbestätigung erstellt">✉️✓ ${new Date(a.mailSent.at).toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' })}${a.mailSent.date !== a.date || a.mailSent.time !== a.time ? ' ⚠ danach geändert' : ''}</span>` : ''}</div>
+    ${a.desc || a.issue ? `<div class="case">📋 ${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
+    <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.device ? 'Gerät: ' + esc(a.device) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="meta">${a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'}</div>
+    <div class="note"><span class="hint" style="margin:0">📝</span><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="Interne Notiz (z. B. Hund, Rückrufzeit, Ersatzteil) …"></div>
+    <div class="acts">
+      <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
+      ${a.address ? `<button class="btn sm blue" data-act="route-prev" data-id="${a.id}">🗺 Von Termin</button>` : ''}
+      <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
+      <span class="sp"></span>
+      <button class="btn sm del" data-act="del" data-id="${a.id}">🗑 Löschen</button>
+    </div></div>`;
+}
+function renderBanner() {
+  const b = $('#banner');
+  if (!G.tokenOk() && (META.fileId || G.on)) {
+    b.innerHTML = `<div class="banner${DIRTY ? ' err' : ''}">${DIRTY ? '⚠ <b>Änderungen sind noch nicht in Drive gespeichert.</b>' : 'Die Google-Anmeldung ist abgelaufen (gilt je 1 Stunde).'} <button class="btn pr sm" data-act="connect">🔗 Anmelden${DIRTY ? ' und speichern' : ' und aktualisieren'}</button></div>`;
+  } else if (META.err && SAVE.s === 'err') {
+    b.innerHTML = `<div class="banner err">✗ ${esc(META.err)} <button class="btn sm" data-act="retry">Nochmal versuchen</button></div>`;
+  } else b.innerHTML = '';
+}
+let toastT;
+function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2800); }
+async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } }
+const mapsDir = (dest, origin, via) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (via && via.length ? '&waypoints=' + via.map(encodeURIComponent).join('%7C') : '');
+
+/* ---------------- Formular ---------------- */
+const F = ['date', 'time', 'dealer', 'bv', 'customer', 'address', 'phone', 'email', 'device', 'issue', 'desc', 'note'];
+const fv = k => $('#f-' + k).value.trim();
+function defaultDate() { const t = todayYmd(); return weekKeyOfDate(t) === WEEK ? t : weekMonday(WEEK); }
+function clearForm(nextHour) {
+  F.forEach(k => { if (k !== 'date' && k !== 'time') $('#f-' + k).value = ''; });
+  $('#raw').value = ''; $('#pinfo').innerHTML = '';
+  document.querySelectorAll('.missing').forEach(e => e.classList.remove('missing'));
+  if (!$('#f-date').value || weekKeyOfDate($('#f-date').value) !== WEEK) $('#f-date').value = defaultDate();
+  if (nextHour && $('#f-time').value) { const [h, m] = $('#f-time').value.split(':').map(Number); $('#f-time').value = pad((h + 1) % 24) + ':' + pad(m); }
+  EDIT = null; $('#formT').textContent = '➕ Termin erfassen'; $('#fsave').textContent = 'Termin speichern'; $('#fclear').textContent = 'Leeren';
+  localStorage.removeItem('hxp_draft');
+}
+function parseTicket() {
+  const raw = $('#raw').value.trim(); if (!raw) return;
+  const r = parseFields(raw);
+  ['dealer', 'bv', 'customer', 'address', 'phone', 'email', 'desc', 'device', 'issue'].forEach(k => { $('#f-' + k).value = r[k] || ''; });
+  const miss = [['address', 'Adresse'], ['phone', 'Telefon'], ['customer', 'Kunde']].filter(([k]) => !r[k]);
+  document.querySelectorAll('.missing').forEach(e => e.classList.remove('missing'));
+  miss.forEach(([k]) => $('#f-' + k).classList.add('missing'));
+  const ok = [['Firma', r.dealer], ['BV', r.bv], ['Kunde', r.customer], ['Adresse', r.address], ['Telefon', r.phone], ['E-Mail', r.email], ['Gerät', r.device]].filter(x => x[1]).map(x => x[0]);
+  let h = miss.length ? `<div class="info warn">⚠️ Nicht erkannt: <b>${miss.map(m => m[1]).join(', ')}</b> – bitte von Hand eintragen (orange markiert).${miss.some(m => m[0] === 'address') ? '<br>Ohne Adresse gibt es keine Route am Handy.' : ''}</div>`
+    : `<div class="info">✓ Erkannt: ${ok.join(', ')}. Jetzt nur noch Datum und Uhrzeit setzen.</div>`;
+  const dup = findDupes(r, EDIT);
+  if (dup.length) h = `<div class="info dupe">⚠️ <b>Schon eingeplant?</b> ${esc(dupeText(dup))} <button class="btn sm" data-act="jump" data-id="${dup[0].id}">ansehen</button></div>` + h;
+  $('#pinfo').innerHTML = h; saveDraft();
+  $('#f-date').focus();
+}
+function saveForm() {
+  const o = {}; F.forEach(k => o[k] = fv(k));
+  if (!o.date || !o.time) { toast('Bitte Datum und Ankunftszeit angeben.'); return; }
+  if (EDIT !== null) {
+    const id = EDIT;
+    change(() => { const i = ALL.findIndex(a => a.id === id); if (i >= 0) ALL[i] = normApp({ ...ALL[i], ...o }); }, '✓ Änderungen gespeichert');
+    clearForm(false); WEEK = weekKeyOfDate(o.date) || WEEK; render(); flash(id);
+  } else {
+    const dup = findDupes(o, null);
+    if (dup.length && !confirm('Dieser Kunde ist schon eingeplant:\n' + dupeText(dup) + '\n\nTrotzdem als neuen Termin anlegen?')) return;
+    const id = Date.now();
+    change(() => { ALL.push(normApp({ id, ...o, status: 'none' })); }, 'Termin gespeichert – bereit für den nächsten');
+    if (weekKeyOfDate(o.date) !== WEEK) { WEEK = weekKeyOfDate(o.date); }
+    clearForm(true); $('#f-date').value = o.date; render(); flash(id); $('#raw').focus();
+  }
+}
+function editApp(id) {
+  const a = ALL.find(x => x.id === id); if (!a) return;
+  EDIT = id; F.forEach(k => $('#f-' + k).value = a[k] || ''); $('#raw').value = ''; $('#pinfo').innerHTML = '';
+  $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen';
+  render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
+}
+function saveDraft() { const o = { edit: EDIT, raw: $('#raw').value }; F.forEach(k => o[k] = $('#f-' + k).value); localStorage.setItem('hxp_draft', JSON.stringify(o)); }
+function restoreDraft() {
+  let o = null; try { o = JSON.parse(localStorage.getItem('hxp_draft')); } catch (e) {}
+  if (!o) { $('#f-date').value = defaultDate(); return; }
+  F.forEach(k => { if (o[k] != null) $('#f-' + k).value = o[k]; }); $('#raw').value = o.raw || '';
+  if (o.edit != null && ALL.some(a => a.id === o.edit)) { EDIT = o.edit; $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen'; }
+  if (!$('#f-date').value) $('#f-date').value = defaultDate();
+}
+function flash(id) { setTimeout(() => { const el = $('#ap-' + id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2300); }, 60); }
+function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; render(); window.scrollTo(0, 0); }
+function stepWeek(n) { gotoWeek(weekKeyOfDate(addDays(weekMonday(WEEK), n * 7))); }
+function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); render(); flash(id); }
+
+/* WhatsApp-Text für nicht erreichte Kunden (wie bisher) */
+function waText(a) {
+  const tech = techName(), greet = a.customer ? `Hallo ${a.customer.trim()},` : 'Guten Tag,', fall = [a.device, a.issue].filter(Boolean).join(' – ');
+  return `${greet}\n\nhier ist ${tech} vom HOXTER Werkskundendienst. Ich habe gerade versucht, Sie telefonisch zu erreichen, leider ohne Erfolg.\n\nFür Ihren Servicefall${fall ? ` (${fall})` : ''} könnte ich zu folgendem Termin bei Ihnen vorbeikommen:\n\n📅 *Wochentag:* ${wdOf(a.date)}\n📆 *Datum:* ${fmtNum(a.date)}\n🕒 *Uhrzeit:* ${a.time} Uhr\n\nPasst Ihnen dieser Termin? Geben Sie mir gerne kurz hier per WhatsApp oder telefonisch Bescheid, damit ich den Termin fest für Sie einplanen kann.\n\nViele Grüße\n${tech}\nHOXTER GmbH`;
+}
+
+/* ---------------- Suche über alle Wochen ---------------- */
+let HITS = [], HSEL = -1;
+function runSearch() {
+  const q = $('#q').value.trim(), pop = $('#pop');
+  if (q.length < 2) { pop.classList.remove('open'); HITS = []; return; }
+  const terms = normS(q).split(/\s+/).filter(Boolean), qd = q.replace(/\D/g, '');
+  HITS = ALL.filter(a => { const hay = normS([a.dealer, a.bv, a.customer, a.address, a.phone, a.email, a.desc, a.device, a.issue, a.note].join(' | ')); return terms.every(t => hay.includes(t)) || (qd.length >= 4 && /^[\d\s\/+\-()]+$/.test(q) && String(a.phone || '').replace(/\D/g, '').includes(qd)); })
+    .sort((x, y) => ((y.date || '') + y.time).localeCompare((x.date || '') + x.time)).slice(0, 60);
+  HSEL = HITS.length ? 0 : -1;
+  const mark = s => { let h = esc(s); q.split(/\s+/).filter(t => t.length >= 2).forEach(t => { h = h.replace(new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'), '<mark>$1</mark>'); }); return h; };
+  pop.innerHTML = HITS.length ? HITS.map((a, i) => `<button class="${i === HSEL ? 'sel' : ''}" data-act="jump" data-id="${a.id}"><small>${esc(fmtLong(a.date))} ${esc(a.time)}${a.date >= todayYmd() ? ' · geplant' : ''}</small><br><b>${mark((a.dealer || 'Ohne Firma') + ' – ' + (a.bv || a.customer))}</b><br><small>${mark([a.customer, a.address, a.phone].filter(Boolean).join(' · '))}</small></button>`).join('')
+    : '<div class="hint" style="padding:10px">Nichts gefunden in allen Wochen.</div>';
+  pop.classList.add('open');
+}
+
+/* ---------------- Einstellungen / Verbindung ---------------- */
+function openSettings() {
+  const s = settings();
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in">
+    <h2>⚙ Verbindung</h2>
+    <div class="kv">
+      <span>Google Drive</span><b>${G.tokenOk() ? '✓ angemeldet' : G.on ? 'Anmeldung abgelaufen' : 'nicht verbunden'}</b>
+      <span>Datei</span><span style="color:var(--tx)">${META.fileId ? esc((META.folder ? META.folder + ' / ' : '') + FILE) : '–'}</span>
+      <span>Stand in Drive</span><span style="color:var(--tx)">${META.modifiedTime ? new Date(META.modifiedTime).toLocaleString('de-DE') : '–'}</span>
+      <span>Termine gesamt</span><span style="color:var(--tx)">${ALL.length}</span>
+      <span>Techniker</span><span style="color:var(--tx)">${esc(techName())}</span>
+      <span>Startort Touren</span><span style="color:var(--tx)">${esc(startLoc())}</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${G.tokenOk() ? `<button class="btn" data-act="reload">🔄 Neu aus Drive laden</button><button class="btn" data-act="logout">Abmelden</button>` : `<button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button>`}
+      <button class="btn" data-act="close">Schließen</button>
+    </div>
+    <p class="hint">Der neue Planer speichert in dieselbe <b>tourenplaner.json</b> wie dein bisheriger Planer. Beide zeigen immer denselben Stand.
+    Vor der ersten Änderung des Tages wird eine Sicherung in <b>Sicherung/tourenplaner_webapp_${todayYmd()}.json</b> abgelegt (14 Tage).</p>
+  </div></div>`;
+  G.loadGis().catch(() => {});
+}
+function closeSheet(r = true) { $('#sheet').innerHTML = ''; if (r) render(); }
+
+/* ---------------- Ereignisse ---------------- */
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) { if (!e.target.closest('.search')) $('#pop').classList.remove('open'); return; }
+  const act = el.dataset.act, id = el.dataset.id ? Number(el.dataset.id) : null, a = id != null ? ALL.find(x => x.id === id) : null;
+  switch (act) {
+    case 'connect': connect(); break;
+    case 'retry': pull(true).then(push); break;
+    case 'reload': await pull(true); closeSheet(); toast('Neu geladen'); break;
+    case 'logout': G.logout(); closeSheet(); setSave('local'); break;
+    case 'close': closeSheet(); break;
+    case 'close-bg': if (e.target === el) closeSheet(); break;
+    case 'status': if (a) change(() => { a.status = a.status === el.dataset.s ? 'none' : el.dataset.s; }); break;
+    case 'edit': if (a) editApp(id); break;
+    case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); change(() => { ALL = ALL.filter(x => x.id !== id); }, 'Termin gelöscht'); } break;
+    case 'jump': jumpTo(id); break;
+    case 'wa': if (a) { await copyText(waText(a)); toast('💬 WhatsApp-Text kopiert – jetzt in WhatsApp einfügen'); } break;
+    case 'route-prev': if (a) {
+      const prev = ALL.filter(x => x.address && x.date).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+      const i = prev.findIndex(x => x.id === id), p = i > 0 && prev[i - 1].date === a.date ? prev[i - 1].address : startLoc();
+      window.open(mapsDir(a.address, p), '_blank', 'noopener'); } break;
+    case 'day-route': {
+      const apps = ALL.filter(x => x.date === el.dataset.d && x.address).sort((x, y) => x.time.localeCompare(y.time)).map(x => x.address);
+      if (!apps.length) { toast('Für diesen Tag ist keine Adresse hinterlegt.'); break; }
+      const via = apps.slice(0, -1).slice(0, 9); if (apps.length > 10) toast('Google Maps erlaubt höchstens 9 Zwischenstopps.');
+      window.open(mapsDir(apps[apps.length - 1], startLoc(), via), '_blank', 'noopener'); break; }
+    case 'copy-plz': { const t = el.closest('.dh').querySelector('.plz').textContent; await copyText(t); toast('📋 Kopiert: ' + t); break; }
+  }
+});
+// Datum/Uhrzeit/Notiz direkt in der Karte ändern
+document.addEventListener('change', e => {
+  const f = e.target.dataset && e.target.dataset.f; if (!f) return;
+  const id = Number(e.target.dataset.id), a = ALL.find(x => x.id === id), v = e.target.value; if (!a) return;
+  if ((f === 'date' || f === 'time') && !v) { e.target.value = a[f]; return; }
+  if (a[f] === v) return;
+  change(() => { a[f] = v; }, f === 'time' ? `Uhrzeit auf ${v} Uhr geändert` : f === 'date' ? 'Datum geändert' + (weekKeyOfDate(v) !== WEEK ? ' – Termin liegt jetzt in KW ' + parseWeekKey(weekKeyOfDate(v)).kw : '') : '');
+  if (f === 'note') return;
+  flash(id);
+});
+document.addEventListener('keydown', e => {
+  if (e.target.dataset && e.target.dataset.f && e.key === 'Enter') e.target.blur();
+  if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); $('#q').focus(); $('#q').select(); runSearch(); }
+  if (e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowLeft') stepWeek(-1); if (e.key === 'ArrowRight') stepWeek(1); }
+});
+$('#q').addEventListener('input', runSearch);
+$('#q').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { $('#q').value = ''; runSearch(); $('#q').blur(); }
+  if (!HITS.length) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); HSEL = (HSEL + (e.key === 'ArrowDown' ? 1 : -1) + HITS.length) % HITS.length; $('#pop').querySelectorAll('button').forEach((b, i) => b.classList.toggle('sel', i === HSEL)); }
+  if (e.key === 'Enter' && HSEL >= 0) { e.preventDefault(); jumpTo(HITS[HSEL].id); }
+});
+$('#raw').addEventListener('paste', () => setTimeout(parseTicket, 30));
+$('#raw').addEventListener('input', () => { clearTimeout(window._pt); window._pt = setTimeout(parseTicket, 500); });
+$('#formPanel').addEventListener('input', e => { if (e.target.classList.contains('missing') && e.target.value.trim()) e.target.classList.remove('missing'); if (e.target.id !== 'raw') saveDraft(); });
+$('#fsave').onclick = saveForm;
+$('#fclear').onclick = () => { clearForm(false); render(); };
+$('#formPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) saveForm(); });
+$('#wprev').onclick = () => stepWeek(-1);
+$('#wnext').onclick = () => stepWeek(1);
+$('#wtoday').onclick = () => gotoWeek(weekKeyOfDate(todayYmd()));
+$('#set').onclick = openSettings;
+// Neuer Stand von anderen Geräten / vom bisherigen Planer: alle 30 s und beim Zurückkehren
+setInterval(() => { if (!document.hidden && !DIRTY) pull(false); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (DIRTY) push(); else pull(false); renderBanner(); } });
+window.addEventListener('online', () => { if (DIRTY) push(); else pull(false); });
+window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+setInterval(renderBanner, 60000);
+
+restoreDraft();
+render();
+if (G.on) G.loadGis().catch(() => {});
+if (G.tokenOk()) { pull(true).then(() => { if (DIRTY) push(); }); } else if (META.fileId) setSave(DIRTY ? 'local' : '');
+</script>
+</body>
+</html>
