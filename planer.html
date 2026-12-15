@@ -209,6 +209,7 @@ html,body{font-size:17px;line-height:1.45}
 <div id="sheet"></div>
 
 <script src="gdrive.js"></script>
+<script src="plz-geo.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -555,7 +556,36 @@ function ktMatches(dealer, address) {
   out.sort((x, y) => y.score - x.score);
   return (mtCache[key] = out.slice(0, 6));
 }
-const dealerKey = d => normS(d).replace(/^(fa\.?|firma)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+/* ---------------- Entfernung Kachelofenbauer ↔ Kunde (Luftlinie über die PLZ) ---------------- */
+const FAR_KM = 100, plzIn = s => (/\b(\d{5})\b/.exec(s || '') || [])[1] || '';
+const geoPre = {};
+function plzGeo(p) {
+  if (typeof PLZ_GEO === 'undefined' || !p) return null;
+  if (PLZ_GEO[p]) return PLZ_GEO[p];
+  for (const n of [4, 3]) {                     // unbekannte PLZ: Mittel der Nachbar-PLZ
+    const k = p.slice(0, n);
+    if (!(k in geoPre)) { const l = Object.keys(PLZ_GEO).filter(x => x.startsWith(k)).map(x => PLZ_GEO[x]); geoPre[k] = l.length ? [l.reduce((s, v) => s + v[0], 0) / l.length, l.reduce((s, v) => s + v[1], 0) / l.length] : null; }
+    if (geoPre[k]) return geoPre[k];
+  }
+  return null;
+}
+function plzKm(p1, p2) {
+  const a = plzGeo(p1), b = plzGeo(p2); if (!a || !b) return null;
+  const r = Math.PI / 180, la1 = a[0] / 100 * r, la2 = b[0] / 100 * r, dl = (b[1] - a[1]) / 100 * r, dp = la2 - la1;
+  const h = Math.sin(dp / 2) ** 2 + Math.cos(la1) * Math.cos(la2) * Math.sin(dl / 2) ** 2;
+  return Math.round(12742 * Math.asin(Math.sqrt(h)));
+}
+// Kachelofenbauer aus der Kontaktliste: zuerst über die gewählte Mail-Adresse, sonst bester Namens-Treffer
+function dealerEntry(dealer, address, mail) {
+  if (mail) { const m = String(mail).toLowerCase(), e = KTX.find(x => x.mails.some(y => y.toLowerCase() === m)); if (e) return e; }
+  const t = ktMatches(dealer || '', address || '')[0]; return t ? t.e : null;
+}
+function farCheck(dealer, address, mail) {
+  const e = dealerEntry(dealer, address, mail), pc = plzIn(address); if (!e || !e.plz || !pc) return null;
+  const km = plzKm(e.plz, pc); return km != null && km > FAR_KM ? { km, e, pc } : null;
+}
+const farText = f => `Kachelofenbauer ${f.e.name}${f.e.ort ? ' (' + f.e.ort + ')' : ''} ist ca. ${f.km} km vom Kunden (${f.pc}) entfernt – richtiger Betrieb?`;
+const dealerKey = d =>normS(d).replace(/^(fa\.?|firma)\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
 // Empfänger: beim Termin eingetragen → beim selben Kachelofenbauer schon benutzt → bester Treffer in der Kontaktliste
 function mailTarget(a) {
   if (a.mailTo) return { mail: a.mailTo, src: 'manuell', label: '' };
@@ -813,6 +843,7 @@ function card(a, clash) {
     <div class="note"><span class="hint" style="margin:0">📝</span><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="Interne Notiz (z. B. Hund, Rückrufzeit, Ersatzteil) …"></div>
     ${packHtml(a)}
     ${mailRowHtml(a)}
+    ${(f => f ? `<div class="info warn" style="margin-top:8px">📏 ${esc(farText(f))}</div>` : '')(farCheck(a.dealer, a.address, mailTarget(a).mail))}
     <div class="acts">
       <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">✉️ Terminbestätigung</button>
       <button class="lnk" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">ohne Datei</button>
@@ -860,6 +891,8 @@ function parseTicket() {
   const ok = [['Firma', r.dealer], ['BV', r.bv], ['Kunde', r.customer], ['Adresse', r.address], ['Telefon', r.phone], ['E-Mail', r.email], ['Gerät', r.device]].filter(x => x[1]).map(x => x[0]);
   let h = miss.length ? `<div class="info warn">⚠️ Nicht erkannt: <b>${miss.map(m => m[1]).join(', ')}</b> – bitte von Hand eintragen (orange markiert).${miss.some(m => m[0] === 'address') ? '<br>Ohne Adresse gibt es keine Route am Handy.' : ''}</div>`
     : `<div class="info">✓ Erkannt: ${ok.join(', ')}. Jetzt nur noch Datum und Uhrzeit setzen.</div>`;
+  const far = farCheck(r.dealer, r.address, '');
+  if (far) h += `<div class="info warn">📏 ${esc(farText(far))}</div>`;
   const dup = findDupes(r, EDIT);
   if (dup.length) h = `<div class="info dupe">⚠️ <b>Schon eingeplant?</b> ${esc(dupeText(dup))} <button class="btn sm" data-act="jump" data-id="${dup[0].id}">ansehen</button></div>` + h;
   $('#pinfo').innerHTML = h; saveDraft();
