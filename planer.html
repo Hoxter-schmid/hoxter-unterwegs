@@ -56,28 +56,13 @@ textarea{resize:vertical}
 .dh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 2px;border-bottom:2px solid var(--bd);margin-bottom:8px}
 .dh b{font-size:17px}.dh .today{color:var(--pr);font-weight:700}
 .dh .plz{font-size:12px;color:var(--mut);flex:1;min-width:200px}
-.ap{background:var(--card);border:1px solid var(--bd);border-left:6px solid #3b4452;border-radius:10px;padding:8px 12px;margin-bottom:8px}
+.ap{background:var(--card);border:1px solid var(--bd);border-left:5px solid #3b4452;border-radius:10px;padding:10px 12px;margin-bottom:10px}
 /* Status färbt den ganzen Termin */
 .ap.st-confirmed{background:#14271b;border-color:#2f9e44}
 .ap.st-unreached{background:#2f2410;border-color:#e8a317}
 .ap.st-callback{background:#122739;border-color:#1c7ed6}
 .ap.st-whatsapp{background:#0e2b29;border-color:#12b886}
 .ap.st-mailbox{background:#28162f;border-color:#9c36b5}
-.ap.st-confirmed .stl{color:#7fe39a}.ap.st-unreached .stl{color:#ffd27a}.ap.st-callback .stl{color:#8cc8ff}.ap.st-whatsapp .stl{color:#7ff0d3}.ap.st-mailbox .stl{color:#e3a6f5}
-.ap .ttl{flex:1 1 170px;min-width:0;margin-top:0}
-.ap .ar input[type=date]{width:132px}
-#week.compact .ap .ttl{cursor:pointer}
-.ap .ttl .plc{font-weight:400;font-size:13px;color:var(--mut);margin-left:6px}
-.ap .stl{display:block;font-size:12px;font-weight:700;color:var(--mut)}
-.ap .bd{margin-top:2px}
-#week:not(.compact) .ttl .plc{display:none}
-#week.compact .ap:not(.open) .bd{display:none}
-#week.compact .ap{padding:6px 10px;margin-bottom:6px}
-#week.compact .ap:not(.open) .ar input[type=date]{display:none}
-#week.compact .ap.open{box-shadow:0 0 0 2px #3b6ea8}
-.xtra{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px;color:#cbd5e1}
-.xtra .warnchip{color:var(--warn);font-weight:600}
-.dh .n{font-size:12px;color:var(--mut);background:#262c35;border-radius:9px;padding:1px 8px}
 .ap.flash{animation:fl 2.2s}
 @keyframes fl{0%,40%{box-shadow:0 0 0 3px var(--warn)}100%{box-shadow:none}}
 .ar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -136,7 +121,6 @@ textarea{resize:vertical}
   <button class="btn sm" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
   <button class="btn sm" data-act="moveweek" title="Alle Termine dieser Woche in eine andere Woche verschieben">🗓 Woche verschieben</button>
   <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
-  <button class="btn sm" data-act="dens" id="dens" title="Zwischen kompakter Liste (eine Zeile je Termin) und ausführlicher Ansicht wechseln"></button>
   <span class="sp"></span>
   <span class="save" id="save"></span>
   <a class="btn sm" href="./" title="Handy-Ansicht">📱</a>
@@ -751,7 +735,7 @@ function render() {
   days.forEach(d => {
     const apps = list.filter(a => a.date === d).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
     const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
-    html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}<span class="n">${apps.length} Termin${apps.length === 1 ? '' : 'e'}</span>
+    html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
       <span class="plz" title="Tages-PLZ-Zeile">${esc(plzLine)}</span>
       <button class="btn sm" data-act="copy-plz" data-d="${d}">📋 PLZ-Zeile</button>
       <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
@@ -759,36 +743,23 @@ function render() {
       ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
   });
   $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
-  $('#week').classList.toggle('compact', COMPACT);
-  $('#dens').textContent = COMPACT ? '▤ Ausführlich' : '☰ Kompakt';
   renderBanner(); updateOffen();
 }
-/* Kompakt = eine Zeile je Termin, Klick auf den Titel klappt auf. Material/Empfänger sind eingeklappt. */
-let COMPACT = localStorage.getItem('hxp_compact') === '1';
-const OPEN = new Set(), XOPEN = new Set();
-const ST_LABEL = { confirmed: '✓ Bestätigt', unreached: '📵 Nicht erreicht', callback: '⏳ Rückruf', whatsapp: '💬 WhatsApp geschickt', mailbox: '📼 Mailbox' };
-function xtraHtml(a) {
-  if (XOPEN.has(a.id)) return `${packHtml(a)}${mailRowHtml(a)}<div class="xtra"><button class="lnk" data-act="xtra" data-id="${a.id}">▴ einklappen</button></div>`;
-  const t = mailTarget(a), p = packOf(a);
-  return `<div class="xtra"><span>📦 ${p.length ? esc(p.join(', ')) : '<span class="src">kein Material</span>'}</span>
-    <span>${t.mail ? '✉️ an ' + esc(t.mail) : '<span class="warnchip">✉️ Empfänger fehlt</span>'}</span>
-    <button class="lnk" data-act="xtra" data-id="${a.id}">ändern</button></div>`;
-}
 function card(a, clash) {
-  const plc = (String(a.address || '').match(/\b\d{5}\s+[^,]+/) || [''])[0];
-  return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}${OPEN.has(a.id) ? ' open' : ''}" id="ap-${a.id}">
+  return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}" id="ap-${a.id}">
     <div class="ar">
       <input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern">
       <input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">
-      <div class="ttl" data-act="open" data-id="${a.id}" title="${COMPACT ? 'Klicken: Details auf-/zuklappen' : ''}">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}<span class="plc">${esc(plc)}</span>${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}${ST_LABEL[a.status] ? `<span class="stl">${ST_LABEL[a.status]}</span>` : ''}</div>
       ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
     </div>
-    <div class="bd">
+    <div class="ttl">${devBadge(a.device)}${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
     ${a.desc || a.issue ? `<div class="case">📋 ${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
-    <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'].filter(Boolean).join(' · ')}</div>
+    <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.device ? 'Gerät: ' + esc(a.device) : ''].filter(Boolean).join(' · ')}</div>
+    <div class="meta">${a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'}</div>
     <div class="note"><span class="hint" style="margin:0">📝</span><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="Interne Notiz (z. B. Hund, Rückrufzeit, Ersatzteil) …"></div>
-    ${xtraHtml(a)}
+    ${packHtml(a)}
+    ${mailRowHtml(a)}
     <div class="acts">
       <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">✉️ Terminbestätigung</button>
       <button class="lnk" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">ohne Datei</button>
@@ -798,7 +769,7 @@ function card(a, clash) {
       <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
       <span class="sp"></span>
       <button class="btn sm del" data-act="del" data-id="${a.id}">🗑 Löschen</button>
-    </div></div></div>`;
+    </div></div>`;
 }
 function renderBanner() {
   const b = $('#banner');
@@ -874,7 +845,7 @@ function restoreDraft() {
 function flash(id) { setTimeout(() => { const el = $('#ap-' + id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2300); }, 60); }
 function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; render(); window.scrollTo(0, 0); }
 function stepWeek(n) { gotoWeek(weekKeyOfDate(addDays(weekMonday(WEEK), n * 7))); }
-function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); OPEN.add(id); render(); flash(id); }
+function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); render(); flash(id); }
 
 /* WhatsApp-Text für nicht erreichte Kunden (wie bisher) */
 function waText(a) {
@@ -934,9 +905,6 @@ document.addEventListener('click', async e => {
     case 'close-bg': if (e.target === el) closeSheet(); break;
     case 'status': if (a) change(() => { a.status = a.status === el.dataset.s ? 'none' : el.dataset.s; }); break;
     case 'edit': if (a) editApp(id); break;
-    case 'dens': COMPACT = !COMPACT; localStorage.setItem('hxp_compact', COMPACT ? '1' : '0'); OPEN.clear(); render(); break;
-    case 'open': if (COMPACT && a && !e.target.closest('a,button,input')) { OPEN.has(id) ? OPEN.delete(id) : OPEN.add(id); render(); } break;
-    case 'xtra': if (a) { XOPEN.has(id) ? XOPEN.delete(id) : XOPEN.add(id); render(); } break;
     case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); change(() => { ALL = ALL.filter(x => x.id !== id); }, 'Termin gelöscht'); } break;
     case 'jump': jumpTo(id); break;
     case 'wa': if (a) { await copyText(waText(a)); toast('💬 WhatsApp-Text kopiert – jetzt in WhatsApp einfügen'); } break;
