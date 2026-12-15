@@ -148,6 +148,13 @@ html,body{font-size:17px;line-height:1.45}
 .cnt{font-size:14px}
 .orow .t{font-size:16px}
 .chk{font-size:16px}
+.wpack{background:#2a1f0a;border:2px solid #f0a73a;border-radius:12px;padding:10px 14px;margin-bottom:22px}
+.wpack summary{cursor:pointer;font-size:20px;font-weight:700;color:#ffd27a}
+.wpack .wpn{font-size:15px;font-weight:600;color:#1b1203;background:#f0a73a;border-radius:10px;padding:1px 9px;margin-left:8px}
+.wpack .wpi{display:flex;gap:14px;align-items:baseline;padding:8px 2px;border-top:1px solid #5a4316;font-size:17px}
+.wpack .wpi:first-of-type{margin-top:10px}
+.wpack .wpi b{min-width:260px;color:#ffe2a8;font-size:18px}
+.wpack .wpi span{color:#cbd5e1;font-size:15px}
 /* Material deutlich hervorheben (orange) */
 .pack{font-size:18px}
 .pack>b{color:#ffb84d}
@@ -648,6 +655,21 @@ async function mailCopy(a) {
 }
 
 /* ---------------- Packliste (Vorschlag aus Gerät/Fall, pro Termin änderbar) ---------------- */
+/* Aufklappbare Packliste für die ganze Woche (oben über den Tagen) */
+function weekPackHtml(list) {
+  const WDS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], m = new Map();
+  list.slice().sort((x, y) => ((x.date || '') + (x.time || '')).localeCompare((y.date || '') + (y.time || ''))).forEach(a => packOf(a).forEach(k => {
+    const e = m.get(k) || { name: k, n: 0, who: [] }; e.n++;
+    e.who.push(WDS[new Date((a.date || '') + 'T12:00').getDay()] + ' ' + String(a.bv || a.customer || a.dealer || '').replace(/^(BV|Fam\.?)\s+/i, ''));
+    m.set(k, e);
+  }));
+  const items = [...m.values()].sort((x, y) => x.name.localeCompare(y.name, 'de')), total = items.reduce((s, e) => s + e.n, 0);
+  return `<details class="wpack" ${localStorage.getItem('hxp_wpack') === '1' ? 'open' : ''}>
+    <summary>📦 Packliste für die ganze Woche <span class="wpn">${total ? total + ' Teil' + (total === 1 ? '' : 'e') : 'nichts nötig'}</span></summary>
+    ${items.length ? items.map(e => `<div class="wpi"><b>${e.n > 1 ? e.n + '× ' : ''}${esc(e.name)}</b><span>${esc(e.who.join(', '))}</span></div>`).join('') : '<div class="wpi"><span>Für diese Woche ist kein Material eingetragen.</span></div>'}
+  </details>`;
+}
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('wpack')) localStorage.setItem('hxp_wpack', e.target.open ? '1' : '0'); }, true);
 function autoPack(a) {
   const dev = String(a.device || '').trim(), txt = [a.device, a.issue, a.desc].filter(Boolean).join(', '), out = [], add = s => { if (s && !out.includes(s)) out.push(s); };
   const hos = /\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(/\bHOS\b/i.test(dev) ? dev : txt);
@@ -815,6 +837,7 @@ function render() {
   const days = [...new Set(list.map(a => a.date))].sort();
   let html = '';
   if (!list.length) html = `<div class="panel empty">In dieser Woche sind keine Termine eingetragen.</div>`;
+  else html = weekPackHtml(list);
   days.forEach(d => {
     const apps = list.filter(a => a.date === d).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
     const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
