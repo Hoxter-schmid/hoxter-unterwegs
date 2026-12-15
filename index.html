@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#181c22">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>HOXTER Unterwegs</title>
+<style>
+:root{--bg:#121519;--bar:#181c22;--card:#1b2027;--bd:#2f3742;--tx:#eef1f4;--mut:#9aa5b1;--pr:#d64538;--ok:#40c463;--warn:#f0a73a;--bad:#ff6b6b;--info:#4dabf7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.35}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;padding:8px 8px calc(8px) 8px;padding-top:max(8px,env(safe-area-inset-top));background:var(--bar);border-bottom:1px solid var(--bd)}
+.top .nb{width:44px;height:44px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-size:22px;display:flex;align-items:center;justify-content:center}
+.day{flex:1;text-align:center;line-height:1.15}
+.day b{display:block;font-size:18px}
+.day span{font-size:13px;color:var(--mut)}
+.day.today b::after{content:" · Heute";color:var(--pr);font-weight:600}
+main{padding:10px 10px 90px;max-width:640px;margin:0 auto}
+.tour{display:flex;gap:8px;margin-bottom:10px}
+.tour a,.tour button{flex:1}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:12px;border:1px solid var(--bd);background:#232a33;font-weight:600;padding:8px 12px;text-align:center}
+.btn:active{filter:brightness(1.25)}
+.btn.pr{background:var(--pr);border-color:var(--pr);color:#fff}
+.btn.call{background:#163222;border-color:#245a37;color:#9df0b4}
+.btn.nav{background:#13314a;border-color:#1f4f75;color:#a8d8ff}
+.btn.dis{opacity:.4;pointer-events:none}
+.btn small{display:block;font-weight:400;font-size:12px;opacity:.85}
+.btn .lbl{text-align:left;line-height:1.15}
+.ap{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:12px;scroll-margin-top:72px}
+.ap.next{border-color:var(--pr);box-shadow:0 0 0 1px var(--pr)}
+.ap.done{opacity:.55}
+.ap .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.time{font-size:22px;font-weight:700}
+.chip{display:inline-block;border-radius:10px;padding:2px 9px;font-size:13px;font-weight:600;border:1px solid transparent}
+.st-confirmed{background:#163222;color:#7fe39a;border-color:#245a37}
+.st-unreached{background:#3a1616;color:#ff9b9b;border-color:#6b2626}
+.st-mailbox{background:#3d2d10;color:#ffc46b;border-color:#6b4d16}
+.st-callback{background:#13314a;color:#8cc8ff;border-color:#1f4f75}
+.st-none{background:#262c35;color:#cbd5e1;border-color:#3b4452}
+.chip.ring{background:#3d2d10;color:#ffc46b;border-color:#6b4d16}
+.chip.nexttag{background:var(--pr);color:#fff}
+.chip.donetag{background:#163222;color:#7fe39a}
+h3{margin:8px 0 2px;font-size:19px}
+.sub{color:var(--mut);font-size:14px}
+.addr{margin-top:6px;font-size:15px}
+.dev{margin-top:6px;font-size:15px}
+.note{margin-top:8px;background:#2e230f;border:1px solid #6b4d16;color:#ffd79a;border-radius:8px;padding:6px 9px;font-size:14px}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.acts .full{grid-column:1/-1}
+.res{margin-top:10px}
+.res .l{font-size:12px;color:var(--mut);margin-bottom:4px}
+.res .bs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.res button{min-height:42px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-size:13px;font-weight:600;padding:4px}
+.res button.on.confirmed{background:#163222;border-color:#2f7a45;color:#7fe39a}
+.res button.on.unreached{background:#3a1616;border-color:#8a3030;color:#ff9b9b}
+.res button.on.mailbox{background:#3d2d10;border-color:#8a6a2b;color:#ffc46b}
+.res button.on.callback{background:#13314a;border-color:#2b6ca3;color:#8cc8ff}
+.log{font-size:12px;color:var(--mut);margin-top:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+details{margin-top:8px;font-size:14px;color:#cbd5e1}
+details summary{color:var(--mut);cursor:pointer;padding:4px 0}
+.empty{text-align:center;color:var(--mut);padding:30px 10px}
+.empty .btn{margin:14px auto 0;max-width:320px}
+#remind{position:sticky;top:61px;z-index:9;max-width:640px;margin:0 auto;padding:0 10px}
+.rb{display:flex;align-items:center;gap:10px;background:#3d2d10;border:1px solid #8a6a2b;border-radius:12px;padding:8px 10px;margin-top:8px}
+.rb.due{background:#4a1a16;border-color:var(--pr)}
+.rb .t{flex:1;font-size:14px}
+.rb .t b{display:block;font-size:15px}
+.rb .btn{min-height:40px;padding:6px 12px}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{background:var(--bar);border-top-left-radius:18px;border-top-right-radius:18px;width:100%;max-width:640px;padding:16px 14px calc(16px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;border:1px solid var(--bd)}
+.sheet h2{margin:0 0 10px;font-size:18px}
+.sheet label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+.sheet textarea,.sheet input,.sheet select{width:100%;background:#10141a;color:var(--tx);border:1px solid #3b4452;border-radius:10px;padding:10px;font:inherit}
+.mins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.mins button{min-height:42px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-weight:600}
+.mins button.on{background:var(--pr);border-color:var(--pr);color:#fff}
+.stack{display:grid;gap:8px;margin-top:12px}
+.hint{font-size:13px;color:var(--mut);margin-top:8px}
+.info{font-size:13px;color:var(--mut);text-align:center;margin:4px 0 12px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:12px;z-index:60;font-size:14px}
+.other{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="nb" id="prev" aria-label="Vorheriger Tag">‹</button>
+  <div class="day" id="day"><b id="dayT"></b><span id="dayS"></span></div>
+  <button class="nb" id="next" aria-label="Nächster Tag">›</button>
+  <button class="nb" id="menu" aria-label="Einstellungen">⚙</button>
+</header>
+<div id="remind"></div>
+<main id="list"></main>
+<div id="sheet"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+'use strict';
+/* =====================================================================
+   HOXTER Unterwegs – Tagestour am Handy: Route, Anrufe, Status, Erinnerungen
+   Daten bleiben auf dem Gerät. Der Tourenplan wird nur gelesen (Kopie).
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const dstr = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const todayStr = () => dstr(new Date());
+const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return dstr(d); };
+const WD = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+const fmtD = s => { const [y, m, d] = s.split('-'); return d + '.' + m + '.' + y; };
+const hm = d => pad(d.getHours()) + ':' + pad(d.getMinutes());
+const tsAt = (date, time) => new Date(date + 'T' + (time || '00:00')).getTime();
+const load = (k, def) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch (e) { return def; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { toast('Speichern nicht möglich: ' + e.message); } };
+
+let TP  = load('hxu_tp', null);           // Kopie des Tourenplans
+let OV  = load('hxu_ov', {});             // eigene Änderungen je Termin: {status, done, log:[]}
+let SET = load('hxu_set', { tech: '', defCall: 0, msg: '' });
+let REM = load('hxu_rem', {});            // bereits gezeigte Erinnerungen
+let DAY = todayStr();
+
+const STATUS = {
+  confirmed: 'Bestätigt', unreached: 'Nicht erreicht', mailbox: 'Mailbox', callback: 'Rückruf', none: 'Offen'
+};
+const RESULT_BTNS = [['confirmed', '✓ Erreicht'], ['mailbox', 'Mailbox'], ['unreached', 'Nicht erreicht'], ['callback', 'Rückruf']];
+const DEFAULT_MSG = 'Guten Tag, hier ist {name} vom HOXTER Service. Ich bin auf dem Weg zu Ihnen und voraussichtlich gegen {zeit} Uhr da. Viele Grüße';
+
+/* ---------------- Auswerten der Termindaten ---------------- */
+const PHONE_G = /(?:\+\d{2,3}[\s\-\/]?(?:\(0\))?\s?\d[\d\s\-\/]{5,}\d|\b0\d{2,5}[\s\-\/]*\d[\d\s\-\/]{3,}\d)/g;
+const pkey = p => String(p || '').replace(/\D/g, '').slice(-7);
+function phonesOf(a) {
+  const out = [], seen = new Set();
+  const add = (num, label) => {
+    num = num.trim(); const k = pkey(num); if (k.length < 7) return;
+    const ex = out.find(o => pkey(o.num) === k);
+    if (ex) { if (label && !/^(Kunde|Weitere Nummer)$/.test(label) && !ex.label.includes(label)) ex.label += ' · ' + label; return; }
+    out.push({ num, label: label || 'Weitere Nummer' });
+  };
+  if (a.phone) (a.phone.match(PHONE_G) || [a.phone]).forEach(p => add(p, 'Kunde'));
+  for (const src of [a.desc, a.note, a.issue]) {
+    for (const seg of String(src || '').split(/[,;\n]+/)) {
+      let prev = 0, m; const re = new RegExp(PHONE_G.source, 'g');
+      while ((m = re.exec(seg))) {
+        // Beschriftung = Text direkt vor dieser Nummer, z. B. "bitte beim Vater melden:"
+        const lbl = seg.slice(prev, m.index).replace(/\b(tel(efon)?|mobil|handy|nr|oder)\b\.?\s*:?/gi, ' ').replace(/[:\s]+$/, '').replace(/\s+/g, ' ').trim();
+        add(m[0], /[a-zäöü]{3,}/i.test(lbl) ? lbl.slice(0, 32) : '');
+        prev = m.index + m[0].length;
+      }
+    }
+  }
+  return out;
+}
+function addressOf(a) {
+  if (a.address && a.address.trim()) return a.address.trim();
+  const m = /([A-ZÄÖÜa-zäöüß][^,\n]*?\d+\s?[a-zA-Z]?)\s*,\s*((?:[A-Z]{1,2}-)?\d{4,5}\s+[^,\n]+)/.exec([a.desc, a.issue].join(', '));
+  return m ? m[1].trim() + ', ' + m[2].trim() : '';
+}
+function callBeforeOf(a) {
+  const t = [a.note, a.desc, a.issue].join(' , ');
+  const m = /(\d+(?:[.,]\d+)?)\s*(h|std\.?|stunden?|min\.?|minuten)\s*(?:vorher|davor)\s*anrufen|anrufen\s*,?\s*(\d+(?:[.,]\d+)?)\s*(h|std\.?|stunden?|min\.?|minuten)\s*(?:vorher|davor)/i.exec(t);
+  if (m) { const n = parseFloat((m[1] || m[3]).replace(',', '.')), u = (m[2] || m[4]).toLowerCase(); return Math.round(u.startsWith('m') ? n : n * 60); }
+  return 0;
+}
+const isCustomer = a => !!(a.customer || a.device || a.issue);
+const statusOf = a => (OV[a.id] && OV[a.id].status) || a.status || 'none';
+const doneOf = a => OV[a.id] && 'done' in OV[a.id] ? OV[a.id].done : !!a.done;
+function callAtOf(a) {
+  const cb = callBeforeOf(a) || (isCustomer(a) ? +SET.defCall || 0 : 0);
+  if (!cb || !a.time) return null;
+  return { ts: tsAt(a.date, a.time) - cb * 60000, mins: cb };
+}
+function mapsUrl(addr) { return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(addr); }
+function intl(num) {
+  let d = num.replace(/[^\d+]/g, '');
+  if (d.startsWith('+')) return d.slice(1);
+  if (d.startsWith('00')) return d.slice(2);
+  if (d.startsWith('0')) return '49' + d.slice(1);
+  return d;
+}
+const dayList = day => (TP ? TP.appointments : []).filter(a => a.date === day).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+function techName() { return SET.tech || (TP && TP.techName) || ''; }
+
+/* ---------------- Anzeige ---------------- */
+function render() {
+  const t = todayStr();
+  $('#dayT').textContent = WD[new Date(DAY + 'T12:00').getDay()] + ', ' + fmtD(DAY).slice(0, 6);
+  $('#day').classList.toggle('today', DAY === t);
+  const list = dayList(DAY), cust = list.filter(isCustomer);
+  $('#dayS').textContent = TP ? (cust.length ? cust.length + (cust.length === 1 ? ' Kundentermin' : ' Kundentermine') + (list.length > cust.length ? ' + ' + (list.length - cust.length) + ' weitere' : '') : list.length ? list.length + ' Termin(e)' : 'keine Termine') : '';
+
+  if (!TP) {
+    $('#list').innerHTML = `<div class="empty"><h3>Willkommen 👋</h3>
+      <p>Lade einmal deinen Tourenplan. Auf dem Handy wählst du im Dateidialog <b>Google Drive</b> und dort die Datei <b>tourenplaner.json</b> aus deinem HOXTER-Ordner.</p>
+      <p class="hint">Die Datei wird nur gelesen – am bisherigen Programm ändert sich nichts.</p>
+      <button class="btn pr" data-act="import">📂 Tourenplan laden</button></div>`;
+    renderReminders(); return;
+  }
+
+  const now = Date.now();
+  const open = list.filter(a => !doneOf(a));
+  const nextA = DAY === t ? open.find(a => !a.time || tsAt(a.date, a.time) >= now - 45 * 60000) : null;
+  const stops = open.map(addressOf).filter(Boolean);
+  let html = '';
+  if (stops.length > 1) {
+    const s = stops.slice(0, 10), dest = s.pop();
+    const url = mapsUrl(dest) + (s.length ? '&waypoints=' + encodeURIComponent(s.join('|')) : '');
+    html += `<div class="tour"><a class="btn nav" href="${esc(url)}" target="_blank" rel="noopener">🧭 Ganze Tour in Maps (${stops.length > 10 ? '10 von ' + stops.length : stops.length} Stopps)</a></div>`;
+  }
+  if (!list.length) {
+    const nd = (TP.appointments || []).map(a => a.date).filter(d => d > DAY).sort()[0];
+    const pd = (TP.appointments || []).map(a => a.date).filter(d => d < DAY).sort().pop();
+    html += `<div class="empty">An diesem Tag sind keine Termine eingetragen.
+      ${nd ? `<button class="btn" data-act="goto" data-d="${nd}">Nächster Tourtag: ${WD[new Date(nd + 'T12:00').getDay()].slice(0, 2)}, ${fmtD(nd)}</button>` : ''}
+      ${!nd && pd ? `<button class="btn" data-act="goto" data-d="${pd}">Letzter Tourtag: ${fmtD(pd)}</button>` : ''}</div>`;
+  }
+  html += list.map(a => card(a, a === nextA)).join('');
+  html += `<div class="info">Tourenplan-Stand: ${TP.savedAt ? new Date(TP.savedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '–'} · <a href="#" data-act="import" style="text-decoration:underline">neu laden</a></div>`;
+  $('#list').innerHTML = html;
+  renderReminders();
+}
+
+function card(a, isNext) {
+  const st = statusOf(a), done = doneOf(a), addr = addressOf(a), phones = phonesOf(a), ca = callAtOf(a), ov = OV[a.id] || {};
+  const lastLog = (ov.log || []).slice(-2).reverse().map(l => esc(l.text) + ' · ' + hm(new Date(l.at))).join(' &nbsp;|&nbsp; ');
+  if (!isCustomer(a)) {
+    return `<article class="ap ${done ? 'done' : ''}" id="ap-${a.id}">
+      <div class="hd"><span class="time">${esc(a.time || '')}</span><span class="other">Sonstiger Termin</span></div>
+      <h3>${esc(a.dealer || a.bv || 'Termin')}</h3>
+      <div class="sub">${esc([a.bv, a.desc && a.desc !== addr ? a.desc : ''].filter(Boolean).join(' · '))}</div>
+      ${addr ? `<div class="addr">📍 ${esc(addr)}</div>` : ''}
+      <div class="acts">
+        <a class="btn nav ${addr ? '' : 'dis'} ${phones.length ? '' : 'full'}" href="${addr ? esc(mapsUrl(addr)) : '#'}" target="_blank" rel="noopener">🧭 Route</a>
+        ${phones.map(p => `<a class="btn call" href="tel:${esc(p.num.replace(/[^\d+]/g, ''))}">📞 <span class="lbl">Anrufen<small>${esc(p.num)}</small></span></a>`).join('')}
+      </div></article>`;
+  }
+  return `<article class="ap ${isNext ? 'next' : ''} ${done ? 'done' : ''}" id="ap-${a.id}">
+    <div class="hd"><span class="time">${esc(a.time || '–')}</span>
+      <span class="chip st-${st}">${STATUS[st] || st}</span>
+      ${isNext ? '<span class="chip nexttag">Als Nächstes</span>' : ''}
+      ${done ? '<span class="chip donetag">✓ Erledigt</span>' : ''}
+      ${ca && !done ? `<span class="chip ring">☎ ${hm(new Date(ca.ts))} anrufen</span>` : ''}</div>
+    <h3>${esc(a.customer || '(ohne Name)')}</h3>
+    <div class="sub">${esc([a.dealer, a.bv].filter(Boolean).join(' · '))}</div>
+    ${addr ? `<div class="addr">📍 ${esc(addr)}</div>` : '<div class="addr" style="color:var(--warn)">📍 Keine Adresse hinterlegt</div>'}
+    <div class="dev"><b>${esc(a.device || 'Gerät?')}</b>${a.issue ? ' – ' + esc(a.issue) : ''}</div>
+    ${a.note ? `<div class="note">📝 ${esc(a.note)}</div>` : ''}
+    <div class="acts">
+      <a class="btn nav ${addr ? '' : 'dis'} ${phones.length % 2 === 0 ? 'full' : ''}" href="${addr ? esc(mapsUrl(addr)) : '#'}" target="_blank" rel="noopener">🧭 Route</a>
+      ${phones.map(p => `<a class="btn call" href="tel:${esc(p.num.replace(/[^\d+]/g, ''))}" data-called="${a.id}">📞 <span class="lbl">${esc(p.label)}<small>${esc(p.num)}</small></span></a>`).join('')}
+    </div>
+    <div class="res"><div class="l">Ergebnis Anruf:</div><div class="bs">
+      ${RESULT_BTNS.map(([k, t]) => `<button class="${k} ${st === k ? 'on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${t}</button>`).join('')}
+    </div>${lastLog ? `<div class="log">${lastLog}</div>` : ''}</div>
+    <div class="row2">
+      <button class="btn" data-act="msg" data-id="${a.id}" ${phones.length ? '' : 'disabled'}>💬 Bin unterwegs</button>
+      <button class="btn" data-act="done" data-id="${a.id}">${done ? '↺ Doch offen' : '✓ Erledigt'}</button>
+    </div>
+    ${a.desc ? `<details><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
+  </article>`;
+}
+
+/* ---------------- Erinnerungen ---------------- */
+function reminders() {
+  const t = todayStr(), now = Date.now();
+  return dayList(t).filter(a => isCustomer(a) && !doneOf(a)).map(a => ({ a, ca: callAtOf(a) }))
+    .filter(x => x.ca && x.ca.ts <= now + 60 * 60000 && x.ca.ts >= now - 60 * 60000 && !(OV[x.a.id] && OV[x.a.id].calledAt > x.ca.ts - 15 * 60000));
+}
+function renderReminders() {
+  const now = Date.now();
+  $('#remind').innerHTML = reminders().map(({ a, ca }) => {
+    const due = ca.ts <= now, p = phonesOf(a)[0];
+    return `<div class="rb ${due ? 'due' : ''}"><div class="t"><b>☎ ${due ? 'Jetzt anrufen' : hm(new Date(ca.ts)) + ' anrufen'}: ${esc(a.customer)}</b>Termin ${esc(a.time)} · ${ca.mins} min vorher</div>
+      ${p ? `<a class="btn call" href="tel:${esc(p.num.replace(/[^\d+]/g, ''))}" data-called="${a.id}">📞</a>` : ''}
+      <button class="btn" data-act="jump" data-id="${a.id}">↓</button></div>`;
+  }).join('');
+}
+async function notify(a, ca) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const body = 'Termin ' + a.time + ' · ' + (a.device || '') + (a.address ? ' · ' + a.address : '');
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (reg) await reg.showNotification('☎ Jetzt anrufen: ' + a.customer, { body, tag: 'call-' + a.id, data: { id: a.id }, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200], requireInteraction: true });
+    else new Notification('☎ Jetzt anrufen: ' + a.customer, { body, tag: 'call-' + a.id });
+  } catch (e) {}
+}
+function tick() {
+  const now = Date.now();
+  for (const { a, ca } of reminders()) {
+    const key = a.id + '@' + ca.ts;
+    if (ca.ts <= now && !REM[key]) { REM[key] = now; store('hxu_rem', REM); notify(a, ca); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+  }
+  renderReminders();
+}
+
+/* ---------------- Aktionen ---------------- */
+function setOV(id, patch, logText) {
+  const o = OV[id] = OV[id] || {};
+  Object.assign(o, patch);
+  if (logText) (o.log = o.log || []).push({ at: Date.now(), text: logText });
+  store('hxu_ov', OV);
+}
+function findA(id) { return TP && TP.appointments.find(a => String(a.id) === String(id)); }
+let toastT;
+function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2600); }
+
+function openMsg(a) {
+  const phones = phonesOf(a); let mins = 20;
+  const build = () => {
+    const eta = new Date(Date.now() + mins * 60000); eta.setMinutes(Math.ceil(eta.getMinutes() / 5) * 5);
+    return (SET.msg || DEFAULT_MSG).replace(/\{name\}/g, techName() || 'Ihr Techniker').replace(/\{zeit\}/g, hm(eta));
+  };
+  const draw = () => {
+    const text = $('#msg-text') ? $('#msg-text').value : build();
+    $('#sheet').innerHTML = `<div class="sheet" data-act="close"><div class="in">
+      <h2>💬 Nachricht an ${esc(a.customer)}</h2>
+      <label>Ankunft in ca. … Minuten</label>
+      <div class="mins">${[10, 15, 20, 30, 45, 60].map(m => `<button class="${m === mins ? 'on' : ''}" data-mins="${m}">${m}</button>`).join('')}</div>
+      <label>Text</label><textarea id="msg-text" rows="4">${esc(text)}</textarea>
+      <div class="stack">${phones.map(p => `
+        <a class="btn" style="background:#163222;border-color:#245a37" target="_blank" rel="noopener" href="https://wa.me/${intl(p.num)}?text=" data-wa>WhatsApp · ${esc(p.num)}</a>
+        <a class="btn" href="sms:${esc(p.num.replace(/[^\d+]/g, ''))}?body=" data-sms>SMS · ${esc(p.num)}</a>`).join('')}
+        <button class="btn" data-act="close">Abbrechen</button></div>
+      <p class="hint">Die Nachricht öffnet sich in WhatsApp bzw. der SMS-App – abschicken tust du dort selbst.</p></div></div>`;
+    $('#sheet').querySelectorAll('[data-mins]').forEach(b => b.onclick = () => { mins = +b.dataset.mins; $('#msg-text').value = build(); draw(); });
+    $('#sheet').querySelectorAll('[data-wa],[data-sms]').forEach(l => l.onclick = () => {
+      const body = encodeURIComponent($('#msg-text').value);
+      l.href = l.href.replace(/(\?text=|\?body=).*$/, '$1' + body);
+      setOV(a.id, {}, 'Unterwegs-Nachricht geöffnet'); setTimeout(closeSheet, 300);
+    });
+  };
+  $('#sheet').innerHTML = ''; draw();
+}
+function closeSheet() { $('#sheet').innerHTML = ''; render(); }
+
+function openSettings() {
+  const notifState = !('Notification' in window) ? 'nicht verfügbar' : Notification.permission === 'granted' ? 'an ✓' : Notification.permission === 'denied' ? 'blockiert (in den Android-Einstellungen freigeben)' : 'aus';
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close"><div class="in">
+    <h2>⚙ Einstellungen</h2>
+    <div class="stack">
+      <button class="btn pr" data-act="import">📂 Tourenplan laden / aktualisieren</button>
+      <button class="btn" data-act="notif">🔔 Benachrichtigungen: ${notifState}</button>
+    </div>
+    <label>Dein Name (für Nachrichten an Kunden)</label>
+    <input id="set-tech" value="${esc(SET.tech || techName())}">
+    <label>Standard-Erinnerung „vorher anrufen“ (wenn im Termin nichts steht)</label>
+    <select id="set-def">${[[0, 'aus'], [15, '15 min vorher'], [30, '30 min vorher'], [45, '45 min vorher'], [60, '1 Stunde vorher']].map(([v, t]) => `<option value="${v}" ${+SET.defCall === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
+    <label>Text „Bin unterwegs“ ({name} = dein Name, {zeit} = Ankunftszeit)</label>
+    <textarea id="set-msg" rows="3">${esc(SET.msg || DEFAULT_MSG)}</textarea>
+    <div class="stack">
+      <button class="btn" data-act="save-set">Speichern</button>
+      <button class="btn" data-act="export">Anruf-Ergebnisse sichern (Datei)</button>
+      <button class="btn" data-act="wipe" style="color:var(--bad)">Alle Daten auf diesem Gerät löschen</button>
+      <button class="btn" data-act="close">Schließen</button>
+    </div>
+    <p class="hint">Die Erinnerungen kommen zuverlässig, solange die App geöffnet ist oder im Hintergrund läuft. Wurde sie von Android beendet, siehst du fällige Anrufe beim nächsten Öffnen oben als rote Leiste.</p>
+  </div></div>`;
+}
+
+function importTP(text) {
+  let d; try { d = JSON.parse(text); } catch (e) { toast('Das ist keine gültige Datei.'); return; }
+  if (!d || !Array.isArray(d.appointments)) { toast('Das ist nicht die Datei tourenplaner.json.'); return; }
+  TP = { savedAt: d.savedAt || Date.now(), techName: d.techName || '', startLocation: d.startLocation || '', appointments: d.appointments.map(a => ({ ...a, id: String(a.id) })) };
+  store('hxu_tp', TP);
+  if (!SET.tech && TP.techName) { SET.tech = TP.techName; store('hxu_set', SET); }
+  const n = TP.appointments.filter(a => a.date >= todayStr() && isCustomer(a)).length;
+  $('#sheet').innerHTML = '';
+  if (!dayList(DAY).length) { const nd = TP.appointments.map(a => a.date).filter(x => x >= todayStr()).sort()[0]; if (nd) DAY = nd; }
+  render(); toast('Tourenplan geladen · ' + n + ' kommende Kundentermine');
+}
+
+document.addEventListener('click', async e => {
+  const called = e.target.closest('[data-called]');
+  if (called) { setOV(called.dataset.called, { calledAt: Date.now() }, 'Angerufen'); setTimeout(render, 500); return; }
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, a = el.dataset.id ? findA(el.dataset.id) : null;
+  switch (act) {
+    case 'import': e.preventDefault(); $('#file').click(); break;
+    case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
+    case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
+    case 'msg': if (a) openMsg(a); break;
+    case 'goto': DAY = el.dataset.d; render(); window.scrollTo(0, 0); break;
+    case 'jump': $('#ap-' + el.dataset.id)?.scrollIntoView({ behavior: 'smooth' }); break;
+    case 'close': if (e.target === el || el.tagName === 'BUTTON') closeSheet(); break;
+    case 'notif':
+      if (!('Notification' in window)) { toast('Benachrichtigungen werden hier nicht unterstützt.'); break; }
+      { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Benachrichtigungen sind an.' : 'Benachrichtigungen sind nicht erlaubt.'); openSettings(); }
+      break;
+    case 'save-set':
+      SET.tech = $('#set-tech').value.trim(); SET.defCall = +$('#set-def').value; SET.msg = $('#set-msg').value.trim() === DEFAULT_MSG ? '' : $('#set-msg').value.trim();
+      store('hxu_set', SET); toast('Gespeichert'); closeSheet(); break;
+    case 'export': {
+      const b = new Blob([JSON.stringify({ app: 'HOXTER-Unterwegs', exportedAt: Date.now(), changes: OV }, null, 1)], { type: 'application/json' });
+      const u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = 'unterwegs_anrufe_' + todayStr() + '.json'; l.click(); setTimeout(() => URL.revokeObjectURL(u), 3000); break;
+    }
+    case 'wipe':
+      if (confirm('Tourenplan-Kopie, Anruf-Ergebnisse und Einstellungen auf diesem Gerät löschen?\n\nDein Tourenplaner und dein Drive sind davon nicht betroffen.')) {
+        ['hxu_tp', 'hxu_ov', 'hxu_set', 'hxu_rem'].forEach(k => localStorage.removeItem(k)); TP = null; OV = {}; SET = { tech: '', defCall: 0, msg: '' }; REM = {}; closeSheet();
+      } break;
+  }
+});
+$('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f) f.text().then(importTP); e.target.value = ''; });
+$('#prev').onclick = () => { DAY = addDays(DAY, -1); render(); window.scrollTo(0, 0); };
+$('#next').onclick = () => { DAY = addDays(DAY, 1); render(); window.scrollTo(0, 0); };
+$('#day').onclick = () => { DAY = todayStr(); render(); window.scrollTo(0, 0); };
+$('#menu').onclick = openSettings;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); tick(); } });
+window.addEventListener('storage', e => { if (e.key && e.key.startsWith('hxu_')) { TP = load('hxu_tp', null); OV = load('hxu_ov', {}); SET = load('hxu_set', SET); render(); } });
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.open) { DAY = todayStr(); render(); setTimeout(() => $('#ap-' + e.data.open)?.scrollIntoView({ behavior: 'smooth' }), 100); } });
+}
+render(); tick(); setInterval(tick, 20000);
+if (location.hash.length > 1) setTimeout(() => $('#ap-' + location.hash.slice(1))?.scrollIntoView(), 200);
+</script>
+</body>
+</html>
