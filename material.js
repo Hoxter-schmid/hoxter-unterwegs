@@ -62,18 +62,24 @@ const HXMat = (() => {
   const KEY = 'hxp_mat', FILES = 'https://www.googleapis.com/drive/v3/files';
   let C = {}; try { C = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
   const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + d, 1)); return x.toISOString().slice(0, 7); };
-  async function load(G, ym) {
+  // Alle Bogen-Dateien (auch mehr als 100)
+  async function inDir(G, id) {
+    let files = [], tok = '';
+    do {
+      const p = new URLSearchParams({ q: `'${id}' in parents and trashed=false`, fields: 'nextPageToken,files(id,name,modifiedTime)', pageSize: '1000' }); if (tok) p.set('pageToken', tok);
+      const j = await (await G.api(FILES + '?' + p)).json(); files = files.concat(j.files || []); tok = j.nextPageToken;
+    } while (tok);
+    return files;
+  }
+  async function bogenFiles(G) {
     const dirs = await G.list("name='Bogen-Dateien' and mimeType='application/vnd.google-apps.folder' and trashed=false", 'files(id)');
-    let files = [];
-    for (const d of dirs) {
-      let tok = '';
-      do {
-        const p = new URLSearchParams({ q: `'${d.id}' in parents and trashed=false`, fields: 'nextPageToken,files(id,name,modifiedTime)', pageSize: '1000' }); if (tok) p.set('pageToken', tok);
-        const j = await (await G.api(FILES + '?' + p)).json(); files = files.concat(j.files || []); tok = j.nextPageToken;
-      } while (tok);
-    }
+    let files = []; for (const d of dirs) files = files.concat(await inDir(G, d.id));
+    return files.filter(f => /\.json$/i.test(f.name));
+  }
+  async function load(G, ym) {
+    let files = await bogenFiles(G);
     const near = [shift(ym, -1), ym, shift(ym, 1)];
-    files = files.filter(f => /\.json$/i.test(f.name) && near.includes(f.name.slice(0, 7))).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    files = files.filter(f => near.includes(f.name.slice(0, 7))).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     let i = 0, bad = 0;
     await Promise.all(Array.from({ length: 8 }, async () => {
       while (i < files.length) {
@@ -108,5 +114,5 @@ const HXMat = (() => {
     const l = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
     return { known: l.filter(e => e.known), other: l.filter(e => !e.known), empty };
   }
-  return { load, sum, parse, shift };
+  return { inDir, bogenFiles, load, sum, parse, shift };
 })();

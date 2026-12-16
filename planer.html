@@ -391,6 +391,29 @@ async function dailyBackup() {
   for (const f of ours.slice(0, Math.max(0, ours.length - 13))) { try { await G.trash(f.id); } catch (e) {} }
   localStorage.setItem('hxp_backup', day);
 }
+/* Sicherung der Bögen: 1× am Tag alle neuen und geänderten Bögen nach „Sicherung/Bogen-Sicherung“ kopieren.
+   Der Stand steht im Dateinamen; je Bogen bleiben die letzten 2 Stände, auch wenn das Original gelöscht wird. */
+let bkBusy = false;
+async function bogenBackup() {
+  const day = todayYmd(), last = JSON.parse(localStorage.getItem('hxp_bogbk') || '{}');
+  if (bkBusy || last.day === day || !META.parentId || !G.tokenOk()) return;
+  bkBusy = true;
+  try {
+    const src = await HXMat.bogenFiles(G), sich = await G.folder(META.parentId, 'Sicherung', true), dir = await G.folder(sich.id, 'Bogen-Sicherung', true);
+    const have = await HXMat.inDir(G, dir.id), names = new Set(have.map(f => f.name));
+    const bkName = f => f.name.replace(/\.json$/i, '') + ' – Stand ' + f.modifiedTime.slice(0, 16).replace('T', ' ').replace(':', '.') + '.json';
+    const newer = f => have.filter(h => h.name.split(' – Stand ')[0] === f.name.replace(/\.json$/i, '') && h.name > bkName(f)).length;
+    const todo = src.filter(f => !names.has(bkName(f)) && newer(f) < 2); let i = 0, bad = 0;
+    await Promise.all(Array.from({ length: 3 }, async () => {
+      while (i < todo.length) { const f = todo[i++]; try { await G.copy(f.id, bkName(f), dir.id); have.push({ id: '', name: bkName(f) }); } catch (e) { if (e.auth) throw e; bad++; } }
+    }));
+    const by = {}; have.forEach(f => { const k = f.name.split(' – Stand ')[0]; (by[k] = by[k] || []).push(f); });
+    if (!bad) for (const l of Object.values(by)) for (const f of l.sort((a, b) => b.name.localeCompare(a.name)).slice(2)) if (f.id) { try { await G.trash(f.id); } catch (e) {} }
+    localStorage.setItem('hxp_bogbk', JSON.stringify(bad ? { day: last.day, n: last.n, bad } : { day, n: Object.keys(by).length }));
+  } catch (e) { console.warn('Bogen-Sicherung', e); }
+  bkBusy = false;
+}
+function bkText() { const b = JSON.parse(localStorage.getItem('hxp_bogbk') || '{}'); return (b.day ? 'zuletzt ' + fmtNum(b.day) + ', ' + b.n + ' Bögen' : 'noch keine') + (b.bad ? ' – ' + b.bad + ' konnten nicht kopiert werden' : ''); }
 function handleErr(e) {
   console.error(e);
   if (e.auth) { setSave('local'); return; }
@@ -555,6 +578,7 @@ async function loadSide(force) {
     }
   } catch (e) { console.warn('Bogen-Status', e); }
   sideBusy = false;
+  bogenBackup();
 }
 function ktMatches(dealer, address) {
   const key = normS(dealer) + '|' + address; if (mtCache[key]) return mtCache[key];
@@ -1024,6 +1048,7 @@ function openSettings() {
       <span>Google Drive</span><b>${G.tokenOk() ? '✓ angemeldet' : G.on ? 'Anmeldung abgelaufen' : 'nicht verbunden'}</b>
       <span>Datei</span><span style="color:var(--tx)">${META.fileId ? esc((META.folder ? META.folder + ' / ' : '') + FILE) : '–'}</span>
       <span>Stand in Drive</span><span style="color:var(--tx)">${META.modifiedTime ? new Date(META.modifiedTime).toLocaleString('de-DE') : '–'}</span>
+      <span>Sicherung Bögen</span><span style="color:var(--tx)">${esc(bkText())}</span>
       <span>Termine gesamt</span><span style="color:var(--tx)">${ALL.length}</span>
       <span>Techniker</span><span style="color:var(--tx)">${esc(techName())}</span>
       <span>Startort Touren</span><span style="color:var(--tx)">${esc(startLoc())}</span>

@@ -79,6 +79,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="row"><span>Typbezeichnung</span><input type="text" id="typ"></div>
 <div class="row"><span>Ausführung/Farbe</span><input type="text" id="farbe"></div>
 <div class="row"><span>Anbau/Blendrahmen</span><input type="text" id="anbau"></div>
+<div id="hosbar" hidden style="margin:16px 0 4px;padding:12px 14px;border:2px solid #f0a73a;border-radius:8px"><div id="hosbtns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><div id="hosmsg" role="status" style="font-size:14px;margin-top:8px" hidden></div></div>
 <div class="sec">Notizen</div>
 <div class="row"><span>Uhrzeit von / bis</span><div style="display:flex;gap:8px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div></div>
 <textarea id="notes" aria-label="Notizen"></textarea>
@@ -122,7 +123,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <details style="padding:12px 28px;font-size:14px"><summary style="cursor:pointer;color:var(--mut)">Listen sichern und laden (Material, Betriebe, Textbausteine …)</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec2 small" id="listsave" type="button">Listen sichern</button><button class="btn sec2 small" id="listload" type="button">Listen laden</button><input type="file" id="listf" accept=".json,application/json" hidden></div><div style="margin-top:6px;color:var(--mut)">Beim Laden werden die Listen auf diesem Gerät durch die Listen aus der Datei ersetzt.</div></details>
 <div class="ft"><div><b>HOXTER GmbH</b><br>Haidmühlweg 5, 92665 Altenstadt an der Waldnaab<br>Tel.: +49(0)9602 944 7944<br>Email: service@hoxter.de<br>www.hoxter.de</div>
 <div><b>Ivo Bächer</b><br>technische Beratung<br>Zug- und Schornsteinberechnungen<br>Email: baecher@hoxter.de<br>Handy: +49(0)1737 465 814</div></div>
-<div style="padding:0 28px 14px;font-size:11px;color:var(--mut)">Version: HOXTER Bogen 2.0 · Web-App mit Google Drive, Stand 15.12.2026</div>
+<div style="padding:0 28px 14px;font-size:11px;color:var(--mut)">Version: HOXTER Bogen 2.0 · Web-App mit Google Drive, Stand 16.12.2026</div>
 </div>
 <div id="prev" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto"><div style="position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#555">Vorschau: Der Kunde unterschreibt unten</span><button class="btn" id="prevclose" type="button">Zurück zum Formular</button></div><div id="prevbody"></div></div></div>
 <div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
@@ -561,8 +562,29 @@ function mkMore(ids){const rows=[];ids.forEach(i=>{const r=$(i).closest('.row');
  const b=document.createElement('button');b.type='button';b.className='more';rows[0].before(b);let open=false;
  const set=o=>{open=o;rows.forEach(r=>r.classList.toggle('hid2',!o));b.textContent=o?'Weniger Felder \u25B4':'Mehr Felder \u25BE'};
  b.onclick=()=>set(!open);moreGroups.push(()=>{if(!open&&ids.some(i=>$(i).value.trim()))set(true)});set(false)}
+/* ---- Schnellknopf „HOS-Tausch“: füllt die Standardangaben, überschreibt nichts Eingetragenes ---- */
+let hosKey='',hosLast=null;
+function hosDoc(){return bogenTermin+'|'+$('ek_name').value.trim()}
+function hosBar(){const v=$('typ').value,m=/\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(v),any=/\bHOS\b/i.test(v),k=(m?m[1].toUpperCase():any?'?':'')+'|'+hosDoc();
+ if(k===hosKey)return;hosKey=k;$('hosbar').hidden=!any;$('hosmsg').hidden=true;const box=$('hosbtns');box.textContent='';if(!any)return;
+ const b=document.createElement('b');b.textContent=m?'⚡ HOS '+m[1].toUpperCase()+' getauscht:':'⚡ HOS-Tausch: Bitte oben den Typ ergänzen (A, AU, AW, AWU oder U).';box.append(b);if(!m)return;
+ [['mit Funkdisplay',true],['ohne Funkdisplay',false]].forEach(([t,d])=>{const x=btn(t);x.classList.remove('sec2');x.onclick=()=>hosFill('HOS '+m[1].toUpperCase(),d);box.append(x)})}
+function hosUndo(){const l=hosLast;hosLast=null;if(!l||l.doc!==hosDoc())return;Object.keys(l.set).forEach(k=>{if($(k).value===l.set[k][1])$(k).value=l.set[k][0]});if(l.art&&getArts().join()==='Garantie')setArts([])}
+function hosFill(T,disp){hosUndo();
+ const line=T+': Steuereinheit, Klappenmotor, '+(disp?'Funkdisplay, Netzteil und Kabel':'Netzteil und Kabel (ohne Funkdisplay)'),set={},done=[],kept=[];let art=false;
+ const put=(id,v,label)=>{set[id]=[$(id).value,v];$(id).value=v;done.push(label)};
+ if($('grund').value.trim())kept.push('Grund');else put('grund','knackende Luftklappe','Grund');
+ if(getArts().length)kept.push('Service-Fall ('+getArts().join(', ')+')');else{setArts(['Garantie']);art=true;done.push('Garantie')}
+ if(/^\s*HOS\s*-?\s*(AWU|AW|AU|A|U)\b.*(steuer|motor)/im.test($('notes').value))kept.push('Notizen');else put('notes',($('notes').value.trim()?$('notes').value.trim()+'\n':'')+line,'Notizen');
+ if($('mat').value.trim())kept.push('Material');else put('mat',line,'Material');
+ const t1=$('t1').value,t2=$('t2').value;
+ if(t1&&!t2){const p=t1.split(':'),e=(p[0]*60+ +p[1]+30)%1440;put('t2',String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0'),'Uhrzeit bis')}
+ if($('std').value.trim())kept.push('Arbeitszeit');else put('std','0,5','Arbeitszeit 0,5 Stunden');
+ hosLast={doc:hosDoc(),set,art};queueSave();refreshMore();
+ const m=$('hosmsg');m.hidden=false;m.textContent=(done.length?'✓ Eingetragen: '+done.join(', ')+'.':'Es war schon alles ausgefüllt.')+(kept.length?' Nicht geändert: '+kept.join(', ')+'.':'')+($('t1').value&&$('t2').value?'':' Die Uhrzeit von/bis fehlt noch.')+' ';
+ if(done.length){const u=btn('Rückgängig');u.onclick=()=>{hosUndo();queueSave();refreshMore();m.textContent='Rückgängig gemacht.'};m.append(u)}}
 function grow(t){t.style.height='auto';t.style.height=Math.max(40,t.scrollHeight+2)+'px'}
-function refreshMore(){moreGroups.forEach(f=>f());['grund','mat','anm'].forEach(i=>grow($(i)))}
+function refreshMore(){hosBar();moreGroups.forEach(f=>f());['grund','mat','anm'].forEach(i=>grow($(i)))}
 mkMore(['farbe','anbau']);
 document.addEventListener('input',refreshMore);
 let nsT=0;
