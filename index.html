@@ -306,7 +306,7 @@ function card(a, isNext) {
     ${drv() ? (() => { const n = drv().fotoCount(a.id), p = drv().fotoPending(a.id); return `<div class="row2">
       <button class="btn" data-act="foto" data-id="${a.id}">📷 Fotos für den Bogen${n ? ` <small style="opacity:.8">(${n} in Drive)</small>` : ''}</button>
       ${p ? `<button class="btn" data-act="foto-up" style="color:var(--warn);border-color:var(--warn)">${drv().uploading ? '⏳ lädt hoch …' : `⬆ ${p} hochladen`}</button>` : ''}</div>`; })() : ''}
-    ${a.desc ? `<details><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
+    ${a.desc ? `<details open><summary>Originaltext</summary>${esc(a.desc)}</details>` : ''}
   </article>`;
 }
 
