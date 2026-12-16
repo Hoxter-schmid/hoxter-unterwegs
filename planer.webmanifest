@@ -3,7 +3,7 @@
   "name": "HOXTER Tourenplaner",
   "short_name": "HX Planer",
   "start_url": "./planer.html",
-  "scope": "./",
+  "scope": "./planer.html",
   "display": "standalone",
   "background_color": "#121519",
   "theme_color": "#181c22",

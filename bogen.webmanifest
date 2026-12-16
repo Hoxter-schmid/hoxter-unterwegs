@@ -3,7 +3,7 @@
   "name": "HOXTER Bogen",
   "short_name": "HX Bogen",
   "start_url": "./bogen.html",
-  "scope": "./",
+  "scope": "./bogen.html",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#231f20",
