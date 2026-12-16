@@ -305,6 +305,9 @@ let DIRTY = !!C.dirty;                   // Änderungen, die noch nicht in Drive
 let XP = C.xp || {};                     // geänderte Einstellungen (Techniker, Statuszeile), noch nicht in Drive
 let WEEK = localStorage.getItem('hxp_week') || weekKeyOfDate(todayYmd());
 if (WEEK < weekKeyOfDate(todayYmd()) && !C.all) WEEK = weekKeyOfDate(todayYmd());
+let HOLD = false, HOLDR = false, holdT = 0;
+const isDT = t => !!(t && t.dataset && (t.dataset.f || t.dataset.tp) && /^(time|date)$/.test(t.type));
+const typing = () => { const t = document.activeElement; return isDT(t) && !!t.dataset.f; };
 let EDIT = null, busy = false, wTimer = 0, SAVE = { s: '', t: 0, msg: '' };
 
 const cache = () => { try { localStorage.setItem('hxp_cache', JSON.stringify({ all: ALL, base: BASE, meta: META, dirty: DIRTY, xp: XP })); } catch (e) { toast('Speichern auf diesem PC nicht möglich: ' + e.message); } };
@@ -900,6 +903,7 @@ function devBadge(dev) {
 }
 function weekApps() { return ALL.filter(a => weekKeyOfDate(a.date) === WEEK); }
 function render() {
+  if (HOLD || typing()) { HOLDR = true; return; }   // nicht neu zeichnen, solange eine Uhrzeit getippt wird
   const w = parseWeekKey(WEEK), mon = weekMonday(WEEK), tk = weekKeyOfDate(todayYmd());
   $('#wkT').textContent = 'KW ' + w.kw + ' / ' + w.year;
   const list = weekApps();
@@ -1214,9 +1218,25 @@ document.addEventListener('click', async e => {
     case 'copy-plz': { const t = el.closest('.dh').querySelector('.plz').textContent; await copyText(t); toast('📋 Kopiert: ' + t); break; }
   }
 });
+/* Uhrzeit/Datum in Ruhe tippen: Der Browser meldet schon nach der ersten Ziffer eine Änderung („1“ → 01:00).
+   Übernommen wird erst beim Verlassen des Feldes oder mit Enter. */
+const commitDT = t => { if (!t._pend) return; t._pend = false; t._go = true; t.dispatchEvent(new Event('change', { bubbles: true })); t._go = false; };
+document.addEventListener('focusout', e => {
+  const t = e.target; if (!isDT(t)) return;
+  HOLD = true;                                   // kurz nicht neu zeichnen, damit ein Klick auf einen Knopf ankommt
+  setTimeout(() => {
+    // Erst danach prüfen: Beim Sprung von der Stunde zur Minute ist das Feld für einen Moment nicht aktiv
+    if (document.activeElement !== t) commitDT(t);
+    clearTimeout(holdT); holdT = setTimeout(() => { HOLD = false; if (HOLDR && !typing()) { HOLDR = false; render(); } }, 400);
+  }, 0);
+});
+const commitTyping = () => { const t = document.activeElement; if (isDT(t)) commitDT(t); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) commitTyping(); });
+window.addEventListener('beforeunload', commitTyping);
 // Datum/Uhrzeit/Notiz direkt in der Karte ändern
 document.addEventListener('change', e => {
   const t = e.target, tid = t.id || '';
+  if (isDT(t) && !t._go) { t._pend = true; setTimeout(() => { if (document.activeElement !== t) commitDT(t); }, 0); return; }
   if (t.dataset && t.dataset.pack) { const v = t.value; t.value = ''; addPack(Number(t.dataset.pack), v); return; }
   if (t.dataset && t.dataset.tp && TP) {
     const r = TP.rows[+t.dataset.i]; if (t.dataset.tp === 'time') { if (t.value) r.time = t.value; } else if (t.dataset.tp === 'dur') r.dur = +t.value; else r.fix = t.checked;
@@ -1235,13 +1255,13 @@ document.addEventListener('change', e => {
   if (a[f] === v) return;
   change(() => { a[f] = v; }, f === 'time' ? `Uhrzeit auf ${v} Uhr geändert` : f === 'date' ? 'Datum geändert' + (weekKeyOfDate(v) !== WEEK ? ' – Termin liegt jetzt in KW ' + parseWeekKey(weekKeyOfDate(v)).kw : '') : '');
   if (f === 'note') return;
-  flash(id);
+  setTimeout(() => flash(id), HOLD ? 450 : 0);
 });
 document.addEventListener('input', e => { if (e.target.id === 'mw-kw' || e.target.id === 'mw-y') mwPreview(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet();
   if (e.target.dataset && e.target.dataset.pack && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; addPack(Number(e.target.dataset.pack), v); return; }
-  if (e.target.dataset && e.target.dataset.f && e.key === 'Enter') e.target.blur();
+  if (e.target.dataset && (e.target.dataset.f || e.target.dataset.tp === 'time') && e.key === 'Enter') e.target.blur();
   if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); $('#q').focus(); $('#q').select(); runSearch(); }
   if (e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowLeft') stepWeek(-1); if (e.key === 'ArrowRight') stepWeek(1); }
 });
