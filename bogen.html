@@ -287,20 +287,20 @@ $('tplsave').onclick=()=>{const v=$('tplnew').value.trim();if(!v)return;if(!tpls
 $('tpldel').onclick=()=>{const i=$('tplsel').selectedIndex-1;if(i<0)return;tpls.splice(i,1);saveTpl();drawTpl()};
 $('tplnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tplsave').click()}});
 function flash(kind,msg,ok){const e=$(kind==='k'?'warnk':'warni');if(e){e.textContent=msg;e.style.color=ok?'#1b7a2f':'#b00020';e.style.fontWeight='700';if(msg){try{e.scrollIntoView({block:'nearest'})}catch(x){}}}st(msg)}
-async function sendInternal(){flash('i','',true);
+async function sendInternal(){flash('i','',true);clearMail('i');
  if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
  const to=$('imail').value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('i','Bitte die E-Mail-Adresse des Innendienstes eintragen.',false);$('imail').focus();return}
  if(!gate('i'))return;
  const rep=report(),lines=rep,bi=await bogenImage(),rn=await reserveName(true),r=await make(true);if(!r){flash('i','Die PDF konnte nicht erstellt werden.',false);return}
- let ok=true;try{await save(r.blob,r.name,'PDF Innendienst')}catch(e){ok=false}
- let stOk=true;if(ok){bogenStatus='erledigt';updStatus();if(dirH){try{await autoFile(true);const nf=await (await (await dirH.getDirectoryHandle('Bogen-Dateien')).getFileHandle(bogenFile)).getFile();stOk=getStr(await nf.slice(0,6000).text(),'status')==='erledigt'}catch(e){stOk=false}}}
  const subj='Service Fa. '+$('ob_name').value.trim().replace(/^((fa|bv)(\.\s*|\s+))+/i,'')+' BV '+$('ek_name').value.trim().replace(/^((fam(ilie)?|herr|frau|hr|fr|bv)(\.\s*|\s+))+/i,'').split(/\s+/).pop();
  /* Mail-Entwurf (.eml): Text, Fotos + Bogen-Bild im Mailtext, PDF als Anhang – kein Strg+V mehr nötig */
  const pics=await smallPics(photos.concat(bi?[bi]:[]));
  const eml=await buildEmlRich(to,'baecher@hoxter.de',subj,lines,pics,null,''),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
- const opened=window.hxSaveOpen?await hxSaveOpen(eml,en,'Mail-Entwürfe'):(dlBlob(eml,en),false);
- flash('i',ok?('Mail-Entwurf an den Innendienst '+(opened?'ist in Outlook geöffnet':'„'+en+'“ wurde heruntergeladen (Datei öffnen)')+': Text und Fotos sind schon drin (ohne PDF-Anhang, die PDF liegt im Ordner „PDF Innendienst“). Prüfen und senden.'+(stOk?'':' Achtung: Der Status „erledigt“ konnte nicht in der Bogen-Datei gespeichert werden (Speicherordner prüfen).')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok&&stOk)}
+ const opened=await giveMail('i',eml,en);
+ let ok=true;try{await save(r.blob,r.name,'PDF Innendienst')}catch(e){ok=false}
+ let stOk=true;if(ok){bogenStatus='erledigt';updStatus();if(dirH){try{await autoFile(true);const nf=await (await (await dirH.getDirectoryHandle('Bogen-Dateien')).getFileHandle(bogenFile)).getFile();stOk=getStr(await nf.slice(0,6000).text(),'status')==='erledigt'}catch(e){stOk=false}}}
+ flash('i',ok?('Mail-Entwurf an den Innendienst '+(opened?'ist in Outlook geöffnet':mailBtn('i')?'ist fertig (unten auf „Mail-Entwurf öffnen“ tippen)':'„'+en+'“ wurde heruntergeladen (Datei öffnen)')+': Text und Fotos sind schon drin (ohne PDF-Anhang, die PDF liegt im Ordner „PDF Innendienst“). Prüfen und senden.'+(stOk?'':' Achtung: Der Status „erledigt“ konnte nicht in der Bogen-Datei gespeichert werden (Speicherordner prüfen).')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok&&stOk)}
 async function buildEmlRich(to,cc,subj,lines,pics,pdf,pdfName){
  const st=Date.now().toString(36),bd='=_hx_'+st,rb='=_hxr_'+st,ew=t=>'=?UTF-8?B?'+b64t(t)+'?=',sp='<p style="margin:0">&nbsp;</p>';
  pics=pics.filter(p=>p&&/^data:image\/(jpeg|png);base64,/.test(p.url));
@@ -328,17 +328,28 @@ async function buildEml(to,subj,lines,pdf,pdfName){const bd='=_hx_'+Date.now().t
  h.push('Subject: '+ew(subj),'X-Unsent: 1','MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','','--'+bd,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',wrap76(b64t(html)).replace(/\r\n$/,''),'--'+bd,'Content-Type: application/pdf; name="'+ew(pdfName)+'"','Content-Transfer-Encoding: base64','Content-Disposition: attachment; filename="'+ew(pdfName)+'"','',wrap76(await b64blob(pdf)).replace(/\r\n$/,''),'--'+bd+'--','');
  return new Blob([h.join('\r\n')],{type:'message/rfc822'})}
 function dlBlob(bl,name){const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
-async function sendCustomer(){flash('k','',true);
+/* Der Browser warnt bei .eml-Dateien, wenn der Download nicht direkt zu einem Klick gehört (Klick älter als ca. 5 s).
+   Darum kommt die Mail vor dem Hochladen; hat das Erstellen zu lange gedauert, erscheint ein Knopf für einen frischen Klick. */
+const mailBtn=k=>document.getElementById('mailbtn_'+k);
+function clearMail(k){const b=mailBtn(k);if(b)b.remove()}
+async function giveMail(k,eml,en){clearMail(k);
+ if(window.hxSaveOpen)return hxSaveOpen(eml,en,'Mail-Entwürfe');
+ const ua=navigator.userActivation,e=$(k==='k'?'warnk':'warni');
+ if(!ua||ua.isActive||!e){dlBlob(eml,en);flash(k,'Mail-Entwurf wurde heruntergeladen. Der Bogen wird noch gespeichert, bitte offen lassen …',true);return false}
+ const b=document.createElement('button');b.type='button';b.id='mailbtn_'+k;b.className='btn';b.textContent='✉️ Mail-Entwurf öffnen';b.style.marginTop='8px';
+ b.onclick=()=>dlBlob(eml,en);e.after(b);
+ flash(k,'Mail-Entwurf ist fertig: unten auf „Mail-Entwurf öffnen“ tippen. Der Bogen wird noch gespeichert, bitte offen lassen …',true);return false}
+async function sendCustomer(){flash('k','',true);clearMail('k');
  if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
  const to=$('ek_mail').value.trim();
  if(to&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('k','Die E-Mail-Adresse des Kunden ist ungültig. Bitte prüfen.',false);$('ek_mail').classList.add('miss');$('ek_mail').focus();return}
  if(!gate('k'))return;
  const rn=await reserveName(true),r=await make();if(!r){flash('k','Die PDF konnte nicht erstellt werden.',false);return}
+ const eml=await buildEml(to,'Abschlussbericht Hoxter GmbH',custLines().concat([''],SIG),r.blob,r.name),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
+ const opened=await giveMail('k',eml,en);
  let ok=true;try{await save(r.blob,r.name,'PDF Kunde')}catch(e){ok=false}
  let hs='';try{hs=await saveBogen()}catch(e){}
- const eml=await buildEml(to,'Abschlussbericht Hoxter GmbH',custLines().concat([''],SIG),r.blob,r.name),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
- const opened=window.hxSaveOpen?await hxSaveOpen(eml,en,'Mail-Entwürfe'):(dlBlob(eml,en),false);
- flash('k',ok?('Mail-Entwurf „'+en+'“ '+(opened?'ist in Outlook geöffnet: ':'wurde heruntergeladen. Datei öffnen: ')+'Outlook zeigt die fertige Mail von service@hoxter.de'+(to?' an '+to:'')+' mit PDF-Anhang und Signatur. Prüfen und senden.'+(hs?' Zusätzlich ist die Bogen-Datei „'+hs+'“ zum Weiterbearbeiten gespeichert.':'')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok)}
+ flash('k',ok?('Mail-Entwurf „'+en+'“ '+(opened?'ist in Outlook geöffnet: ':mailBtn('k')?'ist fertig. Unten auf „Mail-Entwurf öffnen“ tippen: ':'wurde heruntergeladen. Datei öffnen: ')+'Outlook zeigt die fertige Mail von service@hoxter.de'+(to?' an '+to:'')+' mit PDF-Anhang und Signatur. Prüfen und senden.'+(hs?' Zusätzlich ist die Bogen-Datei „'+hs+'“ zum Weiterbearbeiten gespeichert.':'')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok)}
 $('mail').onclick=()=>sendCustomer().catch(e=>flash('k','Fehler beim Senden: '+(e&&e.message||e),false));
 const reg={};
 function btn(t){const b=document.createElement('button');b.type='button';b.className='btn sec2 small';b.textContent=t;return b}
