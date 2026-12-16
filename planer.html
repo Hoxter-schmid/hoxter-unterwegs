@@ -176,7 +176,7 @@ html,body{font-size:17px;line-height:1.45}
 </head>
 <body>
 <header class="top">
-  <a class="btn sm" href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><span class="brand">HOXTER</span>
+  <a class="btn sm" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><a class="btn sm" data-go href="bogen.html" style="text-decoration:none" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Zum Bogen</a><span class="brand">HOXTER</span>
   <button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
   <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
   <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
@@ -885,13 +885,30 @@ function matText() {
 /* ---------------- Reklamationsbogen öffnen (mit den Termindaten, vorhandener Bogen wird geladen) ---------------- */
 function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : '📋 Bogen offen'; }
 function openBogen(a) {
-  const p = { file: (BOGEN[a.id] || {}).file || '', id: a.id, dealer: a.dealer || '', bv: a.bv || '', customer: a.customer || '', address: a.address || '', phone: a.phone || '', email: a.email || mailFromText(a.desc), device: a.device || '', issue: a.issue || '', date: a.date || '', time: a.time || '' };
+  let loc = {}; try { loc = (JSON.parse(localStorage.getItem('hx_termin_status')) || {})[a.id] || {}; } catch (e) {}   // gerade erst angelegter Bogen
+  const p = { file: (BOGEN[a.id] || {}).file || (loc.deleted ? '' : loc.file) || '', id: a.id, dealer: a.dealer || '', bv: a.bv || '', customer: a.customer || '', address: a.address || '', phone: a.phone || '', email: a.email || mailFromText(a.desc), device: a.device || '', issue: a.issue || '', date: a.date || '', time: a.time || '' };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  // In der installierten App als eigenes App-Fenster ohne URL-Leiste, im Browser als normaler Tab
+  // In der installierten App im selben Fenster (ohne URL-Leiste), im Browser als eigener Tab
   const inApp = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen', inApp ? `popup,left=0,top=0,width=${screen.availWidth},height=${screen.availHeight}` : '');
+  if (inApp || window.name === 'hoxter_bogen') { leaveTo('bogen.html#termin=' + b64); return; }
+  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen');
   if (!w) toast('Das Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); else try { w.focus(); } catch (e) {}
 }
+/* Wechsel zu Start oder Bogen: vorher speichern (höchstens 5 s). Was nicht hochgeladen werden konnte, bleibt auf diesem Gerät und wird nachgeholt */
+let LEAVE = false;
+async function leaveTo(url) {
+  if (LEAVE) return; LEAVE = true;
+  commitTyping();
+  if (DIRTY && G.tokenOk() && navigator.onLine) {
+    toast('Speichert …');
+    const end = Date.now() + 5000; clearTimeout(wTimer); push();
+    while ((DIRTY || busy) && Date.now() < end) await new Promise(r => setTimeout(r, 60));
+  }
+  cache(); sessionStorage.setItem('hxp_scroll', String(window.scrollY));
+  location.href = url;
+}
+document.querySelectorAll('a[data-go]').forEach(a => a.onclick = e => { e.preventDefault(); leaveTo(a.getAttribute('href')); });
+window.addEventListener('pageshow', () => { LEAVE = false; });
 // Zurück aus dem Bogen: Status neu holen
 window.addEventListener('focus', () => { if (G.tokenOk() && Date.now() - (window._bfT || 0) > 20000) { window._bfT = Date.now(); KT.checked = 0; loadSide(false).then(render); } });
 
@@ -1288,7 +1305,7 @@ $('#set').onclick = openSettings;
 setInterval(() => { if (!document.hidden && !DIRTY) pull(false); }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (DIRTY) push(); else pull(false); renderBanner(); } });
 window.addEventListener('online', () => { if (DIRTY) push(); else pull(false); });
-window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (DIRTY && !LEAVE) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(renderBanner, 60000);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -1296,6 +1313,7 @@ prepKT();
 restoreDraft();
 render();
 calcForm();
+{ const y = +sessionStorage.getItem('hxp_scroll'); sessionStorage.removeItem('hxp_scroll'); if (y) setTimeout(() => window.scrollTo(0, y), 60); if (/(bogen|app).html/.test(document.referrer)) KT.checked = 0; }   // Bogen-Status gleich neu holen
 if (G.on) G.loadGis().catch(() => {});
 // Google-Anmeldung kurz vor Ablauf beim nächsten harmlosen Klick erneuern
 const afterLogin = async () => { renderBanner(); await pull(true); if (DIRTY) push(); };
