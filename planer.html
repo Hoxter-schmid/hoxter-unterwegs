@@ -216,6 +216,7 @@ html,body{font-size:17px;line-height:1.45}
 <div id="sheet"></div>
 
 <script src="gdrive.js"></script>
+<script src="auto-login.js"></script>
 <script src="plz-geo.js"></script>
 <script>
 'use strict';
@@ -1100,6 +1101,15 @@ prepKT();
 restoreDraft();
 render();
 if (G.on) G.loadGis().catch(() => {});
+// Google-Anmeldung kurz vor Ablauf beim nächsten harmlosen Klick erneuern
+const afterLogin = async () => { renderBanner(); await pull(true); if (DIRTY) push(); };
+HXAutoLogin({
+  ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2),
+  exp: () => G.exp, login: () => G.login(),
+  allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|close|offen|jump|pack-del)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#wprev,#wnext,#wtoday'); },
+  done: was => { if (was) afterLogin(); else renderBanner(); }
+});
+window.addEventListener('hx-login', afterLogin);   // im Bogen-Fenster angemeldet
 if (G.tokenOk()) { pull(true).then(() => { if (DIRTY) push(); }); } else if (META.fileId) setSave(DIRTY ? 'local' : '');
 </script>
 </body>

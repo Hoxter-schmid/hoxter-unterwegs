@@ -1,6 +1,6 @@
 ﻿/* HOXTER Unterwegs – Service Worker: App offline verfügbar machen, Erinnerungen anklicken */
-const CACHE = 'hx-unterwegs-v16';
-const FILES = ['./', './index.html', './drive.js', './manifest.webmanifest', './planer.html', './gdrive.js', './plz-geo.js', './planer.webmanifest',
+const CACHE = 'hx-unterwegs-v17';
+const FILES = ['./', './index.html', './drive.js', './manifest.webmanifest', './planer.html', './gdrive.js', './auto-login.js', './plz-geo.js', './planer.webmanifest',
   './bogen.html', './bogen-drive.js', './pdf-lib.min.js', './bogen.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

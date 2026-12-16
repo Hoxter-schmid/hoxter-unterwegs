@@ -127,7 +127,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div id="prev" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto"><div style="position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#555">Vorschau: Der Kunde unterschreibt unten</span><button class="btn" id="prevclose" type="button">Zurück zum Formular</button></div><div id="prevbody"></div></div></div>
 <div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
 <script src="pdf-lib.min.js"></script>
-<script src="gdrive.js"></script><script src="bogen-drive.js"></script>
+<script src="gdrive.js"></script><script src="auto-login.js"></script><script src="bogen-drive.js"></script>
 <script>
 const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
 const photos=[];

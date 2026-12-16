@@ -578,6 +578,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 render(); tick(); setInterval(tick, 20000);
 if (location.hash.length > 1) setTimeout(() => $('#ap-' + location.hash.slice(1))?.scrollIntoView(), 200);
 </script>
+<script src="auto-login.js"></script>
 <script src="drive.js"></script>
 <script>render();</script>
 </body>

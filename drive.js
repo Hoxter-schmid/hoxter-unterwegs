@@ -39,12 +39,12 @@ const HXD = (() => {
     if (!clientId()) return Promise.reject(new Error('Es fehlt noch die Client-ID (⚙ Einstellungen → Google Drive).'));
     const go = () => new Promise((ok, no) => {
       const tc = google.accounts.oauth2.initTokenClient({
-        client_id: clientId(), scope: SCOPE,
+        client_id: clientId(), scope: SCOPE, login_hint: D.mail || undefined,
         callback: r => {
           if (r.error) { no(new Error(r.error_description || r.error)); return; }
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, SC_READ)) { no(new Error('Der Zugriff auf Google Drive wurde nicht erlaubt.')); return; }
           D.file = google.accounts.oauth2.hasGrantedAllScopes(r, SC_FILE);
-          D.token = r.access_token; D.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; D.on = true; D.err = ''; save(); ok();
+          D.token = r.access_token; D.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; D.on = true; D.err = ''; save(); rememberMail(); ok();
         },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? 'Anmeldung abgebrochen.'
           : e && e.type === 'popup_failed_to_open' ? 'Das Google-Fenster wurde blockiert. Bitte nochmal tippen.'
@@ -61,6 +61,12 @@ const HXD = (() => {
     if (r.status === 401) { D.token = ''; D.exp = 0; save(); const e = new Error('Anmeldung abgelaufen.'); e.auth = true; throw e; }
     if (!r.ok) { const e = new Error('Google Drive antwortet nicht (' + r.status + ').'); e.status = r.status; throw e; }
     return r;
+  }
+
+  // Konto merken (nur auf diesem Gerät), damit Google beim Erneuern nicht jedes Mal nach dem Konto fragt
+  async function rememberMail() {
+    if (D.mail || !tokenOk()) return;
+    try { const m = (await (await api('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).json()).user.emailAddress; if (m && D.on) { D.mail = m; save(); } } catch (e) {}
   }
 
   // Die aktuelle tourenplaner.json = die zuletzt geänderte (der Tourenplaner speichert laufend)
@@ -230,6 +236,14 @@ const HXD = (() => {
   window.addEventListener('online', () => auto(true));
   setInterval(() => auto(true), POLL_MS);
   setTimeout(() => auto(true), 300);
+  setTimeout(rememberMail, 1500);
+  HXAutoLogin({
+    ready: () => D.on && D.file && !busy && !upBusy && !!(window.google && google.accounts && google.accounts.oauth2),
+    exp: () => D.token ? D.exp || 0 : 0,
+    login,
+    allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|done|goto|pack-range|day-ok|close)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#prev,#next'); },
+    done: was => { if (was) sync(false); upload(false); }
+  });
 
   return {
     connect, disconnect, sync, boxHtml, addFotos, upload,

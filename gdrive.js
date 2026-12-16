@@ -11,6 +11,17 @@ function GDrive({ clientId, scope, key }) {
   const save = () => { try { localStorage.setItem(key, JSON.stringify(S)); } catch (e) {} };
   const tokenOk = () => !!S.token && S.exp > Date.now() + 60000;
   let gisP = null;
+  // Planer und Bogen teilen sich die Anmeldung: Erneuert ein Fenster sie, übernimmt das andere sie sofort
+  window.addEventListener('storage', e => {
+    if (e.key !== key) return;
+    const was = tokenOk(); try { S = JSON.parse(e.newValue) || {}; } catch (x) { S = {}; }
+    if (!was && tokenOk()) window.dispatchEvent(new Event('hx-login'));
+  });
+  // Konto merken (nur auf diesem Gerät), damit Google beim Erneuern nicht jedes Mal nach dem Konto fragt
+  async function rememberMail() {
+    if (S.mail || !tokenOk()) return;
+    try { const m = (await json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)')).user.emailAddress; if (m && S.on) { S.mail = m; save(); } } catch (e) {}
+  }
 
   function loadGis() {
     if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
@@ -23,14 +34,21 @@ function GDrive({ clientId, scope, key }) {
     return gisP;
   }
   /* Direkt aus einem Klick aufrufen, sonst blockiert der Browser das Google-Fenster. */
+  let loginP = null, loginAt = 0;
   function login() {
+    if (loginP && Date.now() - loginAt < 5000) return loginP;   // zwei Stellen gleichzeitig: nur ein Google-Fenster
+    loginAt = Date.now(); loginP = doLogin();
+    const p = loginP, free = () => { if (loginP === p) loginP = null; }; p.then(free, free);
+    return p;
+  }
+  function doLogin() {
     const go = () => new Promise((ok, no) => {
       google.accounts.oauth2.initTokenClient({
-        client_id: clientId, scope,
+        client_id: clientId, scope, login_hint: S.mail || undefined,
         callback: r => {
           if (r.error) return no(new Error(r.error_description || r.error));
           if (!google.accounts.oauth2.hasGrantedAllScopes(r, scope)) return no(new Error('Der Zugriff auf Google Drive wurde nicht vollständig erlaubt. Bitte beim Anmelden alle Häkchen setzen.'));
-          S.token = r.access_token; S.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; S.on = true; save(); ok();
+          S.token = r.access_token; S.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000; S.on = true; save(); rememberMail(); ok();
         },
         error_callback: e => no(new Error(e && e.type === 'popup_closed' ? 'Anmeldung abgebrochen.'
           : e && e.type === 'popup_failed_to_open' ? 'Das Google-Fenster wurde blockiert. Bitte nochmal klicken.' : 'Anmeldung fehlgeschlagen.'))
@@ -52,7 +70,9 @@ function GDrive({ clientId, scope, key }) {
   const json = async (url, opt) => (await api(url, opt)).json();
   const qs = o => Object.entries(o).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 
+  setTimeout(rememberMail, 1500);
   return {
+    get exp() { return S.token ? S.exp || 0 : 0; },
     loadGis, login, logout, tokenOk, api,
     get on() { return !!S.on; },
     list: (q, fields = 'files(id,name,modifiedTime,parents)', orderBy = 'modifiedTime desc') =>

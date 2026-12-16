@@ -165,7 +165,9 @@
       b.title = G.tokenOk() ? 'Gespeichert wird automatisch in Google Drive' : 'Anmelden, damit der Bogen in Google Drive gespeichert wird';
       b.style.color = G.tokenOk() ? '#1b7a2f' : '#b00020'; b.style.borderColor = b.style.color; c.hidden = true;
     };
-    const after = async () => {
+    let afterP = null;
+    const after = () => afterP || (afterP = doAfter().finally(() => { afterP = null; }));
+    const doAfter = async () => {
       updDir(); dirH = ROOT;
       try { await linkFolder(); } catch (e) {}
       try { await autoFile(true); } catch (e) {}
@@ -181,6 +183,14 @@
     setInterval(() => { updDir(); if (G.tokenOk() && navigator.onLine) autoFile(); }, 60000);
     window.addEventListener('online', () => { if (G.tokenOk()) autoFile(); });
     hxFotos();
+    // Anmeldung kurz vor Ablauf erneuern – nie, solange der Kunde die Vorschau zum Unterschreiben vor sich hat
+    const shown = id => { const x = document.getElementById(id); return !!x && getComputedStyle(x).display !== 'none'; };
+    HXAutoLogin({
+      ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2),
+      exp: () => G.exp, login: () => G.login(),
+      allow: t => !shown('prev') && !shown('olist') && (!t.closest('button') || !!t.closest('#themebtn,#statusbtn,#tpladd')) && !t.closest('#hxfoto'),
+      done: was => { if (was) after(); else updDir(); }
+    });
     G.loadGis().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     updDir();
