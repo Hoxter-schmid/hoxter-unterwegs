@@ -1024,12 +1024,14 @@ const durTxt = m => String(m / 60).replace('.', ',') + ' Std.';
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 0; };
 const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
 const driveTxt = l => l ? `${l.min >= 60 ? Math.floor(l.min / 60) + ' Std. ' : ''}${l.min % 60 || l.min < 60 ? l.min % 60 + ' Min.' : ''}`.trim() + ` Fahrt${l.km ? ` (${l.km} km)` : ''}${l.est ? ' – nur geschätzt' : ''}` : 'Fahrzeit unbekannt (keine deutsche PLZ)';
-const up15 = m => Math.ceil(m / 15) * 15;                                   // Ankunft auf die nächste Viertelstunde
+const planD = l => Math.max(30, Math.round(l.min / 30) * 30);              // geplante Fahrt: auf die nächstgelegene halbe Stunde (1:40 → 1,5 Std.), mindestens 0,5
+const up30 = m => Math.ceil(m / 30) * 30;                                  // Ankunft immer zur vollen oder halben Stunde
+const planTxt = l => driveTxt(l) + (l ? ` → geplant ${durTxt(planD(l))}` : '');
 const guessDur = a => /\bHOS\b/i.test([a.device, a.issue, a.desc].join(' ')) ? 30 : 60;  // Vorschlag, solange nichts gewählt ist
 const durOf = a => a.dur || guessDur(a);
 const startPlz = () => plzIn(startLoc()) || (/betzigau/i.test(startLoc()) ? '87488' : '');
 const legTo = (p1, p2) => HXRoute.leg(p1, p2, plzGeo);
-const OSM = '<p class="hint">Fahrzeiten zwischen den Orten (PLZ-Mitte) plus 10 %, Ankunft auf die nächste Viertelstunde gerundet. Staus sind nicht bekannt. Daten: © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap</a>, Route: FOSSGIS/OSRM</p>';
+const OSM = '<p class="hint">Fahrzeiten zwischen den Orten (PLZ-Mitte) plus 10 %, dann auf halbe Stunden gerundet (1 Std. 40 Min. → 1,5 Std., ab 1 Std. 45 Min. → 2 Std.). Staus sind nicht bekannt. Daten: © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap</a>, Route: FOSSGIS/OSRM</p>';
 let FDUR = null, FAUTO = true, calcN = 0, SUGG = '';
 const formDur = () => FDUR || guessDur({ device: fv('device'), issue: fv('issue'), desc: fv('desc') });
 function drawDurs() { const d = formDur(); $('#f-durs').innerHTML = [...new Set([...DURS, d])].sort((a, b) => a - b).map(m => `<button type="button" data-act="dur" data-m="${m}" class="${m === d ? 'on' : ''}" title="${durTxt(m)}">${String(m / 60).replace('.', ',')}</button>`).join('') + '<span class="src" style="align-self:center">Std.</span>'; }
@@ -1049,17 +1051,17 @@ async function doCalc() {
     set(`<div class="hint">Erster Termin des Tages: Ankunftszeit bitte selbst eintragen.<br>🚗 Von ${esc(startLoc().split(',')[0])}: ${esc(driveTxt(l))}${l ? `, Abfahrt ca. ${ab < 0 ? 'am Vortag ' + hm(ab + 1440) : hm(ab)} Uhr` : ''}</div>`); return;
   }
   const who = esc(prev.bv || prev.customer || prev.dealer || 'Termin'), end = toMin(prev.time) + durOf(prev);
-  if (FAUTO) $('#f-time').value = hm(Math.min(up15(end), 1425));   // vorläufig, bis die Fahrzeit bekannt ist
+  if (FAUTO) $('#f-time').value = hm(Math.min(up30(end), 1410));   // vorläufig, bis die Fahrzeit bekannt ist
   if (!pz) { const ad = fv('address'); set(`<div class="${ad ? 'info warn' : 'hint'}">Nach ${who} (fertig ca. ${hm(end)} Uhr). ${ad ? 'In der Adresse steht keine deutsche PLZ: Die Uhrzeit ist noch ohne Fahrzeit, bitte selbst eintragen.' : 'Für die Ankunftszeit fehlt noch die Adresse mit PLZ.'}</div>`); return; }
   set('<div class="hint">🚗 Fahrzeit wird berechnet …</div>');
   const l = await legTo(plzIn(prev.address), pz); if (n !== calcN) return;
-  const arr = l ? up15(end + l.min) : null, late = arr != null && arr >= 1440, has = toMin(fv('time'));
-  const line = `${hm(toMin(prev.time))} Uhr ${who}${prev.dur ? '' : ' (Dauer angenommen)'}: ${durTxt(durOf(prev))} vor Ort<br>🚗 ${esc(driveTxt(l))}`;
+  const arr = l ? up30(end + planD(l)) : null, late = arr != null && arr >= 1440, has = toMin(fv('time'));
+  const line = `${hm(toMin(prev.time))} Uhr ${who}${prev.dur ? '' : ' (Dauer angenommen)'}: ${durTxt(durOf(prev))} vor Ort<br>🚗 ${esc(planTxt(l))}`;
   if (arr == null) { set(`<div class="info warn">${line}<br>Bitte die Ankunftszeit selbst eintragen.</div>`); return; }
   if (late) { set(`<div class="info warn">${line}<br>Das passt nicht mehr in diesen Tag.</div>`); return; }
   if (FAUTO) { $('#f-time').value = hm(arr); set(`<div class="info">${line}<br><b>Ankunft ${hm(arr)} Uhr</b></div>`); return; }
   SUGG = hm(arr);
-  set(`<div class="info${has < end + l.min ? ' warn' : ''}">${line}<br>${has < end + l.min ? '⚠ ' + esc(fv('time')) + ' Uhr ist zu knapp. ' : ''}${has === arr ? 'Passt: ' : 'Ausgerechnet: '}<b>${SUGG} Uhr</b>${has === arr ? '' : ' <button type="button" class="btn sm" data-act="sugg">übernehmen</button>'}</div>`);
+  set(`<div class="info${has < end + planD(l) ? ' warn' : ''}">${line}<br>${has < end + planD(l) ? '⚠ ' + esc(fv('time')) + ' Uhr ist zu knapp. ' : ''}${has === arr ? 'Passt: ' : 'Ausgerechnet: '}<b>${SUGG} Uhr</b>${has === arr ? '' : ' <button type="button" class="btn sm" data-act="sugg">übernehmen</button>'}</div>`);
 }
 async function saveReady() { if ($('#fsave').disabled) return; $('#fsave').disabled = true; try { clearTimeout(window._ct); await calcForm(); saveForm(); } finally { $('#fsave').disabled = false; } }
 
@@ -1080,13 +1082,13 @@ async function calcTp() {
   if (TP !== T || n !== T.n || !$('#tp-list')) return;
   let end = 0, bad = false;
   T.rows.forEach((r, i) => {
-    r.warn = ''; const l = legs[i], need = i ? end + (l ? l.min : 0) : 0;
+    r.warn = ''; const l = legs[i], need = i ? end + (l ? planD(l) : 0) : 0;
     if (i && !l) { r.warn = 'Fahrzeit unbekannt – Uhrzeit bleibt, bitte selbst prüfen.'; r.keep = true; } else r.keep = false;
-    if (i && !r.fix && !r.keep) { const t = up15(need); if (t >= 1440) { r.warn = 'Passt nicht mehr in diesen Tag.'; bad = true; } else r.time = hm(t); }
+    if (i && !r.fix && !r.keep) { const t = up30(need); if (t >= 1440) { r.warn = 'Passt nicht mehr in diesen Tag.'; bad = true; } else r.time = hm(t); }
     else { if (i) r.time = r.old; if (i && !r.keep && toMin(r.time) < need) r.warn = `Zu knapp: früheste Ankunft ca. ${hm(need)} Uhr.`; if (i && toMin(r.time) < toMin(T.rows[i - 1].time)) { r.warn = 'Die Uhrzeit liegt vor dem Termin darüber. Reihenfolge oder „fest“ ändern.'; bad = true; } }
     end = toMin(r.time) + r.dur;
   });
-  $('#tp-list').innerHTML = T.rows.map((r, i) => { const a = app(r); return (i ? `<div class="tpl">🚗 ${esc(driveTxt(legs[i]))}</div>` : '') + `<div class="tp">
+  $('#tp-list').innerHTML = T.rows.map((r, i) => { const a = app(r); return (i ? `<div class="tpl">🚗 ${esc(planTxt(legs[i]))}</div>` : '') + `<div class="tp">
     <button class="nb" data-act="tp-up" data-i="${i}" ${i ? '' : 'disabled style="opacity:.25"'} title="Früher">↑</button><button class="nb" data-act="tp-dn" data-i="${i}" ${i < T.rows.length - 1 ? '' : 'disabled style="opacity:.25"'} title="Später">↓</button>
     ${i ? `<span class="neu">${r.time}</span>` : `<input type="time" data-tp="time" data-i="0" value="${r.time}" title="Ankunft beim ersten Termin">`}
     <div class="t"><b>${esc(a.bv || a.customer || a.dealer || 'Termin')}</b> <span class="src">${esc((/\b\d{5}\b.*/.exec(a.address || '') || ['keine PLZ'])[0])}</span>${r.time !== r.old ? `<br><span class="src">bisher ${esc(r.old)}${a.status === 'confirmed' || (a.mailSent && a.mailSent.at) ? ' – <b style="color:var(--warn)">schon bestätigt, bitte neu melden</b>' : ''}</span>` : ''}${r.warn ? `<br><span class="cw">⚠ ${esc(r.warn)}</span>` : ''}</div>
