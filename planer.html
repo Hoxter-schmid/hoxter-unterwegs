@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#181c22">
-<link rel="manifest" href="planer.webmanifest?v=2">
+<link rel="manifest" href="hoxter.webmanifest">
 <link rel="icon" href="icon-192.png">
 <title>HOXTER Tourenplaner</title>
 <style>
@@ -176,7 +176,7 @@ html,body{font-size:17px;line-height:1.45}
 </head>
 <body>
 <header class="top">
-  <span class="brand">HOXTER</span>
+  <a class="btn sm" href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><span class="brand">HOXTER</span>
   <button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
   <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
   <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
@@ -887,7 +887,9 @@ function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.stat
 function openBogen(a) {
   const p = { file: (BOGEN[a.id] || {}).file || '', id: a.id, dealer: a.dealer || '', bv: a.bv || '', customer: a.customer || '', address: a.address || '', phone: a.phone || '', email: a.email || mailFromText(a.desc), device: a.device || '', issue: a.issue || '', date: a.date || '', time: a.time || '' };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen');
+  // In der installierten App als eigenes App-Fenster ohne URL-Leiste, im Browser als normaler Tab
+  const inApp = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen', inApp ? `popup,left=0,top=0,width=${screen.availWidth},height=${screen.availHeight}` : '');
   if (!w) toast('Das Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); else try { w.focus(); } catch (e) {}
 }
 // Zurück aus dem Bogen: Status neu holen

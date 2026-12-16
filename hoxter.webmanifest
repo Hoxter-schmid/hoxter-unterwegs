@@ -1,9 +1,10 @@
 {
-  "id": "./planer.html",
-  "name": "HOXTER Tourenplaner",
-  "short_name": "HX Planer",
-  "start_url": "./planer.html",
-  "scope": "./planer.html",
+  "id": "./app.html",
+  "name": "HOXTER",
+  "short_name": "HOXTER",
+  "description": "Tourenplaner und Reklamationsbogen",
+  "start_url": "./app.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#121519",
   "theme_color": "#181c22",
@@ -12,5 +13,9 @@
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tourenplaner", "url": "./planer.html" },
+    { "name": "Bogen", "url": "./bogen.html" }
   ]
 }
