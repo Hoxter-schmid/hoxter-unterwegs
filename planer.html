@@ -160,6 +160,13 @@ html,body{font-size:17px;line-height:1.45}
 .pack>b{color:#ffb84d}
 .pack .chip{background:#4a3208;border:2px solid #f0a73a;color:#ffe2a8;font-weight:700;font-size:18px;padding:3px 4px 3px 12px;border-radius:14px}
 .pack .chip button{color:#ffd27a}
+/* Dauer und Fahrzeit */
+.durs{display:flex;gap:6px;flex-wrap:wrap}
+.durs button{min-width:52px;min-height:38px;border:1px solid var(--bd);background:#20262e;border-radius:8px;font-weight:700;padding:4px 8px}
+.durs .on{background:#13314a;border-color:#4dabf7;color:#a8d8ff}
+.tp{display:flex;gap:10px;align-items:center;border-top:1px solid var(--bd);padding:9px 0;flex-wrap:wrap}
+.tp .t{flex:1;min-width:200px}.tp select{width:110px}.tp input[type=time]{width:125px;font-size:19px;font-weight:700}
+.tp .neu{min-width:125px;font-size:21px;font-weight:800;color:#ffd27a}.tpl{font-size:15px;color:#a8d8ff;padding:0 0 8px 46px}
 /* Materialübersicht */
 .mh{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.mh b{min-width:210px;text-align:center;font-size:21px}
 .mi{display:flex;gap:14px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--bd)}
@@ -195,6 +202,8 @@ html,body{font-size:17px;line-height:1.45}
       <div><label class="fl">Datum</label><input type="date" id="f-date"></div>
       <div><label class="fl">Ankunftszeit</label><input type="time" id="f-time" value="08:30"></div>
     </div>
+    <label class="fl">Dauer vor Ort</label><div class="durs" id="f-durs"></div>
+    <div id="f-calc"></div>
     <div class="grid2">
       <div><label class="fl">Firma (Kachelofenbauer)</label><input id="f-dealer"></div>
       <div><label class="fl">BV</label><input id="f-bv"></div>
@@ -224,6 +233,7 @@ html,body{font-size:17px;line-height:1.45}
 <script src="auto-login.js"></script>
 <script src="plz-geo.js"></script>
 <script src="material.js"></script>
+<script src="route.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -268,6 +278,7 @@ function normApp(item, idx) {
     customer: item.customer || '', address: item.address || '', phone: item.phone || '', desc: item.desc || '',
     device: item.device || '', issue: item.issue || '', note: item.note || '',
     status: STATUSES.includes(item.status) ? item.status : 'none',
+    ...(+item.dur > 0 ? { dur: +item.dur } : {}),
     ...(item.done ? { done: true } : {}),
     ...(Array.isArray(item.pack) ? { pack: item.pack.map(String) } : {}),
     ...(item.email ? { email: String(item.email) } : {}),
@@ -482,7 +493,7 @@ const dupeText = l => l.slice(0, 3).map(a => `${a.bv || a.customer || a.dealer} 
 function timeClashes(list) {
   const out = {}, mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }, byDay = {};
   list.forEach(a => { if (a.date && mins(a.time) !== null) (byDay[a.date] = byDay[a.date] || []).push(a); });
-  Object.values(byDay).forEach(l => { l.sort((x, y) => mins(x.time) - mins(y.time)); for (let i = 1; i < l.length; i++) { const d = mins(l[i].time) - mins(l[i - 1].time); if (d < 60) { const t = b => `Nur ${d} Min. Abstand zu ${b.bv || b.customer || b.dealer} (${b.time} Uhr)`; out[l[i].id] = t(l[i - 1]); if (!out[l[i - 1].id]) out[l[i - 1].id] = t(l[i]); } } });
+  Object.values(byDay).forEach(l => { l.sort((x, y) => mins(x.time) - mins(y.time)); for (let i = 1; i < l.length; i++) { const d = mins(l[i].time) - mins(l[i - 1].time); if (d < (l[i - 1].dur || 60)) { const t = b => `Nur ${d} Min. Abstand zu ${b.bv || b.customer || b.dealer} (${b.time} Uhr)`; out[l[i].id] = t(l[i - 1]); if (!out[l[i - 1].id]) out[l[i - 1].id] = t(l[i]); } } });
   return out;
 }
 function normS(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -907,6 +918,7 @@ function render() {
       <span class="plz" title="Tages-PLZ-Zeile">${esc(plzLine)}</span>
       <button class="btn sm" data-act="copy-plz" data-d="${d}">📋 PLZ-Zeile</button>
       <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
+      <button class="btn sm" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>
       ${(dp => dp.length ? `<div class="dpack">📦 ${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</div>` : '')(dayPack(apps))}</div>
       ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
   });
@@ -918,6 +930,7 @@ function card(a, clash) {
     <div class="ar">
       <input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern">
       <input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">
+      ${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}
       ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
     </div>
@@ -962,9 +975,9 @@ function clearForm(nextHour) {
   $('#raw').value = ''; $('#pinfo').innerHTML = '';
   document.querySelectorAll('.missing').forEach(e => e.classList.remove('missing'));
   if (!$('#f-date').value || weekKeyOfDate($('#f-date').value) !== WEEK) $('#f-date').value = defaultDate();
-  if (nextHour && $('#f-time').value) { const [h, m] = $('#f-time').value.split(':').map(Number); $('#f-time').value = pad((h + 1) % 24) + ':' + pad(m); }
+  FDUR = null; FAUTO = true;
   EDIT = null; $('#formT').textContent = '➕ Termin erfassen'; $('#fsave').textContent = 'Termin speichern'; $('#fclear').textContent = 'Leeren';
-  localStorage.removeItem('hxp_draft');
+  localStorage.removeItem('hxp_draft'); calcForm();
 }
 function parseTicket() {
   const raw = $('#raw').value.trim(); if (!raw) return;
@@ -975,16 +988,16 @@ function parseTicket() {
   miss.forEach(([k]) => $('#f-' + k).classList.add('missing'));
   const ok = [['Firma', r.dealer], ['BV', r.bv], ['Kunde', r.customer], ['Adresse', r.address], ['Telefon', r.phone], ['E-Mail', r.email], ['Gerät', r.device]].filter(x => x[1]).map(x => x[0]);
   let h = miss.length ? `<div class="info warn">⚠️ Nicht erkannt: <b>${miss.map(m => m[1]).join(', ')}</b> – bitte von Hand eintragen (orange markiert).${miss.some(m => m[0] === 'address') ? '<br>Ohne Adresse gibt es keine Route am Handy.' : ''}</div>`
-    : `<div class="info">✓ Erkannt: ${ok.join(', ')}. Jetzt nur noch Datum und Uhrzeit setzen.</div>`;
+    : `<div class="info">✓ Erkannt: ${ok.join(', ')}. Jetzt nur noch Datum und Dauer wählen.</div>`;
   const far = farCheck(r.dealer, r.address, '');
   if (far) h += `<div class="info warn">📏 ${esc(farText(far))}</div>`;
   const dup = findDupes(r, EDIT);
   if (dup.length) h = `<div class="info dupe">⚠️ <b>Schon eingeplant?</b> ${esc(dupeText(dup))} <button class="btn sm" data-act="jump" data-id="${dup[0].id}">ansehen</button></div>` + h;
-  $('#pinfo').innerHTML = h; saveDraft();
+  $('#pinfo').innerHTML = h; calcForm(); saveDraft();
   $('#f-date').focus();
 }
 function saveForm() {
-  const o = {}; F.forEach(k => o[k] = fv(k));
+  const o = {}; F.forEach(k => o[k] = fv(k)); o.dur = formDur();
   if (!o.date || !o.time) { toast('Bitte Datum und Ankunftszeit angeben.'); return; }
   if (EDIT !== null) {
     const id = EDIT;
@@ -996,20 +1009,102 @@ function saveForm() {
     const id = Date.now();
     change(() => { ALL.push(normApp({ id, ...o, status: 'none' })); }, 'Termin gespeichert – bereit für den nächsten');
     if (weekKeyOfDate(o.date) !== WEEK) { WEEK = weekKeyOfDate(o.date); }
-    clearForm(true); $('#f-date').value = o.date; render(); flash(id); $('#raw').focus();
+    clearForm(true); $('#f-date').value = o.date; calcForm(); render(); flash(id); $('#raw').focus();
   }
 }
 function editApp(id) {
   const a = ALL.find(x => x.id === id); if (!a) return;
-  EDIT = id; F.forEach(k => $('#f-' + k).value = a[k] || ''); $('#raw').value = ''; $('#pinfo').innerHTML = '';
+  EDIT = id; FDUR = a.dur || null; FAUTO = false; F.forEach(k => $('#f-' + k).value = a[k] || ''); $('#raw').value = ''; $('#pinfo').innerHTML = '';
   $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen';
-  render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
+  calcForm(); render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
 }
-function saveDraft() { const o = { edit: EDIT, raw: $('#raw').value }; F.forEach(k => o[k] = $('#f-' + k).value); localStorage.setItem('hxp_draft', JSON.stringify(o)); }
+/* ---------------- Dauer, Fahrzeit und Ankunftszeit ---------------- */
+const DURS = [30, 60, 90, 120, 150, 180, 210, 240, 300, 360, 480];
+const durTxt = m => String(m / 60).replace('.', ',') + ' Std.';
+const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 0; };
+const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+const driveTxt = l => l ? `${l.min >= 60 ? Math.floor(l.min / 60) + ' Std. ' : ''}${l.min % 60 || l.min < 60 ? l.min % 60 + ' Min.' : ''}`.trim() + ` Fahrt${l.km ? ` (${l.km} km)` : ''}${l.est ? ' – nur geschätzt' : ''}` : 'Fahrzeit unbekannt (keine deutsche PLZ)';
+const up15 = m => Math.ceil(m / 15) * 15;                                   // Ankunft auf die nächste Viertelstunde
+const guessDur = a => /\bHOS\b/i.test([a.device, a.issue, a.desc].join(' ')) ? 30 : 60;  // Vorschlag, solange nichts gewählt ist
+const durOf = a => a.dur || guessDur(a);
+const startPlz = () => plzIn(startLoc()) || (/betzigau/i.test(startLoc()) ? '87488' : '');
+const legTo = (p1, p2) => HXRoute.leg(p1, p2, plzGeo);
+const OSM = '<p class="hint">Fahrzeiten zwischen den Orten (PLZ-Mitte) plus 10 %, Ankunft auf die nächste Viertelstunde gerundet. Staus sind nicht bekannt. Daten: © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap</a>, Route: FOSSGIS/OSRM</p>';
+let FDUR = null, FAUTO = true, calcN = 0, SUGG = '';
+const formDur = () => FDUR || guessDur({ device: fv('device'), issue: fv('issue'), desc: fv('desc') });
+function drawDurs() { const d = formDur(); $('#f-durs').innerHTML = [...new Set([...DURS, d])].sort((a, b) => a - b).map(m => `<button type="button" data-act="dur" data-m="${m}" class="${m === d ? 'on' : ''}" title="${durTxt(m)}">${String(m / 60).replace('.', ',')}</button>`).join('') + '<span class="src" style="align-self:center">Std.</span>'; }
+const calcForm = () => doCalc().catch(e => console.warn('Fahrzeit', e));
+async function doCalc() {
+  const n = ++calcN, d = fv('date'), box = $('#f-calc'), pz = plzIn(fv('address')), sort = (x, y) => x.time.localeCompare(y.time); SUGG = ''; drawDurs();
+  let day = ALL.filter(a => a.date === d && a.id !== EDIT).sort(sort);
+  if (EDIT !== null) { const me = ALL.find(a => a.id === EDIT); if (me) day = day.filter(a => a.time < me.time || (a.time === me.time && ALL.indexOf(a) < ALL.indexOf(me))); }
+  const prev = day[day.length - 1], set = h => { box.innerHTML = h + (/Fahrt/.test(h) ? '<div class="src" style="margin-top:3px">Route: FOSSGIS/OSRM, © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap</a></div>' : ''); };
+  if (!d) { set(''); return; }
+  if (!prev) {
+    if (FAUTO) $('#f-time').value = '08:30';
+    const s = startPlz(); if (!pz || !s) { set('<div class="hint">Erster Termin des Tages: Ankunftszeit bitte selbst eintragen.</div>'); return; }
+    set('<div class="hint">🚗 Fahrzeit wird berechnet …</div>');
+    const l = await legTo(s, pz); if (n !== calcN) return;
+    const ab = l ? toMin(fv('time')) - l.min : 0;
+    set(`<div class="hint">Erster Termin des Tages: Ankunftszeit bitte selbst eintragen.<br>🚗 Von ${esc(startLoc().split(',')[0])}: ${esc(driveTxt(l))}${l ? `, Abfahrt ca. ${ab < 0 ? 'am Vortag ' + hm(ab + 1440) : hm(ab)} Uhr` : ''}</div>`); return;
+  }
+  const who = esc(prev.bv || prev.customer || prev.dealer || 'Termin'), end = toMin(prev.time) + durOf(prev);
+  if (FAUTO) $('#f-time').value = hm(Math.min(up15(end), 1425));   // vorläufig, bis die Fahrzeit bekannt ist
+  if (!pz) { const ad = fv('address'); set(`<div class="${ad ? 'info warn' : 'hint'}">Nach ${who} (fertig ca. ${hm(end)} Uhr). ${ad ? 'In der Adresse steht keine deutsche PLZ: Die Uhrzeit ist noch ohne Fahrzeit, bitte selbst eintragen.' : 'Für die Ankunftszeit fehlt noch die Adresse mit PLZ.'}</div>`); return; }
+  set('<div class="hint">🚗 Fahrzeit wird berechnet …</div>');
+  const l = await legTo(plzIn(prev.address), pz); if (n !== calcN) return;
+  const arr = l ? up15(end + l.min) : null, late = arr != null && arr >= 1440, has = toMin(fv('time'));
+  const line = `${hm(toMin(prev.time))} Uhr ${who}${prev.dur ? '' : ' (Dauer angenommen)'}: ${durTxt(durOf(prev))} vor Ort<br>🚗 ${esc(driveTxt(l))}`;
+  if (arr == null) { set(`<div class="info warn">${line}<br>Bitte die Ankunftszeit selbst eintragen.</div>`); return; }
+  if (late) { set(`<div class="info warn">${line}<br>Das passt nicht mehr in diesen Tag.</div>`); return; }
+  if (FAUTO) { $('#f-time').value = hm(arr); set(`<div class="info">${line}<br><b>Ankunft ${hm(arr)} Uhr</b></div>`); return; }
+  SUGG = hm(arr);
+  set(`<div class="info${has < end + l.min ? ' warn' : ''}">${line}<br>${has < end + l.min ? '⚠ ' + esc(fv('time')) + ' Uhr ist zu knapp. ' : ''}${has === arr ? 'Passt: ' : 'Ausgerechnet: '}<b>${SUGG} Uhr</b>${has === arr ? '' : ' <button type="button" class="btn sm" data-act="sugg">übernehmen</button>'}</div>`);
+}
+async function saveReady() { if ($('#fsave').disabled) return; $('#fsave').disabled = true; try { clearTimeout(window._ct); await calcForm(); saveForm(); } finally { $('#fsave').disabled = false; } }
+
+/* Ganzen Tag durchrechnen: Reihenfolge, Dauer, feste Uhrzeiten */
+let TP = null;
+function openTp(d) {
+  const l = ALL.filter(a => a.date === d).sort((x, y) => x.time.localeCompare(y.time)); if (!l.length) return;
+  TP = { d, n: 0, rows: l.map((a, i) => ({ id: a.id, old: a.time, time: a.time, dur: durOf(a), fix: i > 0 && (a.status === 'confirmed' || !!(a.mailSent && a.mailSent.at)) })) };
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>🕐 Zeiten planen – ${esc(fmtLong(d))}</h2>
+    <p class="hint">Mit ↑ ↓ die Reihenfolge ändern. Beim ersten Termin gibst du die Ankunft vor, der Rest wird ausgerechnet. „Fest“ lässt eine Uhrzeit stehen. Bestätigte Termine sind schon auf „fest“.</p>
+    <div id="tp-list"></div>${OSM}
+    <div style="display:flex;gap:8px;margin-top:12px"><button class="btn pr" id="tp-ok" data-act="tp-ok" style="flex:1" disabled>Zeiten übernehmen</button><button class="btn" data-act="close">Abbrechen</button></div></div></div>`;
+  calcTp();
+}
+async function calcTp() {
+  const T = TP, n = ++T.n, app = r => ALL.find(a => a.id === r.id) || {}; T.bad = true; $('#tp-ok').disabled = true;
+  const legs = await Promise.all(T.rows.map((r, i) => i ? legTo(plzIn(app(T.rows[i - 1]).address), plzIn(app(r).address)) : null));
+  if (TP !== T || n !== T.n || !$('#tp-list')) return;
+  let end = 0, bad = false;
+  T.rows.forEach((r, i) => {
+    r.warn = ''; const l = legs[i], need = i ? end + (l ? l.min : 0) : 0;
+    if (i && !l) { r.warn = 'Fahrzeit unbekannt – Uhrzeit bleibt, bitte selbst prüfen.'; r.keep = true; } else r.keep = false;
+    if (i && !r.fix && !r.keep) { const t = up15(need); if (t >= 1440) { r.warn = 'Passt nicht mehr in diesen Tag.'; bad = true; } else r.time = hm(t); }
+    else { if (i) r.time = r.old; if (i && !r.keep && toMin(r.time) < need) r.warn = `Zu knapp: früheste Ankunft ca. ${hm(need)} Uhr.`; if (i && toMin(r.time) < toMin(T.rows[i - 1].time)) { r.warn = 'Die Uhrzeit liegt vor dem Termin darüber. Reihenfolge oder „fest“ ändern.'; bad = true; } }
+    end = toMin(r.time) + r.dur;
+  });
+  $('#tp-list').innerHTML = T.rows.map((r, i) => { const a = app(r); return (i ? `<div class="tpl">🚗 ${esc(driveTxt(legs[i]))}</div>` : '') + `<div class="tp">
+    <button class="nb" data-act="tp-up" data-i="${i}" ${i ? '' : 'disabled style="opacity:.25"'} title="Früher">↑</button><button class="nb" data-act="tp-dn" data-i="${i}" ${i < T.rows.length - 1 ? '' : 'disabled style="opacity:.25"'} title="Später">↓</button>
+    ${i ? `<span class="neu">${r.time}</span>` : `<input type="time" data-tp="time" data-i="0" value="${r.time}" title="Ankunft beim ersten Termin">`}
+    <div class="t"><b>${esc(a.bv || a.customer || a.dealer || 'Termin')}</b> <span class="src">${esc((/\b\d{5}\b.*/.exec(a.address || '') || ['keine PLZ'])[0])}</span>${r.time !== r.old ? `<br><span class="src">bisher ${esc(r.old)}${a.status === 'confirmed' || (a.mailSent && a.mailSent.at) ? ' – <b style="color:var(--warn)">schon bestätigt, bitte neu melden</b>' : ''}</span>` : ''}${r.warn ? `<br><span class="cw">⚠ ${esc(r.warn)}</span>` : ''}</div>
+    <select data-tp="dur" data-i="${i}" title="Dauer vor Ort">${[...new Set([...DURS, r.dur])].sort((x, y) => x - y).map(m => `<option value="${m}" ${m === r.dur ? 'selected' : ''}>${durTxt(m)}</option>`).join('')}</select>
+    ${i ? `<label class="chk" style="margin:0"><input type="checkbox" data-tp="fix" data-i="${i}" ${r.fix ? 'checked' : ''}> fest</label>` : '<span style="width:58px"></span>'}</div>`; }).join('');
+  T.bad = bad; $('#tp-ok').disabled = bad;
+}
+function tpMove(i, n) { const l = TP.rows, j = i + n; if (j < 0 || j >= l.length) return; const first = l[0].time; [l[i], l[j]] = [l[j], l[i]]; if (Math.min(i, j) === 0) { l[0].fix = false; l[0].time = first; } calcTp(); }
+function tpSave() {
+  if (!TP || TP.bad) return; const T = TP;
+  change(() => T.rows.forEach(r => { const a = ALL.find(x => x.id === r.id); if (a) { a.time = r.time; a.dur = r.dur; } }), '🕐 Zeiten übernommen');
+  closeSheet(); calcForm();
+}
+function saveDraft() { const o = { edit: EDIT, raw: $('#raw').value, dur: FDUR, auto: FAUTO }; F.forEach(k => o[k] = $('#f-' + k).value); localStorage.setItem('hxp_draft', JSON.stringify(o)); }
 function restoreDraft() {
   let o = null; try { o = JSON.parse(localStorage.getItem('hxp_draft')); } catch (e) {}
   if (!o) { $('#f-date').value = defaultDate(); return; }
-  F.forEach(k => { if (o[k] != null) $('#f-' + k).value = o[k]; }); $('#raw').value = o.raw || '';
+  F.forEach(k => { if (o[k] != null) $('#f-' + k).value = o[k]; }); $('#raw').value = o.raw || ''; FDUR = o.dur || null; FAUTO = o.auto !== false;
   if (o.edit != null && ALL.some(a => a.id === o.edit)) { EDIT = o.edit; $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen'; }
   if (!$('#f-date').value) $('#f-date').value = defaultDate();
 }
@@ -1103,6 +1198,12 @@ document.addEventListener('click', async e => {
     case 'moveweek': openMoveWeek(); break;
     case 'mw-ok': doMoveWeek(); break;
     case 'offen': openOffen(); break;
+    case 'dur': FDUR = +el.dataset.m; calcForm(); saveDraft(); break;
+    case 'sugg': if (SUGG) { $('#f-time').value = SUGG; FAUTO = EDIT === null; calcForm(); saveDraft(); } break;
+    case 'tp': openTp(el.dataset.d); break;
+    case 'tp-up': tpMove(+el.dataset.i, -1); break;
+    case 'tp-dn': tpMove(+el.dataset.i, 1); break;
+    case 'tp-ok': tpSave(); break;
     case 'mat': openMat(todayYmd().slice(0, 7)); break;
     case 'mat-m': openMat(HXMat.shift(MATYM, +el.dataset.n)); break;
     case 'mat-login': await connect(); if (G.tokenOk()) openMat(MATYM); break;
@@ -1115,6 +1216,10 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const t = e.target, tid = t.id || '';
   if (t.dataset && t.dataset.pack) { const v = t.value; t.value = ''; addPack(Number(t.dataset.pack), v); return; }
+  if (t.dataset && t.dataset.tp && TP) {
+    const r = TP.rows[+t.dataset.i]; if (t.dataset.tp === 'time') { if (t.value) r.time = t.value; } else if (t.dataset.tp === 'dur') r.dur = +t.value; else r.fix = t.checked;
+    calcTp(); return;
+  }
   if (tid === 'wl-notes' || tid === 'wl-short') { localStorage.setItem(tid === 'wl-notes' ? 'hxp_wl_notes' : 'hxp_wl_short', t.checked ? '1' : '0'); $('#wl-prev').innerHTML = outlookHtml(wlOpt()); return; }
   if (tid === 'wl-tech' || tid === 'wl-status') { setExtra(tid === 'wl-tech' ? 'techName' : 'statusNote', t.value.trim()); $('#wl-prev').innerHTML = outlookHtml(wlOpt()); return; }
   if (t.dataset && t.dataset.f === 'mailTo') {
@@ -1147,10 +1252,10 @@ $('#q').addEventListener('keydown', e => {
 });
 $('#raw').addEventListener('paste', () => setTimeout(parseTicket, 30));
 $('#raw').addEventListener('input', () => { clearTimeout(window._pt); window._pt = setTimeout(parseTicket, 500); });
-$('#formPanel').addEventListener('input', e => { if (e.target.classList.contains('missing') && e.target.value.trim()) e.target.classList.remove('missing'); if (e.target.id !== 'raw') saveDraft(); });
-$('#fsave').onclick = saveForm;
+$('#formPanel').addEventListener('input', e => { if (e.target.classList.contains('missing') && e.target.value.trim()) e.target.classList.remove('missing'); if (e.target.id === 'f-time') FAUTO = false; if (e.target.id !== 'raw') saveDraft(); clearTimeout(window._ct); if (/^f-(date|time|address|device|issue|desc)$/.test(e.target.id)) { calcN++; window._ct = setTimeout(calcForm, e.target.id === 'f-date' ? 0 : 400); } });
+$('#fsave').onclick = saveReady;
 $('#fclear').onclick = () => { clearForm(false); render(); };
-$('#formPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) saveForm(); });
+$('#formPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) saveReady(); });
 $('#wprev').onclick = () => stepWeek(-1);
 $('#wnext').onclick = () => stepWeek(1);
 $('#wtoday').onclick = () => gotoWeek(weekKeyOfDate(todayYmd()));
@@ -1166,6 +1271,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 prepKT();
 restoreDraft();
 render();
+calcForm();
 if (G.on) G.loadGis().catch(() => {});
 // Google-Anmeldung kurz vor Ablauf beim nächsten harmlosen Klick erneuern
 const afterLogin = async () => { renderBanner(); await pull(true); if (DIRTY) push(); };
