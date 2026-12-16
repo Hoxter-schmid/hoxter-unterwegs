@@ -1,0 +1,112 @@
+/* =====================================================================
+   HOXTER – Materialübersicht: Was wurde in einem Monat verbaut?
+   Liest nur (Ordner „Bogen-Dateien“ in Google Drive), ändert nichts.
+   Quelle je Bogen: Feld „Material“; ist dort nichts Verwertbares, der Berichtstext.
+   ===================================================================== */
+'use strict';
+const HXMat = (() => {
+  const SIZE = /\b(ECKA|HAKA|UKA|BLOX|HE|GT)\b\s*([A-Z]?\d{2,3}[A-Z]?(?:\s*[\/x ]\s*\d{2,3}[A-Z]?){0,3})?/i;
+  const NONE = /^(kein(s|e|en|er)?|kein(e|erlei)? material|nichts|ohne|[-–—.\/]+)[.!]?$/i;
+  const lines = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean);
+  // Menge vorne („2x Scheibe“, „2 Stück …“) oder hinten („Laufrollen 8x“)
+  function qty(s) {
+    let m = /^(\d{1,3})\s*(?:x|×|mal|stück|stk\.?)\s+(.+)$/i.exec(s); if (m) return { n: +m[1], t: m[2].trim() };
+    m = /^(.+?)\s+(\d{1,3})\s*[x×]$/i.exec(s); if (m) return { n: +m[2], t: m[1].trim() };
+    return { n: 1, t: s, none: true };
+  }
+  /* Eine Zeile → [{name, n, known}]. inMat: steht im Feld „Material“, dann zählt auch Unbekanntes. */
+  function parseLine(line, rec, inMat) {
+    const q = qty(line), t = q.t.replace(/[.,;:]+$/, ''), out = [], add = (name, known = true, n = q.n) => out.push({ name, n, known });
+    if (!inMat && /gereinigt|geprüft|eingestellt|bestellt|heizen|aushärten|benutzen|gesprungen|gebrochen|behoben|\bbitte\b|\bnicht\b|\bkeine?n?\b/i.test(t)) return out;
+    const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b(.*)$/i.exec(t);
+    if (h) {
+      const T = 'HOS ' + h[1].toUpperCase(), r = h[2], st = /steuer/i.test(r), mo = /motor/i.test(r), parts = st || mo || /display|netzteil|kabel/i.test(r);
+      const noDisp = /ohne\s+(funk)?display/i.test(r + '\n' + rec.notes + '\n' + rec.mat) || (st && mo && !/display/i.test(r));
+      if (st && mo) add(T + (noDisp ? ' ohne Funkdisplay' : ''));
+      else if (parts) add(T + ': nur ' + r.replace(/^[\s:–-]+/, ''));
+      else if (inMat) { if (/^[\s:\d]*(mm|dm|ø|komplett|set|satz|ohne\s+(funk)?display|[\s\d:])*$/i.test(r)) add(T + (noDisp ? ' ohne Funkdisplay' : '')); else add(t, false); }
+      return out;
+    }
+    const ps = line.split(/\s*[,;+]\s*/);   // „Umlenkrollen 4x, Zugseile 2x, …“ einzeln zählen
+    if (ps.length > 1 && ps.filter(p => !qty(p).none).length >= 2) return ps.filter(Boolean).flatMap(p => parseLine(p, rec, true));
+    const g = /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
+    if (g) {
+      const a = SIZE.exec(t), b = SIZE.exec(rec.typ), s = a && a[2] ? a : b, art = !g[1] ? 'Scheibe' : g[1][0].toUpperCase() + g[1].slice(1).toLowerCase().replace('ss', 'ß') + 'scheibe';
+      add(art + (s ? ' ' + s[1].toUpperCase() + (s[2] ? ' ' + s[2].trim().replace(/\s*[\/x ]\s*/gi, '/') : '') : '') + (/keramik/i.test(t) ? ' Keramik' : ''));
+    }
+    if (/scheibendichtung/i.test(t)) add('Scheibendichtungen (Satz)', true, g ? 1 : q.n);
+    if (out.length) return out;
+    if (/u-?schiene/i.test(t)) add('Innere U-Schiene');
+    else if (/lufthebel.{0,3}spange/i.test(t)) add('Lufthebel-Spange + Schmiermittel');
+    else if (inMat) { if (!NONE.test(t)) add(t, !q.none && /^(umlenkrollen?|zugseile?|laufrollen?|karabiner)$/i.test(t)); }
+    else {   // Berichtstext: „Temperaturfühler getauscht.“
+      const w = /^(.{3,50}?)\s+(?:wurden?\s+)?(getauscht|ausgetauscht|ersetzt|erneuert|verbaut)$/i.exec(t);
+      if (w) add(w[1], false);
+    }
+    return out;
+  }
+  function parse(rec) {
+    const ml = lines(rec.mat), m = ml.flatMap(l => parseLine(l, rec, true));
+    if (ml.length && ml.every(l => NONE.test(l))) return { items: [], none: true };
+    if (m.some(x => x.known)) return { items: m };
+    const b = lines(rec.notes).flatMap(l => parseLine(l, rec, false)).filter(x => !m.some(y => y.name.toLowerCase() === x.name.toLowerCase()));
+    return { items: m.concat(b.map(x => Object.assign(x, { rep: true }))) };
+  }
+  // Nur den Anfang der Datei lesen (dahinter kommen Unterschrift und Fotos)
+  function head(txt) {
+    const i = txt.indexOf('"f":{'), j = txt.indexOf('},"art":', i); if (i < 0 || j < 0) return null;
+    const f = JSON.parse(txt.slice(i + 4, j + 1)), t = /"termin":"([^"]*)"/.exec(txt.slice(0, i));
+    return { termin: t ? t[1] : '', name: f.ek_name || '', plz: f.ek_plz || '', typ: f.typ || '', date: f.tdat || '', mat: f.mat || '', notes: f.notes || '' };
+  }
+
+  const KEY = 'hxp_mat', FILES = 'https://www.googleapis.com/drive/v3/files';
+  let C = {}; try { C = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + d, 1)); return x.toISOString().slice(0, 7); };
+  async function load(G, ym) {
+    const dirs = await G.list("name='Bogen-Dateien' and mimeType='application/vnd.google-apps.folder' and trashed=false", 'files(id)');
+    let files = [];
+    for (const d of dirs) {
+      let tok = '';
+      do {
+        const p = new URLSearchParams({ q: `'${d.id}' in parents and trashed=false`, fields: 'nextPageToken,files(id,name,modifiedTime)', pageSize: '1000' }); if (tok) p.set('pageToken', tok);
+        const j = await (await G.api(FILES + '?' + p)).json(); files = files.concat(j.files || []); tok = j.nextPageToken;
+      } while (tok);
+    }
+    const near = [shift(ym, -1), ym, shift(ym, 1)];
+    files = files.filter(f => /\.json$/i.test(f.name) && near.includes(f.name.slice(0, 7))).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
+    let i = 0, bad = 0;
+    await Promise.all(Array.from({ length: 8 }, async () => {
+      while (i < files.length) {
+        const f = files[i++]; if (C[f.id] && C[f.id].m === f.modifiedTime) continue;
+        try {
+          let r = head(await (await G.api(`${FILES}/${f.id}?alt=media`, { cache: 'no-store', headers: { Range: 'bytes=0-9999' } })).text());
+          if (!r) r = head(await G.readText(f.id));
+          if (r) C[f.id] = { m: f.modifiedTime, r }; else bad++;
+        } catch (e) { if (e.auth) throw e; bad++; }
+      }
+    }));
+    try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) {}
+    // Derselbe Termin kann in zwei Dateien liegen: nur die neueste zählt
+    const seen = new Set(), recs = [];
+    for (const f of files) {
+      const r = C[f.id] && C[f.id].r; if (!r) continue;
+      const d = r.date || f.name.slice(0, 10), ks = [r.termin && 't' + r.termin, 'n' + r.name.toLowerCase() + r.plz.slice(0, 5) + d].filter(Boolean);
+      const dup = ks.some(k => seen.has(k)); ks.forEach(k => seen.add(k));
+      if (!dup && d.slice(0, 7) === ym) recs.push(Object.assign({}, r, { date: d }));
+    }
+    return { recs, bad };
+  }
+  function sum(recs) {
+    const m = new Map(), empty = [];
+    recs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
+      const p = parse(r); if (!p.items.length) { if (!p.none) empty.push(r); return; }
+      p.items.forEach(x => {
+        const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, n: 0, known: false, who: [] };
+        e.n += x.n; e.known = e.known || x.known; e.who.push({ date: r.date, name: r.name, n: x.n, rep: !!x.rep }); m.set(k, e);
+      });
+    });
+    const l = [...m.values()].sort((a, b) => a.name.localeCompare(b.name, 'de', { numeric: true }));
+    return { known: l.filter(e => e.known), other: l.filter(e => !e.known), empty };
+  }
+  return { load, sum, parse, shift };
+})();

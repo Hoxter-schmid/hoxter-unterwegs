@@ -49,6 +49,7 @@
     async removeEntry(name) {
       const f = (await this._find(name, false)) || (await this._find(name, true));
       if (!f) throw fail('NotFoundError', name);
+      CREATING.delete(await this.id() + '/' + name);
       await G.trash(f.id);
     }
     async *entries() {
@@ -70,6 +71,10 @@
     async *values() { for await (const [, h] of this.entries()) yield h; }
   }
 
+  /* Zwei Speichervorgänge fast gleichzeitig dürfen eine neue Datei nicht zweimal anlegen:
+     Der zweite wartet auf den ersten und überschreibt dann dieselbe Datei. */
+  const CREATING = new Map();
+
   class FH {
     constructor(name, id, dir, meta) { this.kind = 'file'; this.name = name; this._fid = id; this._dir = dir; this._m = meta || {}; }
     async getFile() {
@@ -87,6 +92,18 @@
       return { write: async d => { parts.push(d); }, close: async () => { await self._put(new Blob(parts)); } };
     }
     async _put(blob) {
+      if (this._fid) return this._send(blob);
+      const key = await this._dir.id() + '/' + this.name, before = CREATING.get(key);
+      const p = (async () => {
+        if (before) { const id = await before.catch(() => ''); if (id) this._fid = id; }
+        await this._send(blob); return this._fid;
+      })();
+      CREATING.set(key, p);
+      const free = () => setTimeout(() => { if (CREATING.get(key) === p) CREATING.delete(key); }, 30000);
+      p.then(free, () => { if (CREATING.get(key) === p) CREATING.delete(key); });
+      await p;
+    }
+    async _send(blob) {
       const type = /\.json$/i.test(this.name) ? 'application/json' : /\.pdf$/i.test(this.name) ? 'application/pdf' : (blob.type || 'application/octet-stream');
       if (this._fid) {
         this._m = await (await G.api(`${UP}/${this._fid}?uploadType=media&fields=id,modifiedTime,size`, { method: 'PATCH', headers: { 'Content-Type': type }, body: blob })).json();

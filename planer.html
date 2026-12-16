@@ -160,6 +160,10 @@ html,body{font-size:17px;line-height:1.45}
 .pack>b{color:#ffb84d}
 .pack .chip{background:#4a3208;border:2px solid #f0a73a;color:#ffe2a8;font-weight:700;font-size:18px;padding:3px 4px 3px 12px;border-radius:14px}
 .pack .chip button{color:#ffd27a}
+/* Materialübersicht */
+.mh{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.mh b{min-width:210px;text-align:center;font-size:21px}
+.mi{display:flex;gap:14px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--bd)}
+.mi .n{min-width:52px;text-align:right;font-size:21px;font-weight:800;color:#ffd27a}.mi .m{flex:1 1 46%;font-size:18px;font-weight:700}.mi .w{flex:1 1 46%;font-size:15px;color:#cbd5e1}
 .dpack{font-size:17px;font-weight:700;color:#ffd27a;background:#3a2808;border:1px solid #8a6a2b;border-radius:8px;padding:5px 10px;margin-top:4px}
 </style>
 </head>
@@ -174,6 +178,7 @@ html,body{font-size:17px;line-height:1.45}
   <button class="btn sm" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
   <button class="btn sm" data-act="moveweek" title="Alle Termine dieser Woche in eine andere Woche verschieben">🗓 Woche verschieben</button>
   <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
+  <button class="btn sm" data-act="mat" title="Was wurde im Monat verbaut? Aus den Bögen gezählt">📊 Verbraucht</button>
   <span class="sp"></span>
   <span class="save" id="save"></span>
   <a class="btn sm" href="./" title="Handy-Ansicht">📱</a>
@@ -218,6 +223,7 @@ html,body{font-size:17px;line-height:1.45}
 <script src="gdrive.js"></script>
 <script src="auto-login.js"></script>
 <script src="plz-geo.js"></script>
+<script src="material.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -807,6 +813,37 @@ function renderOffen() {
   }).join('');
 }
 
+/* ---------------- Materialübersicht: im Monat verbaut (aus den Bögen gezählt, siehe material.js) ---------------- */
+let MATYM = '', MATSUM = null;
+const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const monName = ym => MON[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+const matWho = w => w.date.slice(8) + '.' + w.date.slice(5, 7) + '. ' + String(w.name || 'ohne Namen').replace(/^(BV|Fam\.?)\s+/i, '');
+async function openMat(ym) {
+  MATYM = ym; MATSUM = null;
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>📊 Verbrauchtes Material</h2>
+    <div class="mh"><button class="nb" data-act="mat-m" data-n="-1" title="Monat zurück">‹</button><b>${monName(ym)}</b><button class="nb" data-act="mat-m" data-n="1" title="Monat vor" ${ym >= todayYmd().slice(0, 7) ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+    <div id="mat-list"><div class="info">Bögen werden gelesen …</div></div>
+    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pr" id="mat-cp" data-act="mat-copy" style="flex:1" disabled>📋 Liste kopieren</button><button class="btn" data-act="close">Schließen</button></div></div></div>`;
+  const put = h => { if (MATYM === ym && $('#mat-list')) $('#mat-list').innerHTML = h; };
+  const login = '<div class="info warn">Zum Lesen der Bögen bitte bei Google anmelden. <button class="btn sm" data-act="mat-login">🔗 Anmelden</button></div>';
+  if (!G.tokenOk()) { put(login); return; }
+  try {
+    const { recs, bad } = await HXMat.load(G, ym); if (MATYM !== ym || !$('#mat-list')) return;
+    const past = recs.filter(r => r.date <= todayYmd()), s = HXMat.sum(past); MATSUM = s;
+    const row = e => `<div class="mi"><span class="n">${e.n}×</span><span class="m">${esc(e.name)}</span><span class="w">${e.who.map(w => esc(matWho(w)) + (w.n > 1 ? ' (' + w.n + '×)' : '')).join(', ')}</span></div>`;
+    put((bad ? `<div class="info warn">${bad} ${bad === 1 ? 'Bogen konnte' : 'Bögen konnten'} nicht gelesen werden und ${bad === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '')
+      + `<p class="hint">Gezählt aus ${past.length} ${past.length === 1 ? 'Bogen' : 'Bögen'}. Es gilt das Feld „Material“. Steht dort kein bekanntes Teil, zählt der Berichtstext.</p>`
+      + (s.known.map(row).join('') || '<div class="mi"><span class="w">Kein Material gefunden.</span></div>')
+      + (s.other.length ? `<div class="ow">Weitere Einträge (so wie getippt)</div>${s.other.map(row).join('')}` : '')
+      + (s.empty.length ? `<div class="info warn"><b>${s.empty.length} ${s.empty.length === 1 ? 'Bogen' : 'Bögen'} ohne erkanntes Material:</b> ${s.empty.map(r => esc(matWho(r))).join(', ')}</div>` : ''));
+    $('#mat-cp').disabled = !(s.known.length + s.other.length);
+  } catch (e) { put(e.auth ? login : `<div class="info warn">Die Bögen konnten nicht gelesen werden: ${esc(e.message)}</div>`); }
+}
+function matText() {
+  const l = a => a.map(e => e.n + 'x ' + e.name).join('\n');
+  return 'Verbrauchtes Material ' + monName(MATYM) + '\n\n' + l(MATSUM.known) + (MATSUM.other.length ? '\n\nWeitere Einträge:\n' + l(MATSUM.other) : '');
+}
+
 /* ---------------- Reklamationsbogen öffnen (mit den Termindaten, vorhandener Bogen wird geladen) ---------------- */
 function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : '📋 Bogen offen'; }
 function openBogen(a) {
@@ -1041,6 +1078,10 @@ document.addEventListener('click', async e => {
     case 'moveweek': openMoveWeek(); break;
     case 'mw-ok': doMoveWeek(); break;
     case 'offen': openOffen(); break;
+    case 'mat': openMat(todayYmd().slice(0, 7)); break;
+    case 'mat-m': openMat(HXMat.shift(MATYM, +el.dataset.n)); break;
+    case 'mat-login': await connect(); if (G.tokenOk()) openMat(MATYM); break;
+    case 'mat-copy': await copyText(matText()); toast('📋 Liste kopiert – jetzt mit Strg+V einfügen'); break;
     case 'abhaken': if (a) { change(() => { a.done = true; }, '✓ Abgehakt: ' + (a.bv || a.customer || a.dealer || 'Termin')); } break;
     case 'copy-plz': { const t = el.closest('.dh').querySelector('.plz').textContent; await copyText(t); toast('📋 Kopiert: ' + t); break; }
   }
