@@ -1,10 +1,10 @@
 ﻿/* HOXTER Unterwegs – Service Worker: App offline verfügbar machen, Erinnerungen anklicken */
-const CACHE = 'hx-unterwegs-v32';
+const CACHE = 'hx-unterwegs-v33';
 const FILES = ['./', './index.html', './drive.js', './manifest.webmanifest', './planer.html', './gdrive.js', './auto-login.js', './plz-geo.js', './material.js', './route.js', './app.html', './hoxter.webmanifest',
   './bogen.html', './bogen-drive.js', './pdf-lib.min.js', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -14,11 +14,11 @@ self.addEventListener('activate', e => {
     .then(() => self.clients.claim()));
 });
 
-/* Erst Netz (damit Updates ankommen), ohne Netz aus dem Speicher */
+/* Erst Netz, immer mit Nachfrage beim Server (GitHub erlaubt sonst 10 Minuten alte Seiten), ohne Netz aus dem Speicher */
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: 'no-cache' }).then(r => {
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return r;
