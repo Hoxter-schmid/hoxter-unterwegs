@@ -172,6 +172,33 @@ html,body{font-size:17px;line-height:1.45}
 .mi{display:flex;gap:14px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--bd)}
 .mi .n{min-width:52px;text-align:right;font-size:21px;font-weight:800;color:#ffd27a}.mi .m{flex:1 1 46%;font-size:18px;font-weight:700}.mi .w{flex:1 1 46%;font-size:15px;color:#cbd5e1}
 .dpack{font-size:17px;font-weight:700;color:#ffd27a;background:#3a2808;border:1px solid #8a6a2b;border-radius:8px;padding:5px 10px;margin-top:4px}
+/* ===== Ruhigere Farben: Farbe nur noch für Status und Material (Größen und Aufbau unverändert) ===== */
+.top .btn,.dh .btn,.acts .btn,.sts button:not(.on),.case,.meta,.note,.mrow>b,.panel h2,.search::before{filter:grayscale(1)}
+.top .btn:hover,.dh .btn:hover,.acts .btn:hover,.sts button:not(.on):hover{filter:grayscale(1) brightness(1.25)}
+.top .btn[data-act=offen]{filter:none}
+.ar input[type=time]{color:#fff}
+.btn.blue{background:#232a33;border-color:var(--bd);color:inherit}
+.acts .btn.pr{background:#3a434f;border-color:#566272;color:#fff}
+.acts .btn{background:#ffffff0d;border-color:#ffffff1f}
+.acts .btn.pr{background:#ffffff26;border-color:#ffffff45}
+.sts button:not(.on){background:#0003;border-color:#ffffff1f;color:#c3ccd6}
+.meta a{color:#fff;text-decoration:underline;text-decoration-color:#ffffff55;text-underline-offset:3px}
+.lnk{color:var(--mut)}
+.mrow .missing{border-color:#3b4452!important;background:#10141a!important}
+.src.none{color:#c9b48c}
+.durs .on{background:#3a434f;border-color:#8793a1;color:#fff}
+.save.ok{color:var(--mut)}
+.ap{border-left-width:7px}
+.ap.st-confirmed{border-color:#2a4a34;border-left-color:#2f9e44}
+.ap.st-unreached{border-color:#5a4820;border-left-color:#e8a317}
+.ap.st-callback{border-color:#234866;border-left-color:#1c7ed6}
+.ap.st-whatsapp{border-color:#1d4f49;border-left-color:#12b886}
+.ap.st-mailbox{border-color:#4d2c59;border-left-color:#9c36b5}
+.wpack{background:var(--card);border:1px solid var(--bd);border-left:7px solid #f0a73a}
+.wpack summary{color:var(--tx)}
+.wpack .wpi{border-top-color:var(--bd)}
+.dpack{background:none;border:0;border-left:4px solid #f0a73a;border-radius:0;padding:2px 10px}
+.pack .chip{border-width:1px}
 </style>
 </head>
 <body>
