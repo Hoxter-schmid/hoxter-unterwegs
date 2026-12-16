@@ -1073,7 +1073,7 @@ function editApp(id) {
   calcForm(); render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
 }
 /* ---------------- Dauer, Fahrzeit und Ankunftszeit ---------------- */
-const DURS = [30, 60, 90, 120, 150, 180, 210, 240, 300, 360, 480];
+const DURS = [30, 60, 90, 120, 150, 180, 210];
 const durTxt = m => String(m / 60).replace('.', ',') + ' Std.';
 const toMin = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : 0; };
 const hm = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
