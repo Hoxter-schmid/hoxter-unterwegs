@@ -111,10 +111,15 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .pack{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .pack summary{font-weight:600;font-size:16px;color:var(--tx);padding:4px 0}
 .other{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+/* Am PC: Weg zurück zu Planer und Bogen (am Handy ausgeblendet) */
+.pc{display:none;gap:6px}.pc a{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:#20262e;display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}.pc a:hover{filter:brightness(1.25)}
+@media(min-width:760px),(pointer:fine){.pc{display:flex}}
+@media(max-width:759px){.pc a{padding:0 11px}.pc span{display:none}}
 </style>
 </head>
 <body>
 <header class="top">
+  <nav class="pc"><a href="planer.html" title="Zurück zum Tourenplaner" aria-label="Zum Planer">🗓<span>Zum Planer</span></a><a href="bogen.html" title="Zum Bogen" aria-label="Zum Bogen">📋<span>Zum Bogen</span></a></nav>
   <button class="nb" id="prev" aria-label="Vorheriger Tag">‹</button>
   <div class="day" id="day"><b id="dayT"></b><span id="dayS"></span></div>
   <button class="nb" id="next" aria-label="Nächster Tag">›</button>
