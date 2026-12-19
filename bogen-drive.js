@@ -41,13 +41,18 @@
       if (!f) { if (!o.create) throw fail('NotFoundError', name); f = await G.folder(await this.id(), name, true); }
       return new Dir(name, f.id);
     }
+    // fid: genau diese Datei nehmen, auch wenn es eine zweite mit demselben Namen gibt (gelöschte zählen nicht)
+    async _exact(name, fid) {
+      if (fid) { try { const m = await G.meta(fid, 'id,name,modifiedTime,size,trashed'); if (!m.trashed && m.name === name) return m; } catch (e) { if (e.status !== 404) throw e; } }
+      return this._find(name, false);
+    }
     async getFileHandle(name, o = {}) {
-      const f = await this._find(name, false);
+      const f = await this._exact(name, o.fid);
       if (!f && !o.create) throw fail('NotFoundError', name);
       return new FH(name, f && f.id, this, f);
     }
-    async removeEntry(name) {
-      const f = (await this._find(name, false)) || (await this._find(name, true));
+    async removeEntry(name, o = {}) {
+      const f = (await this._exact(name, o.fid)) || (await this._find(name, true));
       if (!f) throw fail('NotFoundError', name);
       CREATING.delete(await this.id() + '/' + name);
       await G.trash(f.id);

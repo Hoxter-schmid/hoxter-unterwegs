@@ -140,13 +140,15 @@ $('pic').onchange=async e=>{for(const f of e.target.files){try{photos.push(await
 function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const s=Math.min(1,1600/Math.max(i.width,i.height)),w=Math.round(i.width*s),h=Math.round(i.height*s),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(i,0,0,w,h);URL.revokeObjectURL(u);ok({url:c.toDataURL('image/jpeg',.82),w,h})};i.onerror=no;i.src=u})}
 function drawThumbs(){queueSave();const t=$('thumbs');t.textContent='';photos.forEach((p,n)=>{const d=document.createElement('div');d.className='th';const i=new Image();i.src=p.url;const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Foto entfernen');b.onclick=()=>{photos.splice(n,1);drawThumbs()};d.append(i,b);t.append(d)})}
 // Unterschrift
-const cv=$('sig'),cx=cv.getContext('2d');let dr=false,signed=false;
+const cv=$('sig'),cx=cv.getContext('2d');let dr=false,signed=false,sigWait='';/* sigWait: Unterschrift, die gerade noch geladen wird */
 cx.lineWidth=3;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#111';
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
 cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();signed=true};
 cv.onpointermove=e=>{if(!dr)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};
 cv.onpointerup=cv.onpointercancel=()=>{dr=false;queueSave()};
-$('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;queueSave()};
+$('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared=bogenFile||'neu';queueSave()};
+function sigLoad(s,then){sigWait=s;const im=new Image();return new Promise(ok=>{im.onload=()=>{if(sigWait===s){cx.drawImage(im,0,0);signed=true;sigWait='';if(then)then()}ok()};im.onerror=()=>ok();im.src=s})}
+const sigData=()=>signed?cv.toDataURL('image/png'):sigWait;
 // PDF
 async function build(internal){
  const PL=window.PDFLib;if(!PL)throw new Error('PDF-Bibliothek nicht geladen');
@@ -199,13 +201,37 @@ async function build(internal){
  return{blob:new Blob([await doc.save()],{type:'application/pdf'}),name:nm}}
 
 let bogenTermin='',bogenFile='',bogenLocked=false,bogenDate='',pendingOld='',lastNameWritten='',bogenStatus='offen',lastWhere='',savemsgT=0,dirH=null,lastJson='',lastListsJson='',fT=0,lT=0;
+/* pin: genau die Datei in Google Drive, aus der dieser Bogen stammt (es kann zwei mit gleichem Namen geben) */
+let pin={n:'',id:''},pendFid='',sigCleared='',sigSeen='',moved=null,bogenQ=Promise.resolve();
+const fidFor=n=>pin.n===n?pin.id:'';
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('hxbogen',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbGet(k){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>ok(t.result);t.onerror=()=>no(t.error)})}
 async function idbSet(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite'),o=t.objectStore('kv');if(v===undefined)o.delete(k);else o.put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
 function updStatus(){const b=$('statusbtn');if(!b)return;b.textContent='Status: '+bogenStatus;b.style.color=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200';b.style.borderColor=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200'}
 function updDir(){$('dirbtn').textContent=dirH?'Ordner: '+dirH.name+' (\u00e4ndern)':'Speicherordner w\u00e4hlen';$('dirclr').hidden=true}
 async function dirPerm(h,ask){let p=await h.queryPermission({mode:'readwrite'});if(p==='granted')return true;if(!ask)return false;p=await h.requestPermission({mode:'readwrite'});return p==='granted'}
-async function writeFile(sub,name,blob,ask){if(!dirH||!(await dirPerm(dirH,ask)))return false;const d=sub?await dirH.getDirectoryHandle(sub,{create:true}):dirH,fh=await d.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return true}
+/* Bogen speichern: immer in die geöffnete Datei, nacheinander, und nie eine Unterschrift unbemerkt ersetzen */
+const hasSig=t=>t.includes('"sig":"data:');
+function writeBogen(name,blob,ask){const p=bogenQ.then(()=>writeBogen1(name,blob,ask));bogenQ=p.catch(()=>{});return p}
+async function writeBogen1(name,blob,ask){if(!dirH||!(await dirPerm(dirH,ask)))return false;
+ if(moved&&moved.from===name)name=moved.to;
+ const d=await dirH.getDirectoryHandle('Bogen-Dateien',{create:true});let fh=await d.getFileHandle(name,{create:true,fid:fidFor(name)});
+ if(fh._fid&&!hasSig(await blob.text())&&sigCleared!==name&&sigSeen!==fh._fid+'|'+(fh._m&&fh._m.modifiedTime)){
+  const old=await (await fh.getFile()).text();
+  if(hasSig(old)){
+   if(name!==bogenFile)return false;/* inzwischen ist ein anderer Bogen offen */
+   if(!sigData()){let o=null;try{o=JSON.parse(old)}catch(e){}
+    const same=o&&o.f&&String(o.termin||'')===String(bogenTermin||'')&&(o.f.ek_name||'').trim().toLowerCase()===$('ek_name').value.trim().toLowerCase();
+    if(same&&confirm('Dieser Bogen ist in Google Drive schon MIT Unterschrift gespeichert. Hier fehlt sie.\n\nOK = Unterschrift übernehmen. Deine Eingaben bleiben, leere Felder werden ergänzt.\nAbbrechen = Der unterschriebene Bogen bleibt, wie er ist. Dieser hier wird als eigene Datei gespeichert.'))await sigMerge(o);
+    else{const nm=await uniqueName(name,'');moved={from:name,to:nm};bogenFile=nm;bogenLocked=true;pin={n:'',id:''};name=nm;fh=await d.getFileHandle(nm,{create:true});st('Der unterschriebene Bogen bleibt erhalten. Dieser hier ist gespeichert als '+nm)}}
+   blob=new Blob([JSON.stringify(snapshot())],{type:'application/json'})}}
+ const w=await fh.createWritable();await w.write(blob);await w.close();
+ if(fh._fid&&name===bogenFile){pin={n:name,id:fh._fid};sigSeen=fh._fid+'|'+(fh._m&&fh._m.modifiedTime)}
+ return true}
+async function sigMerge(o){DF.forEach(k=>{const v=$(k).value.trim();if(o.f[k]&&(!v||(k==='anm'&&v==='Keine')))$(k).value=o.f[k]});if(!getArts().length)setArts(o.art);
+ const have=new Set(photos.map(p=>p.url));(o.photos||[]).forEach(p=>{if(!have.has(p.url))photos.push(p)});drawThumbs();
+ cx.clearRect(0,0,cv.width,cv.height);signed=false;await sigLoad(o.sig);refreshMore();matBase();queueSave();st('Unterschrift aus Google Drive übernommen.')}
+async function writeFile(sub,name,blob,ask){if(sub==='Bogen-Dateien')return writeBogen(name,blob,ask);if(!dirH||!(await dirPerm(dirH,ask)))return false;const d=sub?await dirH.getDirectoryHandle(sub,{create:true}):dirH,fh=await d.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();return true}
 function openMail(u){if(window.hxOpenUrl){hxOpenUrl(u);return}try{location.href=u}catch(e){window.open(u,'_self')}}
 async function save(blob,name,sub){
  if(dirH){try{if(await writeFile(sub,name,blob,true)){lastWhere='ordner';return}}catch(e){}}
@@ -220,12 +246,12 @@ async function uniqueName(want,cur){if(want===cur||!(await existsFile(want)))ret
 async function reserveName(lock){if(!bogenDate)bogenDate=new Date().toISOString().slice(0,10);const want=computeName();
  if(bogenFile&&(bogenLocked||bogenFile===want)){if(lock)bogenLocked=true;return bogenFile}
  let nm=want;if(dirH){try{nm=await uniqueName(want,bogenFile)}catch(e){}}
- if(bogenFile&&bogenFile!==nm)pendingOld=bogenFile;bogenFile=nm;if(lock)bogenLocked=true;return nm}
-async function dropOld(){if(pendingOld&&dirH&&pendingOld!==bogenFile){try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien');await bd.removeEntry(pendingOld)}catch(e){}}pendingOld=''}
-function adopt(name){bogenFile=name;bogenLocked=true;const m=/^(\d{4}-\d{2}-\d{2})/.exec(name);bogenDate=m?m[1]:'';lastJson='';lastNameWritten=name;pendingOld=''}
+ if(bogenFile&&bogenFile!==nm){pendingOld=bogenFile;pendFid=fidFor(bogenFile)}bogenFile=nm;if(lock)bogenLocked=true;return nm}
+async function dropOld(){if(pendingOld&&dirH&&pendingOld!==bogenFile){try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien');await bd.removeEntry(pendingOld,{fid:pendFid})}catch(e){}}pendingOld='';pendFid=''}
+function adopt(name,fid){pin={n:fid?name:'',id:fid||''};moved=null;sigCleared='';bogenFile=name;bogenLocked=true;const m=/^(\d{4}-\d{2}-\d{2})/.exec(name);bogenDate=m?m[1]:'';lastJson='';lastNameWritten=name;pendingOld=''}
 function pdfBase(){return (bogenFile||computeName()).replace(/\.json$/i,'')}
 async function autoFile(force,lock){if(!dirH)return;if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))return;
- try{const nm=await reserveName(!!lock),j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force)return;
+ try{const nm=await reserveName(!!lock);if(nm!==bogenFile)return;const j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force)return;
   if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;await dropOld();termStatus()}}catch(e){}}
 async function termStatus(){if(!bogenTermin)return;return termRec(bogenTermin,{file:bogenFile,status:bogenStatus,name:$('ek_name').value.trim(),at:Date.now()})}
 async function termRec(tid,rec){try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');m[tid]=rec;localStorage.setItem('hx_termin_status',JSON.stringify(m))}catch(e){}if(dirH){try{if(!(await dirPerm(dirH,false)))return;let m={};try{m=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{}}catch(e){}m[tid]=rec;await writeFile(null,'bogen_status.json',new Blob([JSON.stringify(m)],{type:'application/json'}),false)}catch(e){}}}
@@ -437,7 +463,7 @@ $('sig').addEventListener('pointerdown',()=>$('sig').classList.remove('miss'));
 const DF=['ek_name','ek_str','ek_plz','ek_tel','ek_mail','ob_name','ob_str','ob_plz','ob_tel','typ','farbe','anbau','notes','ort','grund','tech','tdat','km1','km','t1','t2','std','mat','anm','anmsel'];
 let dT=0;
 let draftAt=0;
-function saveDraft(){queueFile();draftAt=Date.now();const f={};DF.forEach(k=>f[k]=$(k).value);const d={at:draftAt,np:0,vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,art:getArts(),sig:signed?cv.toDataURL('image/png'):'',photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{sessionStorage.removeItem('hx_draft')}catch(x){}}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){idbSet('draft',{at:d.at,bf:d.bf,termin:d.termin,photos:photos.slice()}).catch(()=>{});try{d.np=photos.length;d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));}catch(x){}}}
+function saveDraft(){queueFile();draftAt=Date.now();const f={};DF.forEach(k=>f[k]=$(k).value);const d={at:draftAt,np:0,vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,bi:fidFor(bogenFile),art:getArts(),sig:sigData(),photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{sessionStorage.removeItem('hx_draft')}catch(x){}}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){idbSet('draft',{at:d.at,bf:d.bf,termin:d.termin,photos:photos.slice()}).catch(()=>{});try{d.np=photos.length;d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));}catch(x){}}}
 let dPend=false;
 function queueSave(){dPend=true;clearTimeout(dT);dT=setTimeout(()=>{dPend=false;saveDraft()},700)}
 /* Beim Verlassen der Seite nichts verlieren */
@@ -456,14 +482,15 @@ async function leaveTo(a){if(goBusy)return;goBusy=true;const t=a.textContent;a.d
 document.querySelectorAll('a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();leaveTo(a)});
 window.addEventListener('pageshow',()=>{goBusy=false;document.querySelectorAll('a[data-go]').forEach(a=>{if(a.dataset.t)a.textContent=a.dataset.t})});
 document.addEventListener('input',queueSave);document.addEventListener('change',queueSave);
-function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,f,art:getArts(),sig:signed?cv.toDataURL('image/png'):'',photos}}
-function applyDraft(d){setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true;queueSave()};im.src=d.sig}ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
+function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,f,art:getArts(),sig:sigData(),photos}}
+function applyDraft(d){setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';if(d.sig)sigLoad(d.sig,queueSave);ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
 async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;if(dirH&&await dirPerm(dirH,true)){try{start=await dirH.getDirectoryHandle(sub||'Bogen-Dateien')}catch(e){start=dirH}}
   const [h]=await showOpenFilePicker({types:[{description:'Bogen',accept:{'application/json':['.json']}}],...(start?{startIn:start}:{})});const f=await h.getFile();
   try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
  $('loadf').click()}
 function getStr(h,k){const key='"'+k+'":"';let i=h.indexOf(key);if(i<0)return '';i+=key.length;let o='';for(;i<h.length;i++){const c=h[i];if(c==='\\'){o+=h[i]+h[i+1];i++;continue}if(c==='"')break;o+=c}try{return JSON.parse('"'+o+'"')}catch(e){return o}}
-async function listBoegen(){const d=await dirH.getDirectoryHandle('Bogen-Dateien'),out=[];for await(const [n,h] of d.entries()){if(h.kind!=='file'||!/\.json$/i.test(n))continue;const f=await h.getFile(),head=await f.slice(0,6000).text();out.push({n,h,t:f.lastModified,status:getStr(head,'status')==='erledigt'?'erledigt':'offen',name:getStr(head,'ek_name'),firma:getStr(head,'ob_name')})}out.sort((a,b)=>b.t-a.t);return out}
+async function listBoegen(){const d=await dirH.getDirectoryHandle('Bogen-Dateien'),out=[];for await(const [n,h] of d.entries()){if(h.kind!=='file'||!/\.json$/i.test(n))continue;const f=await h.getFile(),head=await f.slice(0,6000).text();out.push({n,h,t:f.lastModified,status:getStr(head,'status')==='erledigt'?'erledigt':'offen',sig:hasSig(head),name:getStr(head,'ek_name'),firma:getStr(head,'ob_name')})}out.sort((a,b)=>b.t-a.t);return out}
+const isOpen=x=>bogenFile===x.n&&(!fidFor(x.n)||!x.h._fid||fidFor(x.n)===x.h._fid);
 let oItems=[],oUndo=null,oDelArm='',oDelT=0;
 function oClosePanel(){$('olist').style.display='none';document.body.style.overflow=''}
 function oBtn(txt,css){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;'+css;return b}
@@ -477,26 +504,27 @@ function renderOList(){const q=$('osearch').value.trim().toLowerCase(),b=$('olis
  if(!f.length){const e=document.createElement('div');e.style.padding='12px 4px';e.textContent=oItems.length?'Keine Treffer.':'Noch keine Bögen im Ordner.';b.append(e);return}
  f.forEach(x=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #ddd;cursor:pointer';
   const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.n),date=m?m[3]+'.'+m[2]+'.'+m[1]:new Date(x.t).toLocaleDateString('de-DE');
-  const l=document.createElement('div');l.style.flex='1';const t1=document.createElement('b'),t2=document.createElement('div');t1.textContent=x.name||x.n;t2.style.cssText='font-size:13px;color:#777';t2.textContent=date+(x.firma?' · '+x.firma:'')+' · '+x.n+(bogenFile===x.n?' · gerade geöffnet':'');l.append(t1,t2);
+  const l=document.createElement('div');l.style.flex='1';const t1=document.createElement('b'),t2=document.createElement('div');t1.textContent=x.name||x.n;t2.style.cssText='font-size:13px;color:#777';t2.textContent=date+(x.firma?' · '+x.firma:'')+' · '+x.n+(x.sig?' · ✍ unterschrieben':'')+(isOpen(x)?' · gerade geöffnet':'');l.append(t1,t2);
   const bd=document.createElement('span');bd.textContent=x.status==='erledigt'?'✓ erledigt':'○ offen';bd.style.cssText='font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;'+(x.status==='erledigt'?'background:#dff3e3;color:#1b7a2f':'background:#fdeacc;color:#8a5200');
   bd.title='Klicken: Status wechseln (offen ↔ erledigt)';bd.style.cursor='pointer';
-  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;if(bogenFile===x.n){bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
-  const armed=oDelArm===x.n;
+  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;if(isOpen(x)){sigSeen='';bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
+  const armed=oDelArm===x;
   const del=oBtn(armed?'Wirklich löschen? Nochmal tippen':'🗑',armed?'background:#e03131;border:1px solid #e03131;color:#fff':'background:transparent;border:1px solid #d0d0d0;color:#c92a2a');
   del.title='Bogen löschen (kommt in den Ordner „Papierkorb“, Rückgängig möglich)';
-  del.onclick=e=>{e.stopPropagation();if(oDelArm!==x.n){oDelArm=x.n;clearTimeout(oDelT);oDelT=setTimeout(()=>{oDelArm='';renderOList()},4000);renderOList();return}clearTimeout(oDelT);oDelArm='';oDelete(x)};
-  r.onclick=async()=>{try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){st('Die Datei konnte nicht gelesen werden.')}};
+  del.onclick=e=>{e.stopPropagation();if(oDelArm!==x){oDelArm=x;clearTimeout(oDelT);oDelT=setTimeout(()=>{oDelArm='';renderOList()},4000);renderOList();return}clearTimeout(oDelT);oDelArm='';oDelete(x)};
+  r.onclick=async()=>{try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n,x.h._fid);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){st('Die Datei konnte nicht gelesen werden.')}};
   r.append(l,bd,del);b.append(r)})}
 async function oUniqueName(dir,n){let nm=n,i=2;for(;;){try{await dir.getFileHandle(nm);nm=n.replace(/(\.json)?$/i,' ('+(i++)+')$1')}catch(e){return nm}}}
-async function oTermDrop(tid){if(!tid)return null;let old=null;try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');old=m[tid]||null}catch(e){}
+async function oTermDrop(tid,file){if(!tid)return null;let old=null;try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');old=m[tid]||null}catch(e){}
  try{const f=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{};if(f[tid])old=f[tid]}catch(e){}
+ if(old&&old.file&&old.file!==file)return null;/* zum Termin gehört ein anderer Bogen: Verknüpfung behalten */
  await termRec(tid,{file:'',status:'',deleted:true,at:Date.now()});return old}
 async function oDelete(x){try{const f=await x.h.getFile(),txt=await f.text();let d=null;try{d=JSON.parse(txt)}catch(e){}
   const pk=await dirH.getDirectoryHandle('Papierkorb',{create:true}),pn=await oUniqueName(pk,x.n);
   const w=await (await pk.getFileHandle(pn,{create:true})).createWritable();await w.write(txt);await w.close();
-  await (await dirH.getDirectoryHandle('Bogen-Dateien')).removeEntry(x.n);
-  const tid=d&&d.termin?String(d.termin):'',oldRec=await oTermDrop(tid);
-  if(bogenFile===x.n){bogenFile='';bogenLocked=false;lastJson='';lastNameWritten='';pendingOld='';bogenTermin='';const nb=$('newsheet');nb.onclick();nb.onclick()}
+  await (await dirH.getDirectoryHandle('Bogen-Dateien')).removeEntry(x.n,{fid:x.h._fid});
+  const tid=d&&d.termin?String(d.termin):'',twin=oItems.some(y=>y!==x&&y.n===x.n),oldRec=twin?null:await oTermDrop(tid,x.n);
+  if(isOpen(x)){bogenFile='';bogenLocked=false;lastJson='';lastNameWritten='';pendingOld='';bogenTermin='';const nb=$('newsheet');nb.onclick();nb.onclick()}
   oItems=oItems.filter(y=>y!==x);oUndo={n:x.n,pn,txt,tid,oldRec,label:x.name||x.n};renderOList();st('Bogen in den Papierkorb gelegt: '+x.n)}
  catch(e){st('Der Bogen konnte nicht gelöscht werden.');try{oItems=await listBoegen()}catch(_){}renderOList()}}
 async function oRestore(){const u=oUndo;if(!u)return;try{const bd=await dirH.getDirectoryHandle('Bogen-Dateien'),nm=await oUniqueName(bd,u.n);
@@ -511,7 +539,7 @@ $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
 $('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
 $('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
 let curCase='',faelle={};
-function blank(){DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false}
+function blank(){DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
 function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
 function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
 window.addEventListener('hashchange',tryHash);
@@ -570,7 +598,7 @@ $('fallok').onclick=()=>{const o=parseFall($('fallin').value),done=[];
  if(o.art){setArts(o.art);done.push('art')}
  queueSave();
  if(done.length){$('fallst').textContent='Fall übernommen ('+done.length+' Felder). Bitte kurz prüfen.';$('fallin').value=''}else $('fallst').textContent='Nichts erkannt. Erwartet: Zeile mit BV, dann Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.'};
-async function saveBogen(){const nm=await reserveName(true);await save(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),nm,'Bogen-Dateien');lastJson=JSON.stringify(snapshot());lastNameWritten=nm;await dropOld();return nm}
+async function saveBogen(){const nm=await reserveName(true);await save(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),nm,'Bogen-Dateien');lastJson=JSON.stringify(snapshot());lastNameWritten=nm;await dropOld();return moved&&moved.from===nm?moved.to:nm}
 async function saveLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});await save(new Blob([JSON.stringify({v:1,lists:o})],{type:'application/json'}),'Listen_'+new Date().toISOString().slice(0,10)+'.json')}
 $('listsave').onclick=async()=>{try{await saveLists();st('Listen gesichert.')}catch(e){st('Die Listen wurden nicht gespeichert.')}};
 $('listload').onclick=()=>$('listf').click();
@@ -611,13 +639,13 @@ document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
  DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';
- document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
+ document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
  /* eigener Entwurf dieses Fensters; derselbe Bogen aus einem anderen Fenster nur, wenn er neuer ist */
  const d=ds&&dl&&dl.at>ds.at&&dl.bf&&dl.bf===ds.bf&&dl.termin===ds.termin?dl:ds||dl;
  if(d&&d.np)photosBack=idbGet('draft').then(x=>{if(x&&x.photos&&(x.at===d.at||(x.bf===d.bf&&x.termin===d.termin))){photos.unshift(...x.photos);drawThumbs()}else st('Achtung: Die Fotos dieses Bogens konnten nicht wiederhergestellt werden. Bitte den Bogen über „Bogen öffnen“ neu laden.')}).catch(()=>{});
- if(d){setVids(d.vid);curCase=d.case||'';bogenTermin=d.termin||'';bogenFile=d.bf||'';bogenLocked=!!d.bl;bogenDate=d.bd||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true};im.src=d.sig}upMaps()}}catch(e){}
+ if(d){setVids(d.vid);curCase=d.case||'';bogenTermin=d.termin||'';bogenFile=d.bf||'';bogenLocked=!!d.bl;bogenDate=d.bd||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();if(d.bi&&d.bf)pin={n:d.bf,id:d.bi};if(d.sig)sigLoad(d.sig);upMaps()}}catch(e){}
 function fixDate(s){return s.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g,(m,d,mo,y)=>d.padStart(2,'0')+'.'+mo.padStart(2,'0')+'.'+y)}
 $('ort').value=fixDate($('ort').value);
 refreshMore();
@@ -693,7 +721,7 @@ function startFromTermin(t){
  window.scrollTo(0,0);
 }
 async function openExisting(t,h){
- const load=async()=>{const bd=await h.getDirectoryHandle('Bogen-Dateien');const f=await (await bd.getFileHandle(t.file)).getFile();const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(t.file);bogenTermin=String(t.id||d.termin||'');st('Bogen geladen: '+t.file);window.scrollTo(0,0)};
+ const load=async()=>{const bd=await h.getDirectoryHandle('Bogen-Dateien');const fh=await bd.getFileHandle(t.file),f=await fh.getFile();const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(t.file,fh._fid);bogenTermin=String(t.id||d.termin||'');st('Bogen geladen: '+t.file);window.scrollTo(0,0)};
  try{if(await h.queryPermission({mode:'readwrite'})==='granted'){await load();return}}catch(e){startFromTermin(t);return}
  st('Dieser Termin hat schon einen Bogen ('+t.file+'). Bitte einmal irgendwo klicken, um ihn zu öffnen.');
  const once=async()=>{document.removeEventListener('click',once,true);try{if(await h.requestPermission({mode:'readwrite'})==='granted'){dirH=h;try{updDir()}catch(e){}await load()}else startFromTermin(t)}catch(e){startFromTermin(t)}};
