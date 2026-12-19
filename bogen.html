@@ -55,13 +55,54 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 :root[data-theme="dark"] #olist>div>div:first-child{background:#1b1d22!important;border-bottom-color:#2f333d!important}
 .row.blk{display:block;margin:30px 0 0}.row.blk>span{display:flex;align-items:center;gap:8px;color:var(--ink);font-size:19px;font-weight:700;padding:0 0 8px}.row.blk textarea{display:block;font-size:18px;line-height:1.55;padding:12px 14px;min-height:92px!important;border-radius:8px}.row.blk .ml{margin:0 0 10px!important}.row.blk select{font-size:17px;padding:11px 12px;border-radius:8px}.row.blk+.ml{margin-left:0}
 .ehd{font-size:19px;font-weight:700;margin:30px 0 8px}.ein{display:grid;grid-template-columns:1fr 1fr;gap:20px 28px}.ef{display:block}.ef>span{display:block;font-size:15px;color:var(--mut);margin-bottom:5px}.ef input{border:1.5px solid var(--ink);border-radius:8px;font-size:18px;padding:10px 12px;height:48px}.ev{display:flex;align-items:center;gap:12px}.ev input{width:92px;flex:none;text-align:center;font-size:21px;font-weight:700}.ev b{font-size:19px}.ef small{display:block;font-size:13px;color:var(--mut);margin-top:6px}.eg{gap:7px;margin-top:8px;flex-wrap:wrap}.eg i{font-style:normal;font-size:16px;color:var(--mut)}.eg #km{border:0;padding:0;height:auto;width:auto;max-width:64px;field-sizing:content;min-width:12px;font-size:18px;color:var(--ink)!important;cursor:default}.eg b{font-size:17px}.eg .btn{text-decoration:none;margin-left:8px}@media(max-width:620px){.ein{grid-template-columns:1fr}}
+/* ===== Zwei Teile: beim Kunden / für den Innendienst ===== */
+:root{--pn:#fff;--ln:#b9bec8;--wbg:#fdf0d9;--wtx:#6b4200;--wbd:#e5c48a;--gbg:#e2f4e6;--gtx:#1b5e2b;--gbd:#a9d5b5;--or:#8a5200}
+:root[data-theme="dark"]{--pn:#20232a;--ln:#6b7280;--wbg:#3d2d10;--wtx:#ffd79a;--wbd:#6b4d16;--gbg:#163222;--gtx:#9df0b4;--gbd:#245a37;--or:#ffc46b}
+[hidden]{display:none!important}.hd{padding:18px 28px}
+.nav4{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:14px 20px;background:var(--bar)}.nav4 .sp{flex:1}.nav4>.btn,.mn>.btn{font-size:15px;padding:10px 14px;text-decoration:none}
+#saved{font-size:14px;font-weight:600;color:var(--gtx)}#saved.w{color:var(--or)}
+:root[data-theme="dark"] .nav4 #dirbtn{color:#ff9b9b!important;border-color:#ff9b9b!important}
+.mn{position:relative}.ml4{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:290px;background:var(--pn);border:1px solid var(--ln);border-radius:12px;padding:6px;box-shadow:0 10px 34px #0006}
+:root .ml4 .btn{display:block;width:100%;text-align:left;background:none!important;border:0!important;color:var(--ink)!important;font-size:16px;padding:12px;text-decoration:none}:root .ml4 .btn:hover{background:#8883!important}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 20px 0}
+:root .tabs .tab{display:flex;align-items:center;gap:14px;text-align:left;padding:14px 18px;border-radius:14px 14px 0 0;background:var(--bar);border:1.5px solid var(--ln);border-bottom:0;color:var(--mut)}
+:root .tabs .tab.on{background:var(--pn);color:var(--ink);position:relative;margin-bottom:-2px;z-index:1}
+.tab b{display:block;font-size:21px;line-height:1.2}.tab small{display:block;font-size:14px;font-weight:400;color:var(--or);margin-top:2px}.tab.ok small{color:var(--gtx)}
+.sn{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;background:#8885;color:var(--ink)}.tab.on .sn{background:var(--ink);color:var(--pn)}.tab.ok .sn{background:#1f6b3a;color:#fff}
+.part{margin:0 20px 18px;padding:4px 20px 24px;background:var(--pn);border:1.5px solid var(--ln);border-radius:0 0 14px 14px}
+.part .sec{font-size:18px;letter-spacing:0;margin:26px 0 10px}.part .sec:after{display:none}
+.part .row:not(.blk){display:block;margin:0 0 14px}.part .row:not(.blk)>span{display:block;font-size:15px;padding:0 0 5px}
+.part input[type=text],.part input[type=email],.part input[type=tel],.part input[type=time],.part input[type=date]{border:1.5px solid var(--ln);border-radius:8px;font-size:18px;padding:10px 12px;height:48px}
+.part .ev input{font-size:21px}.part .eg #km{border:0;padding:0;height:auto}
+.part textarea,.part select{border-color:var(--ln);border-radius:8px}.part textarea{font-size:18px;line-height:1.5;padding:12px 14px}.part select{font-size:17px;padding:11px 12px}
+.part .ml:not(:empty){margin-left:0}
+.art4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-radius:8px}.art4 label{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;border:1.5px solid var(--ln);border-radius:8px;padding:8px;text-align:center;font-weight:700;font-size:15px;cursor:pointer}.art4 input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.art4 label:has(:checked){background:var(--ink);color:var(--pn);border-color:var(--ink)}.art4 label:has(:checked) span:before{content:"✓ "}.art4 label:has(:focus-visible){outline:2px solid #3b82f6;outline-offset:2px}
+.kd{display:flex;align-items:center;gap:14px;border:1.5px solid var(--ln);border-radius:10px;padding:14px 16px}.kd>div{flex:1;min-width:0}.kd b{font-size:20px}.kd small{display:block;font-size:16px;margin-top:3px}.kd small .f{color:var(--or);font-weight:700}
+:root .part button.go{display:block;width:100%;margin-top:18px;background:#d64538;border:1.5px solid #d64538;color:#fff;font-size:19px;padding:15px;border-radius:10px}.wide{display:block;width:100%;margin-top:18px;font-size:17px;padding:13px;border-radius:10px}
+.need{margin-top:20px;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.7;background:var(--wbg);color:var(--wtx);border:1px solid var(--wbd)}.need.gut{background:var(--gbg);color:var(--gtx);border-color:var(--gbd)}
+:root .part button.lnk{background:none;border:0;padding:2px 3px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:16px}
+:root .part button.more{background:none;border:0;padding:6px 0;font-size:15px;margin-bottom:8px}:root .part .pen{font-size:13px;font-weight:600;padding:5px 10px;border:1px solid var(--ln);background:none;color:var(--mut)}
+.lead{font-size:16px;margin:2px 0 4px}.hint4{font-size:13px;color:var(--mut);margin-top:8px}.gutt{display:block;font-weight:700;color:var(--gtx);margin-bottom:8px}#sigbox{max-width:420px}#sigbox .sig{pointer-events:none}.foot4{padding:0 20px 18px}
+@media(max-width:620px){.tabs,.part{margin-left:8px;margin-right:8px}.tabs{gap:6px}.part{padding:4px 12px 20px}:root .tabs .tab{padding:10px;gap:9px}.tab b{font-size:16px}.tab small{font-size:12px}.sn{width:32px;height:32px;font-size:16px}.art4{grid-template-columns:1fr 1fr}.kd{flex-wrap:wrap}.nav4{padding:10px 8px;gap:8px}.ein{grid-template-columns:1fr}.foot4{padding:0 8px 16px}.hd{padding:14px}}
 </style></head><body>
 <div class="sheet">
 <div class="hd"><h1>Reklamations-Erfassungsbogen</h1><img class="logo" id="logo" alt="hoxter" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA4QAAABqCAYAAADk6J9UAAAODUlEQVR42u3de5Be8x3H8feTbCIMSaSurWhdB6HTTlFaRlFFKUHcliBuQZBGqaZ0RBBxiabukqIiTQhxN8pE3apuvYQ2RbVUWyqEkuiobHaf/vH7ZbJJc9nsnt9zznOe92tmJ5NM9nue8/399pzz2XOrVKtVJC1mL2Aq0LeT3/84cDAwx1ZKUmZOBa7qwvePBUbaRklaXDdbIC3156JvF76/zTAoSZlr6eL3d7eFkmQglDpiATCvC99fBVa3jZJUKBVbIEkGQqkWBw0VDzwkqXDbZu+RkSQDodThn4s1uvj982yjJBXqmMVAKEkGQqnDBw1dvWRUkpT9ttljHkkyEEqSJEmSDISSJEmSJAOhJEmSJMlAKEmSJEkyEEqSJEmSDISSJEmSJAOhJEmSJMlAKEmSJEkGQkmSJEmSgVCSJEmSZCCUJEmSJBkIJUmSJEkGQkmSJEmSgVCSJEmSZCCUJEmSJBkIJUmSJEkGQkmSJEmSgVCSJEmSZCCUJEmSJBkIJUmSJEkGQkmSJEmSgVCSJEmSZCCUJEmSJBkIpfpQtQWS5LZZkupBE3AycCHQZkBMviOqtNshVYAFwPHA/banVHYDXgP+G8e7WxxvLd98YF1gGHB3wuVcAhwUx8dxqc22rxr3N+8DA4E5CZc3Fjg8LqtX3M6237d1B1pXYuyrwKrAA8DwEozHl4CrgTWX2B8ty8L91oLYu/b/tnA/1hP4FDgNeKrA6z4E2Duuh+GwY9r/rIyMPwepTAa+BsyLc6rqOCXXAvQBHgOOzfFzfBMY326bax6pzc92a9wXjGoCVgP62Zfc9LIFpbSpLei01Nuj/sAmtjkX7wGrJF7GeGA7wi9msnR6/Own1XH/BwDTgY0T1B5a8DAIsFb8UuesmbB2n7hd3sg252KTOL7/zmn5feP2SflYuxvhzKDyY/+l2v5MLLDFuZkfv1J6B2gGfpUo9Iyr095vCUxLFAZPAyY4vUuvNWHtbonra8X7xTz777Fwvlo8JSupaFJfIuSOJz9N8Su12cABwPMJap9BuM2inmwK3AlslaD22YRLUOW2uavbZS8PzU/et7Z4+0a+KgZCSYXbMNVgx6d8LLxnoRbmEO4lfC5B7XOAH9VJzzcE7koUBkcClzqtDYQZbffdNuenrcRzSx4YSfKgwx1PA4X9Jb0OHAn8IUHt0YSzY0XWn3CZ6DaJ1n+sU9pjRrfNpRlbz9L5wy1JDRMa3Ok1lr8Qnmw6K0HtsRT3yaNfAG4Hvpqg9hjgPKeW2+YMeclovqp4O4WBUJKkEnudcE/hnxPUHk94VUqRbEB4yMuOidb3HKeUEgQSf1nXuBz7nPtvIJQkNYLXgEOANxPUvho4oSDr2Q+YCOyRoPY1wAinkiSVi4FQktQoXgT2B/6ZoPYEYHDO69cbmATslaD2jcCpTiFJMhBKklTvoXAf4K0EtScRnmyahz4xtO2ToPYtwPFOHUkyEEqSVAYvAYcSXk2RtSnAgTVen97AlcCgBLUnA8e0W44kyUAox0CS6t7TwEHA+wlqTwf2reG6/AQ4KkHdqSx+Gexcp40SqeCDRaS8VH3vSP5abIEk5eJJoBl4J0HtycC3arAOE1h0Bi9L9wNDnSKq1QGpLciVJyecAPSyDbmy/5KUn0eAY4EPM67bB7gD2DXhZx9PmqebPgQcAcxzeqidHomPhQyF+QbynrahYfVsIlza8gbhTJVnC9OptNvYdQdaYyB/wtaUzizg8ngw1b1BdnLVuK4thIdP7F3idZ0IzAAWxL83NcAYV+I2ax1gJNC/ZOv3UAyFd2Vctzfh5fCDCGcjs3QZMDxBL34JHFbSMHgf4Yxqbxa9iLsbvhR9Rdv2HnHb/nzC5bwHjIrbmAUsekm6x6VptcYg+C5p7qmulZnA6Lg/VsfNJ/zy8tkm4NX4JSkb7wA/a+D136XkgfDXwLQGHdv1E4WQIrib8ITQG8j24Slrx/kyEHg2o5pjgDMT9OBx4GDKe6/gLOBBd1GFNcMWqJPeittwdZLXDEvZq7j+pdbIv4HsUfL9xm3AsAR1142hcNsMal1AOEubtacJZwY/KPH4ekmcVE7dbYGBUDIwuGGupbYGHtuWBlj/yaS5L68/4RaNrbtQ49z4lbVnCK/hmF3ysfXyQ8n9sgyEUk20umE28Jb4gLoR9hs/BU5NUHfDGAq36MT3fo9wdjBrLwBHEi65ctskqR55D7CBUJIbZilz1wAjEtTdnPDwmk1X4ntOJzyoKmuvEN5f+LrDLUkGQkmStLjxwFkJ6m4J3ANs0oH/ezLhxfNZexnYN4ZCSZKBUJIkLcXlwPkJ6g4AphIuI12W44BrEyz7FcKrMP7q8EqSDISSJC3fKOCiBHW3A35OeJ3Hko4i3MuYtb8BRwN/clglSQZCSZI65lzS3Me301JCYTNwS4JlvUl41+LzDqckyUAoSdLKOYs09/PtCtwK9AYOBK5LsIy3CZegPuswSpLaa7IFkiR12HeBVYETM667O/Aw8PkYDLM0BxgKPOrwSZIMhJIkdc1QwhU2x2dcd4cEn/VD4CTgAYdNkrQ0XjIqSdLKOwGYXPDPOBc4BpjucEmSDISSJGVrMOF9gkU0j3BZ670OkyRpeVJfMno+sA5QAVrqNID2ILyz6QqniyRpCQfE0LVfwT7XcOB2h0d15BRgU2B+PPZqi19Kpwr0IryGZoLtMBCmchzwuRL06TcGQknSMhwRw9e3C/J5TgZudlhUR9YgvB9ze1uRiyeBaYR7jtWAUp+xaylJnz51qkiSluFjwvv9ZhTgs5wKXO+QqA7NtwW5acWzsQbChCol6VPFqSJJWo65wKCcQ+Fw4BqHQh5rSSpSIJQkqRGsDnwENANP5bD8M4ErHQZJkoFQkqTa+zj++R7h6aPP1XDZ5wDjHAJJkoFQkqT8vQkcBMyswbLOA8bYckmSgVCSpOJ4C9gf+G3CZVwCjLbVkiQDoSRJxTOXRZeSpvAvWyxJMhBKklQ8awHTgV0SLmM84Z2DkiQZCCVJKojewCRgtxos61rgeFsuSTIQSpJUDLcCe9dweROBI227JMlAKElSvqYC++UUQg+1/ZKkogXCakn6VHWqSJJWYBJwWI7LvwE40GGQx1qy9ypSIOxZkj71cqpIklYQBgfn/Bn6ALeQzxlKqSsqwCq2ITc9bUFja0pcfwqwbvxBb41/1psewCyniiRpGa4rQBhcaHXgZmAIcJ9DozrRBswA5gCfxr9X6vS4sZ60xjA4014bCFM6yxZLkkrsauCkgn2mfoTLR/8DPOoQqQ58DPzQNkj58KEykiR1zqXAsIJ+tvUIZwp3dJgkSQZCSZKydTHFvwqmPzAN2N7hkiQZCCVJysa5wA8S1H0N+DDjmhsQ7uff1mGTJBkIJUnqmpHABQnqzgT2jPWztgnh6aMDHD5JkoFQkqTOOQMYk6DuH4HDgTeA64ERCZaxFXA7sKXDKEkyEEqStHJOA8YlqPsycDDwSrt/G0+4LDVrA2Io3MzhlCQZCCVJ6pihwJUJ6r4JNC8RBhe6iDSP4d8GmAys77BKkgyEkiQt35GEyzizNptwZnDmcv7PxcDoBMvennCmcG2HV5JkIJQkaekOAa5KFAa/A7zQgf97HuES0qztHEPhZx1mSTIQSpKkxQ0CbgT6Zlz3feCgDobBhUYA1yZYx12Bm4B+DrckGQglSVqRKtDWAOs5ELgDWD3junNjGHy6E987jDT3Me4Zg28jqPgjLEkGQknqqrYGXvemBjio3gOYmKDuXMIlqE90ocbwRJ9tIHB3ggAsSTIQSlLpLGjgdf+UcJawrHYHbgXWShAGjwAezqDWicCURKGw7GcKW9x8SdL/ayI8enqLeJDj5RRpw3db/KrEv1eA3wMf2R6pbgwAdmTR2bJWoHvJ17kSD6b7A6uVdB2/DtyWIAwCDAEeyLDeEfHP5hg2e2dU95AY+A8r6RhvCHwF6LPE/rjN459lao3bOgivR5mdcFlfjmPTyqITFlWHIKkq0AP4gOU/8VgNEAiPJjzaWvloBqbaBqlunBW/VB47xO1wijB4AHBPgronx3A+MOO6hwKfxBBbxv1ts9O9044inEFPYS3gx8AutjkXjxJ+ETTHVjSmbsB825CrT2yBJOXmi8AkwtnPrA1OFAYhnBk8DngwQe1jgBucGlpCyvun5wOr2OLcNJkHDISejs9Xd1sgSbnYOga2zRLUPhaYnPjzf0C4yucXCWqfCFztFFGNVAmXiiq/sO9l0w0eCCVJajRbAdOBjRLUPgW4uUbr8X4MhTPi37O8J30YcJlTRWqYUC4DoSRJDWEDwnsGN09Q+/vAdTVen3cJZ/SeIjyUI0tnAhc6ZSTJQChJUhlsTLjvbqsEtc8kvzNqbwCH07mX3q/IOcAop44kGQglSapn6wLTCA+Sydq5wLic1+8twpMgn09Q+zzgbKeQJBkIJUmqR+sBdxLeQ5e1UcBFBVnP12MofClB7bHAGU4lSTIQSpJUT9YhvGdwpwS1LwPOL9j6vhpD4WsJao8DRjilJMlAKElSPegHTAG+kaD2lYSHyBTRi8ABwN8T1L4COMmpJUkGQkmSim4ysHuCuhOA4QVf91kxFP4jQe3rgCFOL0kyEEqSVERrAHcBeyeofRMwtE768DvC00dnJ+pDs1NNkgyEkiQVSW9gIuHsWNZuA46rs348HXvxXoLa1wAHOuUkyUAoSVIR9AOuAg5NUPte6vfeuWdiT97OuG5fwuWzA516kmQglCQpb6MJT9jM2iPA0cBHddybx4ATyf5M4WcIZ2R3dvpJUv35H044Mc7Dmsv1AAAAAElFTkSuQmCC"></div>
-<div class="bar" id="art"><label><input type="checkbox" value="Garantie">Garantie</label><label><input type="checkbox" value="Kulanz">Kulanz</label><label><input type="checkbox" value="bezahlter Service">bezahlter Service</label><label><input type="checkbox" value="Transportschaden">Transportschaden</label></div>
-<div class="body">
-<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><a class="btn sec2 small" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen" style="text-decoration:none;display:inline-block">🏠 Start</a><a class="btn sec2 small" data-go id="planbtn" href="planer.html" title="Zum Tourenplaner wechseln – der Bogen bleibt, wie er ist" style="text-decoration:none;display:inline-block;margin-right:auto">🗓 Zum Planer</a><button class="btn sec2 small" id="themebtn" type="button" title="Hell-/Dunkelmodus wechseln">🌙 Dunkel</button><button class="btn small" id="prevbtn" type="button">Vorschau zum Unterschreiben</button><button class="btn sec2 small" id="openf" type="button">Bogen öffnen</button><button class="btn sec2 small" id="newsheet" type="button">Neuer Bogen</button><input type="file" id="loadf" accept=".json,application/json" hidden></div>
-<div style="margin:10px 0 4px"><div style="font-size:14px;color:var(--mut);margin-bottom:4px">Fall einfügen (Zeile aus deiner Liste, mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.)</div><textarea id="fallin" style="min-height:70px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:14px"></span></div></div>
+<div class="nav4"><a class="btn sec2" data-go id="planbtn" href="planer.html" title="Zum Tourenplaner wechseln – der Bogen bleibt, wie er ist">🗓 Zum Planer</a><button class="btn sec2" id="openf" type="button">Bogen öffnen</button><button class="btn sec2" id="newsheet" type="button">Neuer Bogen</button><input type="file" id="loadf" accept=".json,application/json" hidden><span class="sp"></span><span id="saved" role="status"></span><button class="btn sec2" id="dirbtn" type="button">Speicherordner wählen</button><button class="btn sec2 small" id="dirclr" type="button" hidden title="Wieder normale Downloads nutzen">✕</button>
+<div class="mn"><button class="btn sec2" id="morebtn" type="button" aria-expanded="false">Mehr ▾</button><div class="ml4" id="moremenu" hidden>
+<button class="btn" id="fallbtn" type="button">📥 Fall aus der Liste einfügen</button>
+<button class="btn" id="statusbtn" type="button" title="Status umschalten">Status: offen</button>
+<button class="btn" id="themebtn" type="button" title="Hell-/Dunkelmodus wechseln">🌙 Dunkel</button>
+<a class="btn" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠 Start</a>
+<button class="btn" id="listsave" type="button" title="Material, Betriebe, Textbausteine … als Datei sichern">💾 Listen sichern</button>
+<button class="btn" id="listload" type="button" title="Beim Laden werden die Listen auf diesem Gerät durch die Listen aus der Datei ersetzt.">📂 Listen laden (ersetzt die jetzigen)</button><input type="file" id="listf" accept=".json,application/json" hidden>
+</div></div></div>
+<div class="tabs" role="tablist"><button type="button" class="tab on" id="tab1" role="tab"><span class="sn">1</span><span><b>Beim Kunden</b><small></small></span></button><button type="button" class="tab" id="tab2" role="tab"><span class="sn">2</span><span><b>Für den Innendienst</b><small></small></span></button></div>
+<section class="part" id="part1">
+<div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
+<div class="sec">Kunde und Gerät</div>
+<div class="kd"><div><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn">Ändern ▾</button></div>
+<div id="kfields" hidden>
 <div class="cols">
 <div><div class="sec">Endkundenadresse</div>
 <div class="row"><span>Name</span><input type="text" id="ek_name" autocomplete="name"></div>
@@ -80,54 +121,64 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="row"><span>Typbezeichnung</span><input type="text" id="typ"></div>
 <div class="row"><span>Ausführung/Farbe</span><input type="text" id="farbe"></div>
 <div class="row"><span>Anbau/Blendrahmen</span><input type="text" id="anbau"></div>
+<div class="sec">Art des Einsatzes</div>
+<div class="art4" id="art"><label><input type="checkbox" value="Garantie"><span>Garantie</span></label><label><input type="checkbox" value="Kulanz"><span>Kulanz</span></label><label><input type="checkbox" value="bezahlter Service"><span>bezahlter Service</span></label><label><input type="checkbox" value="Transportschaden"><span>Transportschaden</span></label></div>
+</div>
 <div id="hosbar" hidden style="margin:16px 0 4px;padding:12px 14px;border:2px solid #f0a73a;border-radius:8px"><div id="hosbtns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><div id="hosmsg" role="status" style="font-size:14px;margin-top:8px" hidden></div></div>
-<div class="sec">Notizen</div>
-<div class="row"><span>Uhrzeit von / bis</span><div style="display:flex;gap:8px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div></div>
+<div class="sec">Uhrzeit von / bis</div>
+<div style="display:flex;gap:10px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div>
+<div class="sec">Was wurde gemacht?</div>
 <textarea id="notes" aria-label="Notizen"></textarea>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tplsel" aria-label="Textbaustein wählen" style="flex:1;min-width:160px;width:auto"></select><button class="btn sec2 small" id="tpladd" type="button">In Notizen einfügen</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="tplnew" placeholder="Neuen Textbaustein in die Auswahlliste aufnehmen" style="flex:1;min-width:160px;width:auto"><button class="btn sec2 small" id="tplsave" type="button">+ Zur Liste</button><button class="btn sec2 small" id="tpldel" type="button">Gewählten aus Liste löschen</button></div></div>
 <div class="sec">Fotos</div>
 <input type="file" id="pic" accept="image/*" multiple hidden>
 <button class="btn sec2" id="addpic" type="button">Fotos aufnehmen / hinzufügen</button>
 <div id="thumbs"></div>
-<div class="cols" style="margin-top:22px">
-<div class="row" style="grid-template-columns:90px 1fr"><span>Ort, Datum</span><input type="text" id="ort"></div>
-<div><div class="row" style="grid-template-columns:1fr"><span>Unterschrift – Kunde (mit Finger oder Stift)</span></div>
+<div class="sec">Unterschrift</div>
+<div class="row"><span>Ort, Datum</span><input type="text" id="ort"></div>
+<div id="sigbox" hidden><span class="gutt">✓ Der Kunde hat unterschrieben</span>
 <canvas class="sig" id="sig" width="600" height="180"></canvas>
 <button class="btn sec2 small" id="clr" type="button" title="Unterschrift löschen" aria-label="Unterschrift löschen" style="display:block;margin:4px 0 0 auto;width:30px;height:30px;padding:0;border-radius:50%;background:#fff;color:#777;border:1px solid #bbb;font-size:15px;line-height:1">✕</button></div>
-</div></div>
-<div class="body" style="padding-top:0"><div class="sec">Interner Bericht (nur für den Innendienst)</div>
+<div class="need" id="need1"></div>
+<button type="button" class="btn go" id="prevbtn">Kunde unterschreibt</button>
+<div class="sec">PDF an den Kunden</div>
+<div class="lead">Geht an: <b id="tok"></b> <button type="button" class="lnk" id="tokbtn">Ändern</button></div>
+<div class="lead" style="margin-top:12px">Video-Anleitungen mitschicken (nur wenn gewünscht):</div>
+<div id="vids" style="display:grid;gap:8px;margin:8px 0 0">
+<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Richtig anheizen</span><label><input type="checkbox" value="anheizen|ECKA">ECKA</label><label><input type="checkbox" value="anheizen|HAKA">HAKA</label><label><input type="checkbox" value="anheizen|UKA">UKA</label></div>
+<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Kaminscheibe reinigen</span><label><input type="checkbox" value="scheibe|ECKA">ECKA</label><label><input type="checkbox" value="scheibe|HAKA">HAKA</label><label><input type="checkbox" value="scheibe|UKA">UKA</label></div>
+</div>
+<button type="button" class="btn sec2 wide" id="mail">Per E-Mail an Kunden senden</button>
+<div id="warnk" role="alert" style="font-size:15px;margin-top:8px"></div>
+<button type="button" class="btn sec2 wide" id="next2">Weiter zu Teil 2: Für den Innendienst ▸</button>
+</section>
+<section class="part" id="part2" hidden>
+<div class="lead" style="margin-top:14px">Diesen Teil sieht der Kunde nicht.</div>
 <div class="row blk" style="margin-top:14px"><span>Grund der Reklamation</span><textarea id="grund" aria-label="Grund der Reklamation" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Punkt"></textarea></div>
 <div class="ehd">Einsatz</div>
 <div class="ein">
 <label class="ef"><span>Techniker</span><input type="text" id="tech" value="Aaron Schmid"></label>
 <label class="ef"><span>Datum Ortstermin</span><input type="date" id="tdat"></label>
-<div class="ef"><span>Arbeitszeit</span><div class="ev"><input type="text" id="std" inputmode="decimal" aria-label="Arbeitszeit in Stunden" placeholder="–"><b id="stdu">Stunden</b></div><small>Wird aus der Uhrzeit bei den Notizen berechnet</small></div>
+<div class="ef"><span>Arbeitszeit</span><div class="ev"><input type="text" id="std" inputmode="decimal" aria-label="Arbeitszeit in Stunden" placeholder="–"><b id="stdu">Stunden</b></div><small>Wird aus „Uhrzeit von / bis“ berechnet</small></div>
 <div class="ef"><span>Anfahrt</span><div class="ev"><input type="text" id="km1" inputmode="decimal" aria-label="Anfahrt einfach in km" placeholder="–"><b>km einfach</b></div><div class="ev eg"><i>Hin und zurück:</i><input type="text" id="km" readonly tabindex="-1" aria-readonly="true" aria-label="Hin und zurück in km" placeholder="–"><b>km</b><a class="btn sec2 small" id="maps" href="https://www.google.com/maps" target="_blank" rel="noopener">Route (Google Maps)</a></div></div>
 </div>
 <div class="row blk"><span>Material</span><textarea id="mat" aria-label="Material" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Artikel"></textarea></div>
-<div class="row blk"><span>Anmerkung Techniker</span><textarea id="anm" aria-label="Anmerkung Techniker" rows="1" style="min-height:40px;overflow:hidden" placeholder="Weitere Anmerkungen, pro Zeile ein Punkt">Keine</textarea></div></div>
-<div class="send">
-<div class="acts" style="margin:0 0 6px;align-items:center"><button class="btn" id="savebtn" type="button">Speichern</button><span id="savemsg" role="status" aria-live="polite" style="font-size:14px;font-weight:700"></span><button class="btn sec2 small" id="statusbtn" type="button" title="Status umschalten">Status: offen</button><button class="btn sec2 small" id="dirbtn" type="button">Speicherordner wählen</button><button class="btn sec2 small" id="dirclr" type="button" hidden title="Wieder normale Downloads nutzen">✕</button></div>
-<div style="font-size:12px;color:var(--mut);margin-bottom:16px">Speichert automatisch in Google Drive: den Bogen in „Bogen-Dateien“, die PDF für den Kunden in „PDF Kunde“. Ohne Internet merkt sich der Bogen alles und lädt es später hoch.</div>
-<b>Video-Anleitungen in die Kunden-Mail</b>
-<div style="font-size:12px;color:var(--mut);margin:2px 0 6px">Angehakte Videos werden als Link in den Mailtext eingefügt (Strg+V). Gilt nur für die Mail an den Kunden.</div>
-<div id="vids" style="display:grid;gap:8px;margin-bottom:14px">
-<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Richtig anheizen</span><label><input type="checkbox" value="anheizen|ECKA">ECKA</label><label><input type="checkbox" value="anheizen|HAKA">HAKA</label><label><input type="checkbox" value="anheizen|UKA">UKA</label></div>
-<div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Kaminscheibe reinigen</span><label><input type="checkbox" value="scheibe|ECKA">ECKA</label><label><input type="checkbox" value="scheibe|HAKA">HAKA</label><label><input type="checkbox" value="scheibe|UKA">UKA</label></div>
-</div>
-<b>PDF an den Kunden senden</b>
-<div class="acts"><button class="btn sec2" id="prevbtn2" type="button">Vorschau zum Unterschreiben</button><button id="mail" type="button">Per E-Mail an Kunden senden</button></div>
-<div id="warnk" role="alert" style="font-size:14px;margin-top:8px"></div>
-<b style="display:block;margin-top:22px">Schlussbericht an den Innendienst senden</b><div style="font-size:12px;color:var(--mut);margin:2px 0 6px">Erstellt einen fertigen Mail-Entwurf (Text und Fotos, ohne PDF-Anhang) und öffnet ihn in Outlook.</div>
-<div class="row" style="grid-template-columns:150px 1fr"><span>Name Innendienst</span><input type="text" id="iname" value="Christian"></div>
-<div class="row" style="grid-template-columns:150px 1fr"><span>E-Mail Innendienst</span><input type="email" id="imail" inputmode="email" value="service@hoxter.de"></div>
-<div class="acts"><button id="imail_btn" type="button">Schlussbericht an Innendienst senden</button></div>
-<div id="warni" role="alert" style="font-size:14px;margin-top:8px"></div>
+<div class="row blk"><span>Anmerkung Techniker</span><textarea id="anm" aria-label="Anmerkung Techniker" rows="1" style="min-height:40px;overflow:hidden" placeholder="Weitere Anmerkungen, pro Zeile ein Punkt">Keine</textarea></div>
+<div class="need" id="need2"></div>
+<div class="lead" style="margin-top:16px">Geht an: <b id="toi"></b> <button type="button" class="lnk" id="toibtn">Ändern</button></div>
+<div id="ifields" hidden style="margin-top:10px">
+<div class="row"><span>Name Innendienst</span><input type="text" id="iname" value="Christian"></div>
+<div class="row"><span>E-Mail Innendienst</span><input type="email" id="imail" inputmode="email" value="service@hoxter.de"></div></div>
+<button type="button" class="btn go" id="imail_btn">Schlussbericht senden</button>
+<div class="hint4">Erstellt einen fertigen Mail-Entwurf mit Text und Fotos (ohne PDF-Anhang) und öffnet ihn in Outlook.</div>
+<div id="warni" role="alert" style="font-size:15px;margin-top:8px"></div>
+</section>
+<div class="foot4"><div class="acts" style="margin:0;align-items:center"><button class="btn sec2" id="savebtn" type="button" title="Speichert den Bogen und die PDF für den Kunden sofort">Jetzt speichern</button><span id="savemsg" role="status" aria-live="polite" style="font-size:14px;font-weight:700"></span></div>
+<div class="hint4">Der Bogen speichert sich von selbst in Google Drive. Ohne Internet merkt er sich alles und lädt es später hoch.</div>
 <div id="st" role="status" aria-live="polite"></div></div>
-<details style="padding:12px 28px;font-size:14px"><summary style="cursor:pointer;color:var(--mut)">Listen sichern und laden (Material, Betriebe, Textbausteine …)</summary><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sec2 small" id="listsave" type="button">Listen sichern</button><button class="btn sec2 small" id="listload" type="button">Listen laden</button><input type="file" id="listf" accept=".json,application/json" hidden></div><div style="margin-top:6px;color:var(--mut)">Beim Laden werden die Listen auf diesem Gerät durch die Listen aus der Datei ersetzt.</div></details>
 <div class="ft"><div><b>HOXTER GmbH</b><br>Haidmühlweg 5, 92665 Altenstadt an der Waldnaab<br>Tel.: +49(0)9602 944 7944<br>Email: service@hoxter.de<br>www.hoxter.de</div>
 <div><b>Ivo Bächer</b><br>technische Beratung<br>Zug- und Schornsteinberechnungen<br>Email: baecher@hoxter.de<br>Handy: +49(0)1737 465 814</div></div>
-<div style="padding:0 28px 14px;font-size:11px;color:var(--mut)">Version: HOXTER Bogen 2.0 · Web-App mit Google Drive, Stand 16.12.2026</div>
+<div style="padding:0 28px 14px;font-size:11px;color:var(--mut)">Version: HOXTER Bogen 2.0 · Web-App mit Google Drive, Stand 19.12.2026</div>
 </div>
 <div id="prev" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto"><div style="position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#555">Vorschau: Der Kunde unterschreibt unten</span><button class="btn" id="prevclose" type="button">Zurück zum Formular</button></div><div id="prevbody"></div></div></div>
 <div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
@@ -136,6 +187,39 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <script>
 const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
 const photos=[];
+/* ---- Zwei Teile (beim Kunden / Innendienst), „Mehr“-Menü und Hinweise, was noch fehlt ---- */
+var UI={tab:1,k:false,rev:0,sr:-1,at:0,ready:false};
+function uiTab(n){UI.tab=n;[1,2].forEach(i=>{$('part'+i).hidden=i!==n;$('tab'+i).classList.toggle('on',i===n);$('tab'+i).setAttribute('aria-selected',String(i===n))});
+ try{sessionStorage.setItem('hx_tab',String(n))}catch(e){}refreshMore();uiUpd()}
+function uiK(o){UI.k=o;$('kfields').hidden=!o;$('kbtn').textContent=o?'Zuklappen ▴':'Ändern ▾'}
+/* Zum Feld springen, egal in welchem Teil es steckt */
+function uiShow(id){const e=$(id),p=e.closest('.part');if(p&&p.hidden)uiTab(p.id==='part2'?2:1);if($('kfields').contains(e))uiK(true);if($('ifields').contains(e))$('ifields').hidden=false;
+ e.scrollIntoView({block:'center'});if(id!=='art')e.focus({preventScroll:true})}
+/* Anderer Bogen offen: unterschriebene gleich im Innendienst-Teil zeigen, Kundendaten nur aufklappen, wenn sie fehlen */
+function uiLoaded(first){if(!UI.ready)return;let n=sigData()?2:1;if(first){try{n=+sessionStorage.getItem('hx_tab')||n}catch(e){}}
+ uiK(!($('ek_name').value.trim()&&$('ek_plz').value.trim()));$('fallbox').hidden=true;$('warnk').textContent=$('warni').textContent='';clearMail('k');clearMail('i');document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));uiTab(n)}
+function uiNeed(box,l,good){box.textContent='';box.classList.toggle('gut',!l.length);if(!l.length){box.textContent=good;return}
+ box.append('Es fehlt noch: ');l.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=x[0];b.onclick=()=>uiShow(x[1]);box.append(i?', ':'',b)})}
+function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData(),l1=missing('k',true),l2=missing('i',true);
+ if(!V('ek_name'))l1.unshift(['Name des Kunden','ek_name']);
+ const form=l1.filter(x=>x[1]!=='prevbtn'),short=l=>l.length>2?'Es fehlen noch '+l.length+' Angaben':'Es fehlt noch: '+l.map(x=>x[0].replace(/ \(.*/,'')).join(', '),done=bogenStatus==='erledigt';
+ [[1,l1,'Alles fertig'],[2,done?[]:l2,done?'Erledigt':'Bereit zum Senden']].forEach(([n,l,g])=>{const t=$('tab'+n),ok=!l.length;t.classList.toggle('ok',ok);t.querySelector('.sn').textContent=ok?'✓':n;t.querySelector('small').textContent=ok?g:short(l)});
+ uiNeed($('need1'),form,sg?'✓ Alles ausgefüllt':'✓ Alles ausgefüllt, der Kunde kann unterschreiben');uiNeed($('need2'),l2,'✓ Alles da, der Schlussbericht kann raus');
+ $('kd1').textContent=V('ek_name')||'Noch kein Kunde eingetragen';$('kd2').textContent=[[V('ek_str'),V('ek_plz')].filter(Boolean).join(', '),V('ek_tel')].filter(Boolean).join(' · ');
+ const a=getArts(),k3=$('kd3');k3.textContent=[V('typ'),a.join(', '),V('ob_name')].filter(Boolean).join(' · ');if(!a.length&&V('ek_name')){const f=document.createElement('span');f.className='f';f.textContent=(k3.textContent?' · ':'')+'Garantie, Kulanz …?';k3.append(f)}
+ $('tok').textContent=V('ek_mail')||'noch keine E-Mail-Adresse';$('tokbtn').textContent=V('ek_mail')?'Ändern':'Eintragen';$('toi').textContent=[V('iname'),V('imail')].filter(Boolean).join(', ');
+ $('sigbox').hidden=!sg;const pb=$('prevbtn'),mb=$('mail');pb.textContent=sg?'Vorschau mit Unterschrift ansehen':'Kunde unterschreibt';
+ [[pb,!sg],[mb,sg]].forEach(([b,g])=>{b.classList.toggle('go',g);b.classList.toggle('sec2',!g);b.classList.toggle('wide',!g)});uiSaved()}
+function uiSaved(){const s=$('saved'),on=/^✓/.test($('dirbtn').textContent);$('dirbtn').hidden=on;let t='',w=false;
+ if(on){if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))t='✓ Google Drive';else if(UI.sr===UI.rev)t='✓ Gespeichert';else if(!navigator.onLine){t='Kein Internet, wird später gespeichert';w=true}else if(Date.now()-UI.at<30000)t='Speichert …';else{t='Noch nicht gespeichert';w=true}}
+ if(s.textContent!==t)s.textContent=t;s.classList.toggle('w',w)}
+function uiMenu(o){$('moremenu').hidden=!o;$('morebtn').setAttribute('aria-expanded',String(o))}
+function uiStart(){UI.ready=true;
+ $('tab1').onclick=()=>uiTab(1);$('tab2').onclick=()=>uiTab(2);$('next2').onclick=()=>{uiTab(2);window.scrollTo(0,0)};
+ $('kbtn').onclick=()=>uiK(!UI.k);$('tokbtn').onclick=()=>uiShow('ek_mail');$('toibtn').onclick=()=>{$('ifields').hidden=!$('ifields').hidden};
+ $('morebtn').onclick=()=>uiMenu($('moremenu').hidden);document.addEventListener('click',e=>{if(!e.target.closest('#morebtn'))uiMenu(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')uiMenu(false)});
+ $('fallbtn').onclick=()=>{uiTab(1);$('fallbox').hidden=!$('fallbox').hidden;if(!$('fallbox').hidden){$('fallbox').scrollIntoView({block:'nearest'});$('fallin').focus()}};
+ setInterval(uiSaved,2000);uiLoaded(true)}
 // Auswahl Garantie/Kulanz/Service: nur eine
 
 // Fotos
@@ -211,7 +295,7 @@ const fidFor=n=>pin.n===n?pin.id:'';
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('hxbogen',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function idbGet(k){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>ok(t.result);t.onerror=()=>no(t.error)})}
 async function idbSet(k,v){const d=await idb();return new Promise((ok,no)=>{const t=d.transaction('kv','readwrite'),o=t.objectStore('kv');if(v===undefined)o.delete(k);else o.put(v,k);t.oncomplete=()=>ok();t.onerror=()=>no(t.error)})}
-function updStatus(){const b=$('statusbtn');if(!b)return;b.textContent='Status: '+bogenStatus;b.style.color=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200';b.style.borderColor=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200'}
+function updStatus(){uiUpd();const b=$('statusbtn');if(!b)return;b.textContent=bogenStatus==='erledigt'?'✓ Erledigt – wieder auf „offen“ stellen':'○ Noch offen – auf „erledigt“ stellen';b.style.color=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200';b.style.borderColor=bogenStatus==='erledigt'?'#1b7a2f':'#8a5200'}
 function updDir(){$('dirbtn').textContent=dirH?'Ordner: '+dirH.name+' (\u00e4ndern)':'Speicherordner w\u00e4hlen';$('dirclr').hidden=true}
 async function dirPerm(h,ask){let p=await h.queryPermission({mode:'readwrite'});if(p==='granted')return true;if(!ask)return false;p=await h.requestPermission({mode:'readwrite'});return p==='granted'}
 /* Bogen speichern: immer in die geöffnete Datei, nacheinander, und nie eine Unterschrift unbemerkt ersetzen */
@@ -255,8 +339,8 @@ async function dropOld(){if(pendingOld&&dirH&&pendingOld!==bogenFile){try{const 
 function adopt(name,fid){pin={n:fid?name:'',id:fid||''};moved=null;sigCleared='';bogenFile=name;bogenLocked=true;const m=/^(\d{4}-\d{2}-\d{2})/.exec(name);bogenDate=m?m[1]:'';lastJson='';lastNameWritten=name;pendingOld=''}
 function pdfBase(){return (bogenFile||computeName()).replace(/\.json$/i,'')}
 async function autoFile(force,lock){if(!dirH)return;if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))return;
- try{const nm=await reserveName(!!lock);if(nm!==bogenFile)return;const j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force)return;
-  if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;await dropOld();termStatus()}}catch(e){}}
+ try{const nm=await reserveName(!!lock);if(nm!==bogenFile)return;const rv=UI.rev,j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force){UI.sr=rv;uiSaved();return}
+  if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;UI.sr=rv;uiSaved();await dropOld();termStatus()}}catch(e){}}
 async function termStatus(){if(!bogenTermin)return;return termRec(bogenTermin,{file:bogenFile,status:bogenStatus,name:$('ek_name').value.trim(),at:Date.now()})}
 async function termRec(tid,rec){try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');m[tid]=rec;localStorage.setItem('hx_termin_status',JSON.stringify(m))}catch(e){}if(dirH){try{if(!(await dirPerm(dirH,false)))return;let m={};try{m=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{}}catch(e){}m[tid]=rec;await writeFile(null,'bogen_status.json',new Blob([JSON.stringify(m)],{type:'application/json'}),false)}catch(e){}}}
 function queueFile(){clearTimeout(fT);fT=setTimeout(autoFile,4000)}
@@ -320,7 +404,7 @@ function flash(kind,msg,ok){const e=$(kind==='k'?'warnk':'warni');if(e){e.textCo
 async function sendInternal(){flash('i','',true);clearMail('i');
  if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
  const to=$('imail').value.trim();
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('i','Bitte die E-Mail-Adresse des Innendienstes eintragen.',false);$('imail').focus();return}
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('i','Bitte die E-Mail-Adresse des Innendienstes eintragen.',false);uiShow('imail');return}
  if(!gate('i'))return;
  const rep=report(),lines=rep,bi=await bogenImage(),rn=await reserveName(true),r=await make(true);if(!r){flash('i','Die PDF konnte nicht erstellt werden.',false);return}
  const subj='Service Fa. '+$('ob_name').value.trim().replace(/^((fa|bv)(\.\s*|\s+))+/i,'')+' BV '+$('ek_name').value.trim().replace(/^((fam(ilie)?|herr|frau|hr|fr|bv)(\.\s*|\s+))+/i,'').split(/\s+/).pop();
@@ -372,7 +456,7 @@ async function giveMail(k,eml,en){clearMail(k);
 async function sendCustomer(){flash('k','',true);clearMail('k');
  if(dirH){try{await dirPerm(dirH,true)}catch(e){}}
  const to=$('ek_mail').value.trim();
- if(to&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('k','Die E-Mail-Adresse des Kunden ist ungültig. Bitte prüfen.',false);$('ek_mail').classList.add('miss');$('ek_mail').focus();return}
+ if(to&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){flash('k','Die E-Mail-Adresse des Kunden ist ungültig. Bitte prüfen.',false);$('ek_mail').classList.add('miss');uiShow('ek_mail');return}
  if(!gate('k'))return;
  const rn=await reserveName(true),r=await make();if(!r){flash('k','Die PDF konnte nicht erstellt werden.',false);return}
  const eml=await buildEml(to,'Abschlussbericht Hoxter GmbH',custLines().concat([''],SIG),r.blob,r.name),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
@@ -394,7 +478,7 @@ function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.get
   if(del.classList.contains('hid')||host.classList.contains('hid'))sel.value=''};
  add.onclick=()=>{const v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
  del.onclick=()=>{const i=sel.selectedIndex-1;if(i<0)return;arr.splice(i,1);sv();draw()};
- host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
+ host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
 /* Anderer oder neuer Bogen: keine Auswahl vom letzten Bogen stehen lassen */
 function clearPicks(){Object.keys(reg).forEach(k=>{if(reg[k].clr)reg[k].clr()});$('obsel').value='';$('tplsel').value=''}
 mkList('grund','hx_l_grund',true);mkList('mat','hx_mats',true);mkList('typ','hx_l_typ',false);mkList('farbe','hx_l_farbe',false);mkList('anbau','hx_l_anbau',false);
@@ -446,29 +530,33 @@ async function initDb(){let d=null;try{d=await claude.use('db')}catch(e){}
  },()=>{})}
 initDb();
 let warned='',warnT=0;
-function gate(kind){const m=[],ids=[],add=(t,...x)=>{m.push(t);ids.push(...x)};
- document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));
- if(!signed)add('Unterschrift','sig');
- if(!getArts().length)add('Service-Fall','art');
+/* Was fehlt noch? Für die Hinweise in beiden Teilen und für die Prüfung vor dem Senden: [Text, Feld, …] */
+function missing(kind,soft){const r=[],add=(...x)=>r.push(x);
+ if(!signed&&!(soft&&sigWait))add('Unterschrift','prevbtn');
+ if(!getArts().length)add('Art des Einsatzes (Garantie, Kulanz …)','art');
  if(kind==='i'&&!$('grund').value.trim())add('Grund der Reklamation','grund');
  if(kind==='k'&&!$('ek_mail').value.trim())add('Kunden-E-Mail','ek_mail');
  if(kind==='i'&&!photos.length)add('Fotos','addpic');
- if(kind==='k'&&(!$('t1').value||!$('t2').value))add('Uhrzeiten (von/bis)','t1','t2');
+ if(kind==='k'&&(!$('t1').value||!$('t2').value))add('Uhrzeiten (von/bis)',...($('t1').value?['t2','t1']:['t1','t2']));
  if(kind==='i'&&!$('std').value.trim())add('Arbeitszeit','std');
  if(kind==='i'&&$('km')&&!$('km').value.trim())add('Kilometer','km');
  if(kind==='i'&&$('mat')&&!$('mat').value.trim())add('Material','mat');
+ return r}
+function gate(kind){const l=missing(kind),m=l.map(x=>x[0]),ids=l.flatMap(x=>x.slice(1));
+ document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));
  const k=kind+m.join();
+ if(kind==='k'&&ids.some(i=>$('kfields').contains($(i))))uiK(true);
  if(m.length&&(warned!==k||Date.now()-warnT<1500)){if(warned!==k)warnT=Date.now();warned=k;ids.forEach(i=>$(i).classList.add('miss'));flash(kind,'Es fehlt noch: '+m.join(', ')+'. Zum Senden trotzdem nochmal tippen.',false);return false}
  warned='';return true}
 document.addEventListener('input',e=>{if(e.target&&e.target.classList)e.target.classList.remove('miss');const a=e.target.closest&&e.target.closest('#art');if(a)a.classList.remove('miss')});
 document.addEventListener('change',e=>{const a=e.target.closest&&e.target.closest('#art');if(a)a.classList.remove('miss')});
-$('sig').addEventListener('pointerdown',()=>$('sig').classList.remove('miss'));
+$('sig').addEventListener('pointerdown',()=>$('prevbtn').classList.remove('miss'));
 const DF=['ek_name','ek_str','ek_plz','ek_tel','ek_mail','ob_name','ob_str','ob_plz','ob_tel','typ','farbe','anbau','notes','ort','grund','tech','tdat','km1','km','t1','t2','std','mat','anm'];
 let dT=0;
 let draftAt=0;
 function saveDraft(){queueFile();draftAt=Date.now();const f={};DF.forEach(k=>f[k]=$(k).value);const d={at:draftAt,np:0,vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,bi:fidFor(bogenFile),art:getArts(),sig:sigData(),photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{sessionStorage.removeItem('hx_draft')}catch(x){}}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){idbSet('draft',{at:d.at,bf:d.bf,termin:d.termin,photos:photos.slice()}).catch(()=>{});try{d.np=photos.length;d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));}catch(x){}}}
 let dPend=false;
-function queueSave(){dPend=true;clearTimeout(dT);dT=setTimeout(()=>{dPend=false;saveDraft()},700)}
+function queueSave(){UI.rev++;UI.at=Date.now();uiUpd();dPend=true;clearTimeout(dT);dT=setTimeout(()=>{dPend=false;saveDraft()},700)}
 /* Beim Verlassen der Seite nichts verlieren */
 function flushDraft(){if(dPend){dPend=false;clearTimeout(dT);saveDraft()}}
 window.addEventListener('pagehide',flushDraft);
@@ -580,7 +668,7 @@ async function bogenImage(){const host=document.createElement('div');host.style.
 let sigAnchor=null;
 function openPrev(){autoFile(true,true);$('prevbody').innerHTML=bogenHtml(false);sigAnchor=$('sig').previousElementSibling;$('prevsig').append($('sig'),$('clr'));$('prev').style.display='block';document.body.style.overflow='hidden';$('prev').scrollTop=0}
 function closePrev(){if(sigAnchor){sigAnchor.after($('sig'));$('sig').after($('clr'))}$('prev').style.display='none';document.body.style.overflow='';$('prevbody').textContent='';queueSave()}
-$('prevbtn').onclick=$('prevbtn2').onclick=openPrev;$('prevclose').onclick=closePrev;
+$('prevbtn').onclick=openPrev;$('prevclose').onclick=closePrev;
 function parseFall(txt){txt=txt.replace(/\[([^\]]*)\]\(mailto:[^)]*\)/gi,'$1');const L=txt.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(name|beschreibung)$/i.test(s)),cnt=s=>s.split(',').length,o={};
  const nameL=L.find(l=>/\bBV\b/i.test(l)&&cnt(l)<3);let descL=L.find(l=>l!==nameL&&cnt(l)>=3);if(!descL&&L.length===1&&cnt(L[0])>=3)descL=L[0];
  if(nameL){const m=/^(.*?)\s*\bBV\b\s+(.*)$/i.exec(nameL);if(m){const fa=m[1].trim();if(fa&&!/^service$/i.test(fa))o.ob_name=fa}}
@@ -603,12 +691,12 @@ $('fallok').onclick=()=>{const o=parseFall($('fallin').value),done=[];
  if(o.art){setArts(o.art);done.push('art')}
  queueSave();
  if(done.length){$('fallst').textContent='Fall übernommen ('+done.length+' Felder). Bitte kurz prüfen.';$('fallin').value=''}else $('fallst').textContent='Nichts erkannt. Erwartet: Zeile mit BV, dann Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.'};
-async function saveBogen(){const nm=await reserveName(true);await save(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),nm,'Bogen-Dateien');lastJson=JSON.stringify(snapshot());lastNameWritten=nm;await dropOld();return moved&&moved.from===nm?moved.to:nm}
+async function saveBogen(){const nm=await reserveName(true);await save(new Blob([JSON.stringify(snapshot())],{type:'application/json'}),nm,'Bogen-Dateien');lastJson=JSON.stringify(snapshot());lastNameWritten=nm;if(lastWhere==='ordner')UI.sr=UI.rev;uiSaved();await dropOld();return moved&&moved.from===nm?moved.to:nm}
 async function saveLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});await save(new Blob([JSON.stringify({v:1,lists:o})],{type:'application/json'}),'Listen_'+new Date().toISOString().slice(0,10)+'.json')}
 $('listsave').onclick=async()=>{try{await saveLists();st('Listen gesichert.')}catch(e){st('Die Listen wurden nicht gespeichert.')}};
 $('listload').onclick=()=>$('listf').click();
 $('listf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.lists)throw new Error('x');let n=0;LK.forEach(k=>{if(reg[k]&&Array.isArray(d.lists[k])){reg[k].set(d.lists[k]);push(k,d.lists[k]);try{localStorage.setItem(k,JSON.stringify(d.lists[k]))}catch(x){}n++}});st('Listen geladen: '+n+' Listen ersetzt.')}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
-function mkPen(target,list,title){const pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title=title||'Auswahlliste bearbeiten';pen.setAttribute('aria-label',pen.title);pen.onclick=()=>list.forEach(e=>e.classList.toggle('hid'));target.append(' ',pen);list.forEach(e=>e.classList.add('hid'))}
+function mkPen(target,list,title){const pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title=title||'Auswahlliste bearbeiten';pen.setAttribute('aria-label',pen.title);pen.onclick=()=>list.forEach(e=>e.classList.toggle('hid'));target.append(' ',pen);list.forEach(e=>e.classList.add('hid'))}
 {const box=$('obsel').parentElement;mkPen(box.previousElementSibling,[box])}
 {const box=$('tplnew').parentElement;mkPen($('tplsel').parentElement,[box])}
 const moreGroups=[];
@@ -644,7 +732,7 @@ document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
  DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';$('anm').value='Keine';
- document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
+ document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();uiLoaded();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
  /* eigener Entwurf dieses Fensters; derselbe Bogen aus einem anderen Fenster nur, wenn er neuer ist */
@@ -724,6 +812,7 @@ function startFromTermin(t){
  upMaps();upOrt();queueSave();refreshMore();
  bogenTermin=String(t.id||'');if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)){$('tdat').value=t.date}
  queueSave();autoFile(true);
+ uiLoaded();
  st('Bogen aus Tourenplaner-Termin angelegt: '+(o.ek_name||'Kunde'));
  window.scrollTo(0,0);
 }
@@ -758,10 +847,11 @@ document.getElementById('vids').addEventListener('change',()=>{syncVidNote();que
 
 try{if(!window.name)window.name='hoxter_bogen'}catch(e){}
 
-{const _ad=applyDraft;applyDraft=function(d){_ad(d);if(!$('anm').value.trim())$('anm').value='Keine'}}
+{const _ad=applyDraft;applyDraft=function(d){_ad(d);if(!$('anm').value.trim())$('anm').value='Keine';uiLoaded()}}
 $('anm').addEventListener('focus',()=>{if($('anm').value.trim()==='Keine')$('anm').select()});
 $('anm').addEventListener('blur',()=>{if(!$('anm').value.trim()){$('anm').value='Keine';try{queueSave()}catch(e){}}});
 if(!$('anm').value.trim())$('anm').value='Keine';
 
+uiStart();
 try{hxBogenAfter()}catch(e){console.error(e)}
 </script></body></html>
