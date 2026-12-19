@@ -68,8 +68,6 @@ textarea{resize:vertical}
 .ar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ar input[type=time]{width:108px;font-size:20px;font-weight:800;color:#ff5a4a;padding:3px 6px}
 .ar input[type=date]{width:150px}
-.clash{border-color:var(--warn)!important}
-.cw{font-size:12px;color:var(--warn)}
 .sts{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto}
 .sts button{border:1px solid var(--bd);background:#20262e;border-radius:7px;padding:4px 8px;font-size:12px;font-weight:600}
 .sts .on.confirmed{background:#163222;border-color:#2f9e44;color:#7fe39a}.sts .on.unreached{background:#3d2d10;border-color:#e8a317;color:#ffd27a}
@@ -125,7 +123,6 @@ html,body{font-size:17px;line-height:1.45}
 .ar{gap:10px}
 .ar input[type=time]{width:128px;font-size:25px}
 .ar input[type=date]{width:175px}
-.cw{font-size:15px}
 .sts{gap:6px}
 .sts button{padding:6px 11px;font-size:15px}
 .ttl{font-size:21px;margin-top:10px}
@@ -216,7 +213,7 @@ html,body{font-size:17px;line-height:1.45}
 .day{margin-bottom:34px}.dh{gap:12px;border-bottom-width:1px}.dh .plz{display:none}
 .dh .dp{flex:1;min-width:200px;font-size:16px;color:#ffd27a;font-weight:600}.dh .dp span{display:block;border-left:4px solid #f0a73a;padding-left:10px}
 .ap{padding:16px 20px}
-.k1{display:flex;align-items:flex-start;gap:18px}.zt{font-size:27px;font-weight:800;min-width:82px;line-height:1.1;cursor:pointer}.zt small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:3px}.zt.clash{color:var(--warn)}
+.k1{display:flex;align-items:flex-start;gap:18px}.zt{font-size:27px;font-weight:800;min-width:82px;line-height:1.1;cursor:pointer}.zt small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:3px}
 .k1 .mi2{flex:1;min-width:0}.k1 .ttl{margin:0}.ort{font-size:17px;color:#dbe2ea;margin-top:3px}.ort span{color:var(--mut)}
 .ort a{color:#fff;text-decoration:underline;text-decoration-color:#ffffff55;text-underline-offset:3px;white-space:nowrap}
 .k1 .sts{flex-wrap:nowrap}.sts button{white-space:nowrap;padding:7px 13px}
@@ -550,13 +547,6 @@ function findDupes(o, exceptId) {
   return ALL.filter(a => a.id !== exceptId && ((p.length >= 8 && digits(a.phone) === p) || (z && plz(a.address) === z && ((n.length >= 3 && (sur(a.customer) === n || sur(a.bv) === n)) || (st.length >= 5 && street(a.address) === st)))));
 }
 const dupeText = l => l.slice(0, 3).map(a => `${a.bv || a.customer || a.dealer} am ${fmtNum(a.date)}${a.time ? ' ' + a.time : ''}`).join(', ');
-// Zeitüberschneidung: weniger als 60 Minuten Abstand am selben Tag
-function timeClashes(list) {
-  const out = {}, mins = t => { const m = /^(\d{1,2}):(\d{2})/.exec(t || ''); return m ? +m[1] * 60 + +m[2] : null; }, byDay = {};
-  list.forEach(a => { if (a.date && mins(a.time) !== null) (byDay[a.date] = byDay[a.date] || []).push(a); });
-  Object.values(byDay).forEach(l => { l.sort((x, y) => mins(x.time) - mins(y.time)); for (let i = 1; i < l.length; i++) { const d = mins(l[i].time) - mins(l[i - 1].time); if (d < (l[i - 1].dur || 60)) { const t = b => `Nur ${d} Min. Abstand zu ${b.bv || b.customer || b.dealer} (${b.time} Uhr)`; out[l[i].id] = t(l[i - 1]); if (!out[l[i - 1].id]) out[l[i - 1].id] = t(l[i]); } } });
-  return out;
-}
 function normS(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 const telDigits = p => String(p || '').replace(/[^\d+]/g, '');
 const plzOf = s => (String(s || '').match(/\b\d{5}\b/) || [''])[0];
@@ -987,7 +977,7 @@ function render() {
   $('#wkS').textContent = 'Mo ' + fmtNum(mon).slice(0, 6) + ' – So ' + fmtNum(addDays(mon, 6)) + ' · ' + list.length + ' Termin' + (list.length === 1 ? '' : 'e') + (WEEK === tk ? ' · diese Woche' : '');
   localStorage.setItem('hxp_week', WEEK);
   if (!ALL.length && !META.fileId) { $('#week').innerHTML = `<div class="panel empty"><h2>Willkommen 👋</h2><p>Verbinde den Planer einmal mit deinem Google Drive.<br>Er arbeitet dann mit derselben <b>tourenplaner.json</b> wie dein bisheriger Planer.</p><button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button></div>`; renderBanner(); return; }
-  const clashes = timeClashes(ALL), t = todayYmd();
+  const t = todayYmd();
   const days = [...new Set(list.map(a => a.date))].sort();
   let html = '';
   if (!list.length) html = `<div class="panel empty">In dieser Woche sind keine Termine eingetragen.</div>`;
@@ -1003,23 +993,23 @@ function render() {
         <button class="btn" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>
         <button class="btn" data-act="copy-plz" data-d="${d}" title="${esc(plzLine)}">📋 PLZ-Zeile kopieren</button>
       </div></div></div>
-      ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
+      ${apps.map(a => card(a)).join('')}</div>`;
   });
   $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
   renderBanner(); updateOffen();
 }
 const OPEN = new Set();                    // Termine, bei denen „Mehr“ aufgeklappt ist
 const ortOf = a => { const p = String(a.address || '').split(',').map(s => s.trim()).filter(Boolean); return p[plzPartIndex(p)] || p[p.length - 1] || ''; };
-function card(a, clash) {
+function card(a) {
   const o = OPEN.has(a.id), far = farCheck(a.dealer, a.address, mailTarget(a).mail), to = mailTarget(a).mail, dev = [a.device, a.issue].filter(Boolean).join(' · ') || a.desc;
   return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}" id="ap-${a.id}">
     <div class="k1">
-      <div class="zt${clash ? ' clash' : ''}" data-act="more" data-id="${a.id}" title="${a.dur ? `Geplant bis ${hm(toMin(a.time) + a.dur)} Uhr. ` : ''}Klicken: Uhrzeit und Datum ändern">${esc(a.time)}${a.dur ? `<small>${durTxt(a.dur)}</small>` : ''}</div>
+      <div class="zt" data-act="more" data-id="${a.id}" title="${a.dur ? `Geplant bis ${hm(toMin(a.time) + a.dur)} Uhr. ` : ''}Klicken: Uhrzeit und Datum ändern">${esc(a.time)}${a.dur ? `<small>${durTxt(a.dur)}</small>` : ''}</div>
       <div class="mi2"><div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
         <div class="ort">${[a.address ? esc(ortOf(a)) : '<b style="color:var(--warn)">Keine Adresse hinterlegt</b>', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l.replace(/^\S+\s/, '')}</button>`).join('')}</div>
     </div>
-    ${clash ? `<div class="info warn">⚠ ${esc(clash)}</div>` : ''}${far ? `<div class="info warn">📏 ${esc(farText(far))}</div>` : ''}
+    ${far ? `<div class="info warn">📏 ${esc(farText(far))}</div>` : ''}
     <div class="k2"><div class="mt">${packOf(a).map(esc).join(' · ')}${a.note && !o ? `<i>Notiz: ${esc(a.note)}</i>` : ''}${!to && !o && KTX.length && !a.mailSent ? '<i class="w">Mailadresse des Kachelofenbauers fehlt – unter „Mehr“ eintragen</i>' : ''}</div>
       <div class="acts">
         <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id).replace('📋 ', '')}</button>
@@ -1028,7 +1018,7 @@ function card(a, clash) {
         <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Mehr ▾'}</button>
       </div></div>
     ${o ? `<div class="det">
-      <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
+      <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
       <span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
       ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
