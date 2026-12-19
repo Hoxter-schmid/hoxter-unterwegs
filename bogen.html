@@ -360,10 +360,14 @@ function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.get
  const dl=document.createElement('datalist');dl.id='dl_'+id;document.body.append(dl);if(!multi)f.setAttribute('list',dl.id);
  const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?'Auswahl …':'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);arr.forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
  const sv=()=>{push(key,arr);try{localStorage.setItem(key,JSON.stringify(arr))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}};
- sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}))};
+ sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}));
+  /* Auswahl wieder frei machen, sonst lässt sich derselbe Eintrag nicht noch einmal wählen. Beim Bearbeiten der Liste (Stift) bleibt sie für „Gewählten löschen“ stehen. */
+  if(del.classList.contains('hid')||host.classList.contains('hid'))sel.value=''};
  add.onclick=()=>{const v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
  del.onclick=()=>{const i=sel.selectedIndex-1;if(i<0)return;arr.splice(i,1);sv();draw()};
- host.append(sel,add,del);f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>T.forEach(e=>e.classList.toggle('hid'));lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()}}}
+ host.append(sel,add,del);f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='\u270E';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
+/* Anderer oder neuer Bogen: keine Auswahl vom letzten Bogen stehen lassen */
+function clearPicks(){Object.keys(reg).forEach(k=>{if(reg[k].clr)reg[k].clr()});$('obsel').value='';$('tplsel').value=''}
 mkList('grund','hx_l_grund',true);mkList('mat','hx_mats',true);mkList('typ','hx_l_typ',false);mkList('farbe','hx_l_farbe',false);mkList('anbau','hx_l_anbau',false);
 let obs=[];try{const s=JSON.parse(localStorage.getItem('hx_obs'));if(Array.isArray(s))obs=s}catch(e){}
 const OBF=['ob_name','ob_str','ob_plz','ob_tel'];
@@ -637,7 +641,7 @@ function noteMat(line){const out=[];
  return out}
 const mnKey=s=>s.toLowerCase().replace(/[\s.,;]+/g,' ').trim();
 function mnWant(v){return [...new Set(v.split('\n').flatMap(noteMat))]}
-function matBase(){MN={seen:mnWant($('notes').value).map(mnKey),auto:[]}}
+function matBase(){clearPicks();MN={seen:mnWant($('notes').value).map(mnKey),auto:[]}}
 function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
  if(!all)L.splice(n.value.slice(0,n.selectionStart).split('\n').length-1,1);
  const want=mnWant(L.join('\n')),keys=want.map(mnKey),add=[];let ml=m.value.split('\n').filter(x=>x.trim()),chg=false;
