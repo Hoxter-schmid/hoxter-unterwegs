@@ -283,7 +283,7 @@ let tpls=[];try{const s=JSON.parse(localStorage.getItem('hx_tpls'));if(Array.isA
 function drawTpl(sel){const s=$('tplsel');s.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent=tpls.length?'Textbaustein wählen …':'Noch keine Textbausteine';s.append(o0);tpls.forEach(m=>{const o=document.createElement('option');o.textContent=m;s.append(o)});s.value=sel||''}
 function saveTpl(){push('hx_tpls',tpls);try{localStorage.setItem('hx_tpls',JSON.stringify(tpls))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}}
 drawTpl();
-$('tpladd').onclick=()=>{const m=$('tplsel').value;if(!m)return;const t=$('notes');t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m};
+$('tpladd').onclick=()=>{const m=$('tplsel').value;if(!m)return;const t=$('notes');t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m;queueSave();matSync(true)};
 $('tplsave').onclick=()=>{const v=$('tplnew').value.trim();if(!v)return;if(!tpls.includes(v))tpls.push(v);saveTpl();drawTpl(v);$('tplnew').value=''};
 $('tpldel').onclick=()=>{const i=$('tplsel').selectedIndex-1;if(i<0)return;tpls.splice(i,1);saveTpl();drawTpl()};
 $('tplnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tplsave').click()}});
@@ -453,7 +453,7 @@ document.querySelectorAll('a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefaul
 window.addEventListener('pageshow',()=>{goBusy=false;document.querySelectorAll('a[data-go]').forEach(a=>{if(a.dataset.t)a.textContent=a.dataset.t})});
 document.addEventListener('input',queueSave);document.addEventListener('change',queueSave);
 function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,f,art:getArts(),sig:signed?cv.toDataURL('image/png'):'',photos}}
-function applyDraft(d){setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true;queueSave()};im.src=d.sig}ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore()}
+function applyDraft(d){setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;if(d.sig){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0);signed=true;queueSave()};im.src=d.sig}ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
 async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;if(dirH&&await dirPerm(dirH,true)){try{start=await dirH.getDirectoryHandle(sub||'Bogen-Dateien')}catch(e){start=dirH}}
   const [h]=await showOpenFilePicker({types:[{description:'Bogen',accept:{'application/json':['.json']}}],...(start?{startIn:start}:{})});const f=await h.getFile();
   try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -607,7 +607,7 @@ document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
  DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';
- document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
+ document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
  /* eigener Entwurf dieses Fensters; derselbe Bogen aus einem anderen Fenster nur, wenn er neuer ist */
@@ -617,6 +617,39 @@ try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){r
 function fixDate(s){return s.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g,(m,d,mo,y)=>d.padStart(2,'0')+'.'+mo.padStart(2,'0')+'.'+y)}
 $('ort').value=fixDate($('ort').value);
 refreshMore();
+/* ---- Material aus den Notizen automatisch ins Feld „Material“ übernehmen ----
+   Übernommen wird, sobald die Zeile fertig ist (Enter oder Notizfeld verlassen). Was im Materialfeld von Hand gelöscht wurde,
+   kommt nicht wieder; beim Öffnen eines vorhandenen Bogens wird nichts nachgetragen. */
+var MN={seen:[],auto:[]};
+const MN_DONE=/^(.{2,80}?)\s+(?:wurden?\s+|ist\s+|sind\s+)?(?:komplett\s+|neu\s+)?(?:getauscht|ausgetauscht|ersetzt|erneuert|verbaut|eingebaut)(?![a-zäöüß])/i,
+ MN_NO=/(^|[^a-zäöüß])(nicht|kein(e|en|er|s)?|bitte|muss|müssen|sollten?|später|folgt|bereits|schon|kunde|möchte|wünscht|empfohlen|angebot|termin)(?![a-zäöüß])|bestell/i,
+ MN_BAD=/geprüft|gereinigt|eingestellt|geschmiert|gefettet|nachgezogen|gerichtet|gerissen|gebrochen|gesprungen|bruch|defekt|undicht|kaputt|lose|schleift|klemmt|knack|fehlt|franst|franzt|schwer|reiniger|heizen|beschädigt/i,
+ MN_PART=/scheibe|dichtung|u-?schiene|lufthebel|federring|spannfeder|umlenkrolle|laufrolle|zugseil|karabiner|klappenmotor|steuereinheit|funkdisplay|netzteil|türkontakt|luftschweller|fühler/i,
+ MN_HOS=/^(?:\d+\s*[x×]\s*)?HOS\s*-?\s*(AWU|AW|AU|A|U)\b(.*)$/i;
+function noteMat(line){const out=[];
+ line.replace(/^[\s•*\-–]+/,'').split(/\.\s+(?=[A-ZÄÖÜ])/).forEach(s=>{s=s.trim().replace(/[.,;:\s]+$/,'');if(s.length<3||s.length>160||MN_NO.test(s))return;
+  const d=MN_DONE.exec(s);
+  if(d){const p=d[1].split(/\s*,\s*/).filter(x=>!MN_BAD.test(x)||!/geprüft|gereinigt|eingestellt|geschmiert|gefettet/i.test(x)).join(', ').replace(/^(?:(?:ich|wir|es|habe|haben|wurden?|der|die|das|den|neuen?|neues)\s+)+/i,'').trim();if(p.length>1)out.push(p);return}
+  if(MN_BAD.test(s))return;
+  const h=MN_HOS.exec(s);
+  if(h){if(/steuer|motor|display|netzteil|kabel/i.test(h[2])||/^[\s:,\d]*((mm|dm|ø|komplett|set|satz)[\s:,\d]*)*$/i.test(h[2]))out.push(s);return}
+  if(MN_PART.test(s)&&s.length<=110||reg.hx_mats.get().some(x=>x.toLowerCase()===s.toLowerCase().replace(/^\d+\s*[x×]\s*/,'')))out.push(s)});
+ return out}
+const mnKey=s=>s.toLowerCase().replace(/[\s.,;]+/g,' ').trim();
+function mnWant(v){return [...new Set(v.split('\n').flatMap(noteMat))]}
+function matBase(){MN={seen:mnWant($('notes').value).map(mnKey),auto:[]}}
+function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
+ if(!all)L.splice(n.value.slice(0,n.selectionStart).split('\n').length-1,1);
+ const want=mnWant(L.join('\n')),keys=want.map(mnKey),add=[];let ml=m.value.split('\n').filter(x=>x.trim()),chg=false;
+ if(all){/* Zeile in den Notizen geändert oder gelöscht: den automatisch übernommenen Eintrag mitnehmen */
+  MN.auto=MN.auto.filter(a=>{if(keys.includes(mnKey(a)))return true;const i=ml.indexOf(a);if(i>=0){ml.splice(i,1);chg=true}return false});
+  MN.seen=MN.seen.filter(k=>keys.includes(k))}
+ want.forEach((w,i)=>{if(MN.seen.includes(keys[i]))return;MN.seen.push(keys[i]);
+  const h=MN_HOS.exec(w);if(ml.some(x=>{const k=mnKey(x),y=MN_HOS.exec(x.trim());return k===keys[i]||(h&&y&&y[1].toUpperCase()===h[1].toUpperCase())}))return;
+  ml.push(w);MN.auto.push(w);add.push(w);chg=true});
+ if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
+$('notes').addEventListener('input',()=>matSync(false));$('notes').addEventListener('blur',()=>matSync(true));
+matBase();
 
 (function(){
  const tb=$('themebtn');
