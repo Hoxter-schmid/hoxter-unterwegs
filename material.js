@@ -7,6 +7,17 @@
 const HXMat = (() => {
   const SIZE = /\b(ECKA|HAKA|UKA|BLOX|HE|GT)\b\s*([A-Z]?\d{2,3}[A-Z]?(?:\s*[\/x ]\s*\d{2,3}[A-Z]?){0,3})?/i;
   const NONE = /^(kein(s|e|en|er)?|kein(e|erlei)? material|nichts|ohne|[-–—.\/]+)[.!]?$/i;
+  // „keins, da neue Lufthebeltechnik bereits verbaut“ ist kein Material; „keine Scheibe, nur Dichtung“ und „kein …, 2x …“ bleiben stehen
+  const isNone = l => NONE.test(l) || (/^(kein(s|e|en|er|erlei)?|nichts)\b/i.test(l) && !/\b(nur|sondern|dafür|aber)\b|\d\s*[x×]|[x×]\s*\d/i.test(l));
+  // Hinweise, die versehentlich im Materialfeld stehen („Hausnummer 2, nicht 4“)
+  const isNote = l => /^(achtung[\s:!,]*)?(haus-?\s?(nummer|nr)|adresse|anschrift|telefon|tel\b)/i.test(l);
+  /* Zugseile, Umlenkrollen, Laufrollen und Karabiner gehören immer zusammen → ein Satz je Bogen.
+     Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen, 2 Karabiner (wie in der Packliste). */
+  const SEIL = /(zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner)/i, SEILNAME = 'Zugseil-Satz (Zugseile, Umlenkrollen, Laufrollen, Karabiner)';
+  const seilSets = t => {
+    const m = /(\d{1,2})\s*(?:x|×|mal\b|st(?:ü|k|\.))/i.exec(t) || /[x×]\s*(\d{1,2})\b/i.exec(t) || /^(\d{1,2})\s/.exec(t);
+    return m ? Math.max(1, Math.round(+m[1] / (/laufrolle/i.test(t) ? 8 : /umlenkrolle/i.test(t) ? 4 : 2))) : 1;
+  };
   const lines = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean);
   // Menge vorne („2x Scheibe“, „2 Stück …“) oder hinten („Laufrollen 8x“)
   function qty(s) {
@@ -16,6 +27,7 @@ const HXMat = (() => {
   }
   /* Eine Zeile → [{name, n, known}]. inMat: steht im Feld „Material“, dann zählt auch Unbekanntes. */
   function parseLine(line, rec, inMat) {
+    if (inMat && (isNone(line) || isNote(line))) return [];
     const q = qty(line), t = q.t.replace(/[.,;:]+$/, ''), out = [], add = (name, known = true, n = q.n) => out.push({ name, n, known });
     if (!inMat && /gereinigt|geprüft|eingestellt|bestellt|heizen|aushärten|benutzen|gesprungen|gebrochen|behoben|\bbitte\b|\bnicht\b|\bkeine?n?\b/i.test(t)) return out;
     const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b(.*)$/i.exec(t);
@@ -28,7 +40,12 @@ const HXMat = (() => {
       return out;
     }
     const ps = line.split(/\s*[,;+]\s*/);   // „Umlenkrollen 4x, Zugseile 2x, …“ einzeln zählen
-    if (ps.length > 1 && ps.filter(p => !qty(p).none).length >= 2) return ps.filter(Boolean).flatMap(p => parseLine(p, rec, true));
+    if (ps.length > 1 && (ps.filter(p => !qty(p).none).length >= 2 || (inMat && SEIL.test(line)))) return ps.filter(Boolean).flatMap(p => parseLine(p, rec, true));
+    if (SEIL.test(t)) {
+      const neu = /getauscht|ersetzt|erneuert|verbaut/i.test(t);
+      if (neu || (inMat ? !/gerissen|geprüft|geschmiert|gefettet|gereinigt|eingestellt|gespannt/i.test(t) : !q.none)) add(SEILNAME, true, seilSets(line));
+      return out;
+    }
     const g = /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
     if (g) {
       const a = SIZE.exec(t), b = SIZE.exec(rec.typ), s = a && a[2] ? a : b, art = !g[1] ? 'Scheibe' : g[1][0].toUpperCase() + g[1].slice(1).toLowerCase().replace('ss', 'ß') + 'scheibe';
@@ -38,18 +55,23 @@ const HXMat = (() => {
     if (out.length) return out;
     if (/u-?schiene/i.test(t)) add('Innere U-Schiene');
     else if (/lufthebel.{0,3}spange/i.test(t)) add('Lufthebel-Spange + Schmiermittel');
-    else if (inMat) { if (!NONE.test(t)) add(t, !q.none && /^(umlenkrollen?|zugseile?|laufrollen?|karabiner)$/i.test(t)); }
+    else if (inMat) add(t, false);
     else {   // Berichtstext: „Temperaturfühler getauscht.“
       const w = /^(.{3,50}?)\s+(?:wurden?\s+)?(getauscht|ausgetauscht|ersetzt|erneuert|verbaut)$/i.exec(t);
       if (w) add(w[1], false);
     }
     return out;
   }
+  // Mehrere Teile aus dem Zugseil-Satz in einem Bogen sind zusammen ein Satz, nicht mehrere
+  function oneSet(a) {
+    const s = a.filter(x => x.name === SEILNAME); if (s.length < 2) return a;
+    s[0].n = Math.max(...s.map(x => x.n)); return a.filter(x => x.name !== SEILNAME || x === s[0]);
+  }
   function parse(rec) {
-    const ml = lines(rec.mat), m = ml.flatMap(l => parseLine(l, rec, true));
-    if (ml.length && ml.every(l => NONE.test(l))) return { items: [], none: true };
+    const ml = lines(rec.mat), m = oneSet(ml.flatMap(l => parseLine(l, rec, true)));
+    if (ml.length && ml.every(isNone)) return { items: [], none: true };
     if (m.some(x => x.known)) return { items: m };
-    const b = lines(rec.notes).flatMap(l => parseLine(l, rec, false)).filter(x => !m.some(y => y.name.toLowerCase() === x.name.toLowerCase()));
+    const b = oneSet(lines(rec.notes).flatMap(l => parseLine(l, rec, false))).filter(x => !m.some(y => y.name.toLowerCase() === x.name.toLowerCase()));
     return { items: m.concat(b.map(x => Object.assign(x, { rep: true }))) };
   }
   // Nur den Anfang der Datei lesen (dahinter kommen Unterschrift und Fotos)
