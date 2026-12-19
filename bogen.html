@@ -622,10 +622,10 @@ function hosDoc(){return bogenTermin+'|'+$('ek_name').value.trim()}
 function hosBar(){const v=$('typ').value,m=/\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(v),any=/\bHOS\b/i.test(v),k=(m?m[1].toUpperCase():any?'?':'')+'|'+hosDoc();
  if(k===hosKey)return;hosKey=k;$('hosbar').hidden=!any;$('hosmsg').hidden=true;const box=$('hosbtns');box.textContent='';if(!any)return;
  const b=document.createElement('b');b.textContent=m?'⚡ HOS '+m[1].toUpperCase()+' getauscht:':'⚡ HOS-Tausch: Bitte oben den Typ ergänzen (A, AU, AW, AWU oder U).';box.append(b);if(!m)return;
- [['mit Funkdisplay',true],['ohne Funkdisplay',false]].forEach(([t,d])=>{const x=btn(t);x.classList.remove('sec2');x.onclick=()=>hosFill('HOS '+m[1].toUpperCase(),d);box.append(x)})}
+ const x=btn('mit Funkdisplay');x.classList.remove('sec2');x.onclick=()=>hosFill('HOS '+m[1].toUpperCase());box.append(x)}
 function hosUndo(){const l=hosLast;hosLast=null;if(!l||l.doc!==hosDoc())return;Object.keys(l.set).forEach(k=>{if($(k).value===l.set[k][1])$(k).value=l.set[k][0]});if(l.art&&getArts().join()==='Garantie')setArts([])}
-function hosFill(T,disp){hosUndo();
- const line=T+': Steuereinheit, Klappenmotor, '+(disp?'Funkdisplay, Netzteil und Kabel':'Netzteil und Kabel (ohne Funkdisplay)'),set={},done=[],kept=[];let art=false;
+function hosFill(T){hosUndo();
+ const line=T+': Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel',set={},done=[],kept=[];let art=false;
  const put=(id,v,label)=>{set[id]=[$(id).value,v];$(id).value=v;done.push(label)};
  if($('grund').value.trim())kept.push('Grund');else put('grund','knackende Luftklappe','Grund');
  if(getArts().length)kept.push('Service-Fall ('+getArts().join(', ')+')');else{setArts(['Garantie']);art=true;done.push('Garantie')}
