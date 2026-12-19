@@ -203,29 +203,56 @@ html,body{font-size:17px;line-height:1.45}
 .ap .ttl{color:#ff6b5c}
 .acts .btn[data-act=bogen],.acts .btn[data-act=route-prev]{filter:none;background:#1b4a70;border-color:#3f86bd;color:#d6edff}
 .acts .btn[data-act=bogen]:hover,.acts .btn[data-act=route-prev]:hover{filter:brightness(1.2)}
+/* ===== Ruhige Ansicht: das Wichtige auf der Karte, der Rest hinter „Mehr“ ===== */
+.wrap{grid-template-columns:minmax(0,1fr);max-width:1320px}.form{display:none}
+.fo .wrap{grid-template-columns:420px minmax(0,1fr);max-width:1560px}.fo .form{display:block}
+#week{container-type:inline-size;min-width:0}
+.top{gap:10px;padding:10px 18px}.top .search{flex:1;width:auto;min-width:190px;max-width:360px}
+.top .btn.neu{filter:none;background:var(--pr);border-color:var(--pr);color:#fff;font-size:16px;padding:8px 18px}.top .btn.neu:hover{filter:brightness(1.15)}
+.top a.btn{text-decoration:none}.save:empty{display:none}
+.mn{position:relative}.ml{position:absolute;right:0;top:calc(100% + 6px);z-index:40;min-width:260px;background:#20262e;border:1px solid #3b4452;border-radius:12px;padding:6px;box-shadow:0 10px 34px #000b;display:none}
+.mn.open .ml{display:block}.ml .btn{display:flex;width:100%;justify-content:flex-start;border:0;background:none;font-size:16px;min-height:44px}.ml .btn:hover{background:#2c3540}
+.fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.fhead h2{margin:0}
+.day{margin-bottom:34px}.dh{gap:12px;border-bottom-width:1px}.dh .plz{display:none}
+.dh .dp{flex:1;min-width:200px;font-size:16px;color:#ffd27a;font-weight:600}.dh .dp span{display:block;border-left:4px solid #f0a73a;padding-left:10px}
+.ap{padding:16px 20px}
+.k1{display:flex;align-items:flex-start;gap:18px}.zt{font-size:27px;font-weight:800;min-width:82px;line-height:1.1;cursor:pointer}.zt small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:3px}.zt.clash{color:var(--warn)}
+.k1 .mi2{flex:1;min-width:0}.k1 .ttl{margin:0}.ort{font-size:17px;color:#dbe2ea;margin-top:3px}.ort span{color:var(--mut)}
+.ort a{color:#fff;text-decoration:underline;text-decoration-color:#ffffff55;text-underline-offset:3px;white-space:nowrap}
+.k1 .sts{flex-wrap:nowrap}.sts button{white-space:nowrap;padding:7px 13px}
+.k2{display:flex;align-items:center;gap:8px;margin:12px 0 0 100px;flex-wrap:wrap}.k2 .acts{margin:0}
+.k2 .mt{flex:1;min-width:200px;font-size:17px;font-weight:700;color:#ffc766}.k2 .mt i{display:block;font-style:normal;font-weight:400;font-size:15px;color:#cbd5e1;margin-top:2px}.k2 .mt i.w{color:#c9b48c}
+.det{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff1c;display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px 16px;align-items:center}
+.det>span{color:var(--mut);font-size:15px}.det>div{margin:0}.det .pack>b,.det .mrow>b{display:none}
+@container (max-width:1040px){.k1{flex-wrap:wrap}.k1 .mi2{flex:1 1 60%}.k1 .sts{flex-wrap:wrap;margin:0 0 0 100px}}
+@container (max-width:620px){.k1 .sts,.k2{margin-left:0}.det{grid-template-columns:minmax(0,1fr);gap:6px}.det>div{margin-bottom:8px}}
+@media(max-width:980px){.wrap,.fo .wrap{grid-template-columns:minmax(0,1fr)}.form{position:static}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="btn sm" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><a class="btn sm" data-go href="bogen.html" style="text-decoration:none" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Zum Bogen</a><span class="brand">HOXTER</span>
+  <a class="btn sm" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><a class="btn sm" data-go href="bogen.html" style="text-decoration:none" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Zum Bogen</a>
   <button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
   <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
   <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
   <button class="btn sm" id="wtoday">Heute</button>
-  <div class="search"><input id="q" placeholder="Suchen in allen Wochen … (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
-  <button class="btn sm" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
-  <button class="btn sm" data-act="moveweek" title="Alle Termine dieser Woche in eine andere Woche verschieben">🗓 Woche verschieben</button>
+  <div class="search"><input id="q" placeholder="Suchen … (Strg+F)" title="Sucht in allen Wochen (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
+  <button class="btn sm neu" data-act="neu" title="Termin aus einem Ticket-Text oder von Hand erfassen">+ Neuer Termin</button>
   <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
-  <button class="btn sm" data-act="mat" title="Was wurde im Monat verbaut? Aus den Bögen gezählt">📊 Verbraucht</button>
   <span class="sp"></span>
   <span class="save" id="save"></span>
-  <a class="btn sm" href="./" title="Handy-Ansicht">📱</a>
-  <button class="btn sm" id="set" title="Verbindung & Einstellungen">⚙</button>
+  <div class="mn"><button class="btn sm" data-act="menu">Mehr ▾</button><div class="ml">
+    <button class="btn" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
+    <button class="btn" data-act="moveweek" title="Alle Termine dieser Woche in eine andere Woche verschieben">🗓 Woche verschieben</button>
+    <button class="btn" data-act="mat" title="Was wurde im Monat verbaut? Aus den Bögen gezählt">📊 Verbraucht</button>
+    <a class="btn" href="./">📱 Handy-Ansicht</a>
+    <button class="btn" id="set">⚙ Einstellungen</button>
+  </div></div>
 </header>
 <div id="banner"></div>
 <div class="wrap">
   <section class="panel form" id="formPanel">
-    <h2 id="formT">➕ Termin erfassen</h2>
+    <div class="fhead"><h2 id="formT">➕ Termin erfassen</h2><button class="btn sm" data-act="form-zu" title="Formular zuklappen – Angefangenes bleibt erhalten">✕ Schließen</button></div>
     <label class="fl">1. Ticket-Text einfügen – die Felder füllen sich selbst</label>
     <textarea id="raw" rows="4" placeholder="Hier den Text aus dem Fall einfügen (Strg+V) …"></textarea>
     <div id="pinfo"></div>
@@ -336,7 +363,7 @@ let DIRTY = !!C.dirty;                   // Änderungen, die noch nicht in Drive
 let XP = C.xp || {};                     // geänderte Einstellungen (Techniker, Statuszeile), noch nicht in Drive
 let WEEK = localStorage.getItem('hxp_week') || weekKeyOfDate(todayYmd());
 if (WEEK < weekKeyOfDate(todayYmd()) && !C.all) WEEK = weekKeyOfDate(todayYmd());
-let HOLD = false, HOLDR = false, holdT = 0;
+let HOLD = false, HOLDR = false, holdT = 0, MDOWN = false;
 const isDT = t => !!(t && t.dataset && (t.dataset.f || t.dataset.tp) && /^(time|date)$/.test(t.type));
 const typing = () => { const t = document.activeElement; return isDT(t) && !!t.dataset.f; };
 let EDIT = null, busy = false, wTimer = 0, SAVE = { s: '', t: 0, msg: '' };
@@ -953,7 +980,7 @@ function devBadge(dev) {
 }
 function weekApps() { return ALL.filter(a => weekKeyOfDate(a.date) === WEEK); }
 function render() {
-  if (HOLD || typing()) { HOLDR = true; return; }   // nicht neu zeichnen, solange eine Uhrzeit getippt wird
+  if (HOLD || MDOWN || typing()) { HOLDR = true; return; }   // nicht neu zeichnen, solange eine Uhrzeit getippt wird
   const w = parseWeekKey(WEEK), mon = weekMonday(WEEK), tk = weekKeyOfDate(todayYmd());
   $('#wkT').textContent = 'KW ' + w.kw + ' / ' + w.year;
   const list = weekApps();
@@ -969,43 +996,52 @@ function render() {
     const apps = list.filter(a => a.date === d).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
     const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
     html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
-      <span class="plz" title="Tages-PLZ-Zeile">${esc(plzLine)}</span>
-      <button class="btn sm" data-act="copy-plz" data-d="${d}">📋 PLZ-Zeile</button>
-      <button class="btn sm blue" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
-      <button class="btn sm" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>
-      ${(dp => dp.length ? `<div class="dpack">📦 ${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</div>` : '')(dayPack(apps))}</div>
+      <span class="plz">${esc(plzLine)}</span>
+      <div class="dp">${(dp => dp.length ? `<span title="Material für diesen Tag">${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</span>` : '')(dayPack(apps))}</div>
+      <div class="mn"><button class="btn sm" data-act="menu">Tag ▾</button><div class="ml">
+        <button class="btn" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
+        <button class="btn" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>
+        <button class="btn" data-act="copy-plz" data-d="${d}" title="${esc(plzLine)}">📋 PLZ-Zeile kopieren</button>
+      </div></div></div>
       ${apps.map(a => card(a, clashes[a.id])).join('')}</div>`;
   });
   $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
   renderBanner(); updateOffen();
 }
+const OPEN = new Set();                    // Termine, bei denen „Mehr“ aufgeklappt ist
+const ortOf = a => { const p = String(a.address || '').split(',').map(s => s.trim()).filter(Boolean); return p[plzPartIndex(p)] || p[p.length - 1] || ''; };
 function card(a, clash) {
+  const o = OPEN.has(a.id), far = farCheck(a.dealer, a.address, mailTarget(a).mail), to = mailTarget(a).mail, dev = [a.device, a.issue].filter(Boolean).join(' · ') || a.desc;
   return `<div class="ap st-${a.status}${EDIT === a.id ? ' editing' : ''}" id="ap-${a.id}">
-    <div class="ar">
-      <input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern">
-      <input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">
-      ${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}
-      ${clash ? `<span class="cw">⚠ ${esc(clash)}</span>` : ''}
-      <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l}</button>`).join('')}</div>
+    <div class="k1">
+      <div class="zt${clash ? ' clash' : ''}" data-act="more" data-id="${a.id}" title="${a.dur ? `Geplant bis ${hm(toMin(a.time) + a.dur)} Uhr. ` : ''}Klicken: Uhrzeit und Datum ändern">${esc(a.time)}${a.dur ? `<small>${durTxt(a.dur)}</small>` : ''}</div>
+      <div class="mi2"><div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
+        <div class="ort">${[a.address ? esc(ortOf(a)) : '<b style="color:var(--warn)">Keine Adresse hinterlegt</b>', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
+      <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l.replace(/^\S+\s/, '')}</button>`).join('')}</div>
     </div>
-    <div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
-    ${a.desc || a.issue ? `<div class="case">📋 ${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
-    <div class="meta">${[a.phone ? `☎ <a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.customer ? esc(a.customer) : '', a.device ? 'Gerät: ' + esc(a.device) : ''].filter(Boolean).join(' · ')}</div>
-    <div class="meta">${a.address ? '📍 ' + esc(a.address) : '<span style="color:var(--warn)">Keine Adresse hinterlegt</span>'}</div>
-    <div class="note"><span class="hint" style="margin:0">📝</span><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="Interne Notiz (z. B. Hund, Rückrufzeit, Ersatzteil) …"></div>
-    ${packHtml(a)}
-    ${mailRowHtml(a)}
-    ${(f => f ? `<div class="info warn" style="margin-top:8px">📏 ${esc(farText(f))}</div>` : '')(farCheck(a.dealer, a.address, mailTarget(a).mail))}
-    <div class="acts">
-      <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">✉️ Terminbestätigung</button>
-      <button class="lnk" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">ohne Datei</button>
-      <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id)}</button>
-      <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
-      ${a.address ? `<button class="btn sm blue" data-act="route-prev" data-id="${a.id}">🗺 Von Termin</button>` : ''}
-      <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
-      <span class="sp"></span>
-      <button class="btn sm del" data-act="del" data-id="${a.id}">🗑 Löschen</button>
-    </div></div>`;
+    ${clash ? `<div class="info warn">⚠ ${esc(clash)}</div>` : ''}${far ? `<div class="info warn">📏 ${esc(farText(far))}</div>` : ''}
+    <div class="k2"><div class="mt">${packOf(a).map(esc).join(' · ')}${a.note && !o ? `<i>Notiz: ${esc(a.note)}</i>` : ''}${!to && !o && KTX.length && !a.mailSent ? '<i class="w">Mailadresse des Kachelofenbauers fehlt – unter „Mehr“ eintragen</i>' : ''}</div>
+      <div class="acts">
+        <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id).replace('📋 ', '')}</button>
+        ${a.address ? `<button class="btn sm" data-act="route-prev" data-id="${a.id}" title="Route vom vorherigen Termin hierher">Von Termin</button>` : ''}
+        <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="${to ? 'Geht an ' + esc(to) + '. ' : ''}Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">Terminbestätigung</button>
+        <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Mehr ▾'}</button>
+      </div></div>
+    ${o ? `<div class="det">
+      <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" class="${clash ? 'clash' : ''}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
+      <span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
+      ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
+      ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
+      <span>Interne Notiz</span><div class="note"><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="z. B. Hund, Rückrufzeit, Ersatzteil …"></div>
+      <span>Material</span>${packHtml(a)}
+      <span>Mail geht an</span>${mailRowHtml(a)}
+      <span>Weiteres</span><div class="acts">
+        <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
+        <button class="btn sm" data-act="wa" data-id="${a.id}" title="WhatsApp-Nachricht für nicht erreichte Kunden kopieren">💬 WhatsApp-Text</button>
+        <button class="btn sm" data-act="mail-copy" data-id="${a.id}" title="Falls der Entwurf nicht aufgeht: Text kopieren und Mailprogramm öffnen">✉️ Mail ohne Datei</button>
+        <span class="sp"></span>
+        <button class="btn sm del" data-act="del" data-id="${a.id}">🗑 Löschen</button>
+      </div></div>` : ''}</div>`;
 }
 function renderBanner() {
   const b = $('#banner');
@@ -1022,6 +1058,7 @@ const mapsDir = (dest, origin, via) => 'https://www.google.com/maps/dir/?api=1&t
 
 /* ---------------- Formular ---------------- */
 const F = ['date', 'time', 'dealer', 'bv', 'customer', 'address', 'phone', 'email', 'device', 'issue', 'desc', 'note'];
+const showForm = on => document.body.classList.toggle('fo', on);      // Formular nur zeigen, wenn es gebraucht wird
 const fv = k => $('#f-' + k).value.trim();
 function defaultDate() { const t = todayYmd(); return weekKeyOfDate(t) === WEEK ? t : weekMonday(WEEK); }
 function clearForm(nextHour) {
@@ -1056,7 +1093,7 @@ function saveForm() {
   if (EDIT !== null) {
     const id = EDIT;
     change(() => { const i = ALL.findIndex(a => a.id === id); if (i >= 0) ALL[i] = normApp({ ...ALL[i], ...o }); }, '✓ Änderungen gespeichert');
-    clearForm(false); WEEK = weekKeyOfDate(o.date) || WEEK; render(); flash(id);
+    clearForm(false); showForm(false); WEEK = weekKeyOfDate(o.date) || WEEK; render(); flash(id);
   } else {
     const dup = findDupes(o, null);
     if (dup.length && !confirm('Dieser Kunde ist schon eingeplant:\n' + dupeText(dup) + '\n\nTrotzdem als neuen Termin anlegen?')) return;
@@ -1070,7 +1107,7 @@ function editApp(id) {
   const a = ALL.find(x => x.id === id); if (!a) return;
   EDIT = id; FDUR = a.dur || null; FAUTO = false; F.forEach(k => $('#f-' + k).value = a[k] || ''); $('#raw').value = ''; $('#pinfo').innerHTML = '';
   $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen';
-  calcForm(); render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
+  showForm(true); calcForm(); render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
 }
 /* ---------------- Dauer, Fahrzeit und Ankunftszeit ---------------- */
 const DURS = [30, 60, 90, 120, 150, 180, 210];
@@ -1163,9 +1200,10 @@ function restoreDraft() {
   F.forEach(k => { if (o[k] != null) $('#f-' + k).value = o[k]; }); $('#raw').value = o.raw || ''; FDUR = o.dur || null; FAUTO = o.auto !== false;
   if (o.edit != null && ALL.some(a => a.id === o.edit)) { EDIT = o.edit; $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen'; }
   if (!$('#f-date').value) $('#f-date').value = defaultDate();
+  if (EDIT !== null || o.raw || F.some(k => k !== 'date' && k !== 'time' && o[k])) showForm(true);   // Angefangenes gleich wieder zeigen
 }
 function flash(id) { setTimeout(() => { const el = $('#ap-' + id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2300); }, 60); }
-function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; render(); window.scrollTo(0, 0); }
+function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; OPEN.clear(); render(); window.scrollTo(0, 0); }
 function stepWeek(n) { gotoWeek(weekKeyOfDate(addDays(weekMonday(WEEK), n * 7))); }
 function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); render(); flash(id); }
 
@@ -1216,7 +1254,13 @@ function openSettings() {
 function closeSheet(r = true) { $('#sheet').innerHTML = ''; if (r) render(); }
 
 /* ---------------- Ereignisse ---------------- */
+// Solange die Maustaste gedrückt ist nicht neu zeichnen, sonst verschwindet der Knopf unter dem Klick (z. B. nach dem Tippen einer Notiz)
+document.addEventListener('pointerdown', () => { MDOWN = true; }, true);
+window.addEventListener('click', () => { MDOWN = false; }, true);
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => setTimeout(() => { MDOWN = false; if (HOLDR && !HOLD && !typing()) { HOLDR = false; render(); } }, 60), true));
+const closeMenus = keep => document.querySelectorAll('.mn.open').forEach(m => { if (m !== keep) m.classList.remove('open'); });
 document.addEventListener('click', async e => {
+  const mb = e.target.closest('[data-act=menu]'); closeMenus(mb && mb.parentElement);
   const el = e.target.closest('[data-act]'); if (!el) { if (!e.target.closest('.search')) $('#pop').classList.remove('open'); return; }
   const act = el.dataset.act, id = el.dataset.id ? Number(el.dataset.id) : null, a = id != null ? ALL.find(x => x.id === id) : null;
   switch (act) {
@@ -1227,6 +1271,10 @@ document.addEventListener('click', async e => {
     case 'close': closeSheet(); break;
     case 'close-bg': if (e.target === el) closeSheet(); break;
     case 'status': if (a) change(() => { a.status = a.status === el.dataset.s ? 'none' : el.dataset.s; }); break;
+    case 'menu': el.parentElement.classList.toggle('open'); break;
+    case 'more': if (a) { if (!OPEN.delete(id)) OPEN.add(id); render(); if (el.classList.contains('zt') && OPEN.has(id)) { const i = $(`#ap-${id} input[type=time]`); if (i) i.focus(); } } break;
+    case 'neu': if (EDIT !== null) { clearForm(false); render(); } showForm(true); calcForm(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#raw').focus({ preventScroll: true }); break;
+    case 'form-zu': showForm(false); if (EDIT !== null) { clearForm(false); render(); } break;
     case 'edit': if (a) editApp(id); break;
     case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); change(() => { ALL = ALL.filter(x => x.id !== id); }, 'Termin gelöscht'); } break;
     case 'jump': jumpTo(id); break;
@@ -1309,6 +1357,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => { if (e.target.id === 'mw-kw' || e.target.id === 'mw-y') mwPreview(); });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeMenus();
   if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet();
   if (e.target.dataset && e.target.dataset.pack && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; addPack(Number(e.target.dataset.pack), v); return; }
   if (e.target.dataset && (e.target.dataset.f || e.target.dataset.tp === 'time') && e.key === 'Enter') e.target.blur();
@@ -1326,7 +1375,7 @@ $('#raw').addEventListener('paste', () => setTimeout(parseTicket, 30));
 $('#raw').addEventListener('input', () => { clearTimeout(window._pt); window._pt = setTimeout(parseTicket, 500); });
 $('#formPanel').addEventListener('input', e => { if (e.target.classList.contains('missing') && e.target.value.trim()) e.target.classList.remove('missing'); if (e.target.id === 'f-time') FAUTO = false; if (e.target.id !== 'raw') saveDraft(); clearTimeout(window._ct); if (/^f-(date|time|address|device|issue|desc)$/.test(e.target.id)) { calcN++; window._ct = setTimeout(calcForm, e.target.id === 'f-date' ? 0 : 400); } });
 $('#fsave').onclick = saveReady;
-$('#fclear').onclick = () => { clearForm(false); render(); };
+$('#fclear').onclick = () => { if (EDIT !== null) showForm(false); clearForm(false); render(); };
 $('#formPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) saveReady(); });
 $('#wprev').onclick = () => stepWeek(-1);
 $('#wnext').onclick = () => stepWeek(1);
@@ -1351,7 +1400,7 @@ const afterLogin = async () => { renderBanner(); await pull(true); if (DIRTY) pu
 HXAutoLogin({
   ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2),
   exp: () => G.exp, login: () => G.login(),
-  allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|close|offen|jump|pack-del)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#wprev,#wnext,#wtoday'); },
+  allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|close|offen|jump|pack-del|more)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#wprev,#wnext,#wtoday'); },
   done: was => { if (was) afterLogin(); else renderBanner(); }
 });
 window.addEventListener('hx-login', afterLogin);   // im Bogen-Fenster angemeldet
