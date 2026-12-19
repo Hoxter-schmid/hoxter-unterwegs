@@ -181,8 +181,8 @@ async function build(internal){
  row('Name',V('ek_name'),39,138,394,256);row('Stra\u00dfe',V('ek_str'),39,138,394,294);row('PLZ/Ort',V('ek_plz'),39,138,394,333);row('Telefonnummer',V('ek_tel'),39,138,394,372);row('E-Mail',V('ek_mail'),39,138,394,411);
  row('Name',V('ob_name'),433,531,787,256);row('Stra\u00dfe',V('ob_str'),433,531,787,294);row('PLZ/Ort',V('ob_plz'),433,531,787,333);row('Telefonnummer',V('ob_tel'),433,531,787,351,'Ansprechpartner');
  row('Typbezeichnung',V('typ'),39,168,787,498);row('Ausf\u00fchrung/Farbe',V('farbe'),39,168,787,537);row('Anbau/Blendrahmen',V('anbau'),39,168,787,576);
- const nl=wrap(notesOut(),748*K,10,F),per=12;
- nl.slice(0,per).forEach((s,n)=>T(s,39,688+n*19.7,{sz:10}));
+ const nl=wrap(notesOut(),748*K,10,F),per=nl.length>12?14:12,lh2=per>12?16.6:19.7;/* etwas enger statt zweite Seite */
+ nl.slice(0,per).forEach((s,n)=>T(s,39,688+n*lh2,{sz:10}));
  L(39,787,933,1.1);
  row('Ort, Datum',fixDate(V('ort')),39,108,394,988);
  T('Unterschrift \u2013 Kunde',433,992,{c:gry});L(563,787,994);
@@ -298,7 +298,7 @@ try{['iname'].forEach(k=>{const v=localStorage.getItem('hx_'+k);if(v)$(k).value=
 $('tdat').value=new Date().toISOString().slice(0,10);
 function calcStd(){const a=$('t1').value,b=$('t2').value;if(!a||!b)return;const m=x=>{const p=x.split(':');return p[0]*60+ +p[1]};let d=m(b)-m(a);if(d<0)d+=1440;$('std').value=(Math.round(d/60*100)/100).toLocaleString('de-DE')}
 $('t1').oninput=$('t2').oninput=calcStd;
-$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';
+$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';
 $('km1').oninput=()=>{const n=parseFloat($('km1').value.replace(',','.'));$('km').value=isNaN(n)?'':(Math.round(n*20)/10).toLocaleString('de-DE')};
 function upMaps(){const o='Haidmühlweg 5, 92665 Altenstadt an der Waldnaab',d=[$('ek_str').value,$('ek_plz').value].map(s=>s.trim()).filter(Boolean).join(', ');$('maps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(o)+(d?'&destination='+encodeURIComponent(d):'')}
 ['ek_str','ek_plz'].forEach(k=>$(k).addEventListener('input',upMaps));upMaps();
@@ -309,7 +309,7 @@ let tpls=[];try{const s=JSON.parse(localStorage.getItem('hx_tpls'));if(Array.isA
 function drawTpl(sel){const s=$('tplsel');s.textContent='';const o0=document.createElement('option');o0.value='';o0.textContent=tpls.length?'Textbaustein wählen …':'Noch keine Textbausteine';s.append(o0);tpls.forEach(m=>{const o=document.createElement('option');o.textContent=m;s.append(o)});s.value=sel||''}
 function saveTpl(){push('hx_tpls',tpls);try{localStorage.setItem('hx_tpls',JSON.stringify(tpls))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}}
 drawTpl();
-$('tpladd').onclick=()=>{const m=$('tplsel').value;if(!m)return;const t=$('notes');t.value=(t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m;queueSave();matSync(true)};
+$('tpladd').onclick=()=>{const m=$('tplsel').value;if(!m)return;const t=$('notes');t.value=noteFmt((t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m);queueSave();matSync(true)};
 $('tplsave').onclick=()=>{const v=$('tplnew').value.trim();if(!v)return;if(!tpls.includes(v))tpls.push(v);saveTpl();drawTpl(v);$('tplnew').value=''};
 $('tpldel').onclick=()=>{const i=$('tplsel').selectedIndex-1;if(i<0)return;tpls.splice(i,1);saveTpl();drawTpl()};
 $('tplnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tplsave').click()}});
@@ -539,7 +539,7 @@ $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
 $('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
 $('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
 let curCase='',faelle={};
-function blank(){DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
+function blank(){DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
 function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
 function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
 window.addEventListener('hashchange',tryHash);
@@ -550,7 +550,9 @@ function fixGlas(s){return s.replace(/(Außen|Innen)glas/gi,(m,p)=>p+'scheibe')}
 function getArts(){return [...document.querySelectorAll('#art input:checked')].map(c=>c.value)}
 function setArts(a){const s=[].concat(a||[]);document.querySelectorAll('#art input').forEach(c=>{c.checked=s.includes(c.value)})}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\n/g,'<br>')}
-function notesOut(){let n=$('notes').value.trim();const a=$('t1').value,b=$('t2').value,sd=$('std').value.trim();if(a&&b){const z='Zeit: '+a+' bis '+b+' Uhr'+(sd?' ('+sd+' Std.)':''),L=n.split('\n');if(/^Ortstermin/i.test(L[0])){L.splice(1,0,z);n=L.join('\n')}else n=n?n+'\n'+z:z}return fixGlas(n)}
+/* Nach „Ortstermin …“ (und der Zeit-Zeile) mindestens zwei Leerzeilen, im Feld und im Protokoll */
+function noteFmt(s){const L=s.split('\n');if(!/^\s*Ortstermin/i.test(L[0]))return s;const h=/^Zeit:/i.test(L[1]||'')?2:1;let i=h;while(i<L.length&&!L[i].trim())i++;if(i>=L.length||i-h>=2)return s;L.splice(h,i-h,'','');return L.join('\n')}
+function notesOut(){let n=$('notes').value.trim();const a=$('t1').value,b=$('t2').value,sd=$('std').value.trim();if(a&&b){const z='Zeit: '+a+' bis '+b+' Uhr'+(sd?' ('+sd+' Std.)':''),L=n.split('\n');if(/^Ortstermin/i.test(L[0])){L.splice(1,0,z);n=L.join('\n')}else n=n?n+'\n'+z:z}return fixGlas(noteFmt(n))}
 function bogenHtml(img){const V=id=>esc($(id).value.trim()),arts=['Garantie','Kulanz','bezahlter Service','Transportschaden'],on=getArts();
  const row=(l,v)=>'<div style="display:flex;gap:10px;border-bottom:1.5px solid #1c1b1c;padding:7px 0;min-height:34px"><span style="width:118px;flex:none;color:#555;font-size:13px">'+l+'</span><span>'+v+'</span></div>';
  const sec=t=>'<div style="display:flex;align-items:center;gap:12px;font-weight:700;margin:20px 0 6px">'+t+'<span style="flex:1;border-top:2px solid #1c1b1c"></span></div>';
@@ -624,7 +626,7 @@ function hosFill(T,disp){hosUndo();
  const put=(id,v,label)=>{set[id]=[$(id).value,v];$(id).value=v;done.push(label)};
  if($('grund').value.trim())kept.push('Grund');else put('grund','knackende Luftklappe','Grund');
  if(getArts().length)kept.push('Service-Fall ('+getArts().join(', ')+')');else{setArts(['Garantie']);art=true;done.push('Garantie')}
- if(/^\s*HOS\s*-?\s*(AWU|AW|AU|A|U)\b.*(steuer|motor)/im.test($('notes').value))kept.push('Notizen');else put('notes',($('notes').value.trim()?$('notes').value.trim()+'\n':'')+line,'Notizen');
+ if(/^\s*HOS\s*-?\s*(AWU|AW|AU|A|U)\b.*(steuer|motor)/im.test($('notes').value))kept.push('Notizen');else put('notes',noteFmt(($('notes').value.trim()?$('notes').value.trim()+'\n':'')+line),'Notizen');
  if($('mat').value.trim())kept.push('Material');else put('mat',line,'Material');
  const t1=$('t1').value,t2=$('t2').value;
  if(t1&&!t2){const p=t1.split(':'),e=(p[0]*60+ +p[1]+30)%1440;put('t2',String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0'),'Uhrzeit bis')}
@@ -638,7 +640,7 @@ mkMore(['farbe','anbau']);
 document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
- DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n';$('anm').value='Keine';
+ DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';$('anm').value='Keine';
  document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
@@ -680,7 +682,7 @@ function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
   const h=MN_HOS.exec(w);if(ml.some(x=>{const k=mnKey(x),y=MN_HOS.exec(x.trim());return k===keys[i]||(h&&y&&y[1].toUpperCase()===h[1].toUpperCase())}))return;
   ml.push(w);MN.auto.push(w);add.push(w);chg=true});
  if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
-$('notes').addEventListener('input',()=>matSync(false));$('notes').addEventListener('blur',()=>matSync(true));
+$('notes').addEventListener('input',()=>matSync(false));$('notes').addEventListener('blur',()=>{const n=$('notes'),v=noteFmt(n.value);if(v!==n.value){n.value=v;queueSave()}matSync(true)});
 matBase();
 
 (function(){
