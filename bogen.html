@@ -580,31 +580,43 @@ async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;i
   try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
  $('loadf').click()}
 function getStr(h,k){const key='"'+k+'":"';let i=h.indexOf(key);if(i<0)return '';i+=key.length;let o='';for(;i<h.length;i++){const c=h[i];if(c==='\\'){o+=h[i]+h[i+1];i++;continue}if(c==='"')break;o+=c}try{return JSON.parse('"'+o+'"')}catch(e){return o}}
-async function listBoegen(){const d=await dirH.getDirectoryHandle('Bogen-Dateien'),out=[];for await(const [n,h] of d.entries()){if(h.kind!=='file'||!/\.json$/i.test(n))continue;const f=await h.getFile(),head=await f.slice(0,6000).text();out.push({n,h,t:f.lastModified,status:getStr(head,'status')==='erledigt'?'erledigt':'offen',sig:hasSig(head),name:getStr(head,'ek_name'),firma:getStr(head,'ob_name')})}out.sort((a,b)=>b.t-a.t);return out}
+/* Angaben für die Liste merken (nur auf diesem Gerät): Neu geladen wird ein Bogen erst, wenn er sich in Google Drive geändert hat */
+let listP=null;
+function listBoegen(){if(!listP)listP=listBoegen1().finally(()=>{listP=null});return listP}
+async function listBoegen1(){let C={};try{C=JSON.parse(localStorage.getItem('hx_blist'))||{}}catch(e){}
+ const hit=m=>m&&m.id&&m.modifiedTime&&C[m.id]&&C[m.id].m===m.modifiedTime?C[m.id]:null,N={},out=[],d=await dirH.getDirectoryHandle('Bogen-Dateien');
+ for await(const [n,h] of d.entries(hit)){if(h.kind!=='file'||!/\.json$/i.test(n))continue;
+  const m=h._m||{};let c=hit(m),t=Date.parse(m.modifiedTime);
+  if(!c){try{const f=await h.getFile(),head=await f.slice(0,6000).text();t=f.lastModified;c={m:m.modifiedTime,s:getStr(head,'status')==='erledigt'?1:0,g:hasSig(head)?1:0,n:getStr(head,'ek_name'),f:getStr(head,'ob_name')}}catch(e){if(e&&e.auth)throw e;c={s:0,g:0,n:'',f:''}}}
+  if(m.id&&c.m)N[m.id]=c;out.push({n,h,t,status:c.s?'erledigt':'offen',sig:!!c.g,name:c.n,firma:c.f})}
+ try{localStorage.setItem('hx_blist',JSON.stringify(N))}catch(e){}
+ out.sort((a,b)=>b.t-a.t);return out}
 const isOpen=x=>bogenFile===x.n&&(!fidFor(x.n)||!x.h._fid||fidFor(x.n)===x.h._fid);
-let oItems=[],oUndo=null,oDelArm='',oDelT=0;
+let oItems=[],oErr=false,oAll=false,oUndo=null,oDelArm='',oDelT=0;
 function oClosePanel(){$('olist').style.display='none';document.body.style.overflow=''}
 function oBtn(txt,css){const b=document.createElement('button');b.type='button';b.textContent=txt;b.style.cssText='font-size:13px;font-weight:700;padding:5px 10px;border-radius:8px;cursor:pointer;white-space:nowrap;'+css;return b}
 function renderOList(){const q=$('osearch').value.trim().toLowerCase(),b=$('olistbody');b.textContent='';
  if(oUndo){const u=document.createElement('div');u.style.cssText='display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:8px;background:#fff4e0;color:#6b4200;font-size:14px';
   const ut=document.createElement('div');ut.style.flex='1';ut.textContent='„'+(oUndo.label)+'“ liegt jetzt im Ordner „Papierkorb“.';
   const ub=oBtn('↩ Rückgängig','background:#fff;border:1px solid #c98a2b;color:#6b4200');ub.onclick=oRestore;u.append(ut,ub);b.append(u)}
- const f=oItems.filter(x=>(x.name+' '+x.firma+' '+x.n).toLowerCase().includes(q));
+ /* Zuerst nur die offenen; erledigte erst auf Wunsch. Was in dieser Liste gerade umgestellt wurde (keep), bleibt stehen */
+ const all=oItems.filter(x=>(x.name+' '+x.firma+' '+x.n).toLowerCase().includes(q)),f=all.filter(x=>oAll||x.keep||x.status!=='erledigt'),rest=all.length-f.length;
+ const more=()=>{if(!rest&&!oAll)return;const m=document.createElement('button');m.type='button';m.id='omore';m.className='btn sec2';m.style.cssText='display:block;width:100%;margin:16px 0 0';m.textContent=oAll?'Nur offene Bögen zeigen':q?'🔍 '+rest+' Treffer bei den erledigten Bögen zeigen':'✓ Auch erledigte Bögen zeigen ('+rest+')';m.onclick=()=>{oAll=!oAll;if(!oAll)oItems.forEach(x=>{x.keep=false});renderOList()};b.append(m)};
  const c=document.createElement('div');c.style.cssText='font-size:13px;color:#777;margin:6px 0 2px';
- c.textContent=oItems.length?(q?f.length+' von '+oItems.length+' Bögen':oItems.length+' Bögen · neueste zuerst · 🗑 legt den Bogen in den Papierkorb-Ordner'):'';b.append(c);
- if(!f.length){const e=document.createElement('div');e.style.padding='12px 4px';e.textContent=oItems.length?'Keine Treffer.':'Noch keine Bögen im Ordner.';b.append(e);return}
+ c.textContent=oItems.length?(q?f.length+' Treffer'+(oAll?' bei allen Bögen':' bei den offenen Bögen'):f.length+(oAll?' Bögen':f.length===1?' offener Bogen':' offene Bögen')+' · neueste zuerst · 🗑 legt den Bogen in den Papierkorb-Ordner'):'';b.append(c);
+ if(!f.length){const e=document.createElement('div');e.style.padding='12px 4px';e.textContent=oErr?'Die Liste konnte nicht geladen werden. Bitte Internet prüfen, schließen und nochmal öffnen.':!oItems.length?'Noch keine Bögen im Ordner.':q?'Keine Treffer.':'Keine offenen Bögen.';b.append(e);more();return}
  f.forEach(x=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #ddd;cursor:pointer';
   const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.n),date=m?m[3]+'.'+m[2]+'.'+m[1]:new Date(x.t).toLocaleDateString('de-DE');
   const l=document.createElement('div');l.style.flex='1';const t1=document.createElement('b'),t2=document.createElement('div');t1.textContent=x.name||x.n;t2.style.cssText='font-size:13px;color:#777';t2.textContent=date+(x.firma?' · '+x.firma:'')+' · '+x.n+(x.sig?' · ✍ unterschrieben':'')+(isOpen(x)?' · gerade geöffnet':'');l.append(t1,t2);
   const bd=document.createElement('span');bd.textContent=x.status==='erledigt'?'✓ erledigt':'○ offen';bd.style.cssText='font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;'+(x.status==='erledigt'?'background:#dff3e3;color:#1b7a2f':'background:#fdeacc;color:#8a5200');
   bd.title='Klicken: Status wechseln (offen ↔ erledigt)';bd.style.cursor='pointer';
-  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;if(isOpen(x)){sigSeen='';bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
+  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;x.keep=true;if(isOpen(x)){sigSeen='';bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
   const armed=oDelArm===x;
   const del=oBtn(armed?'Wirklich löschen? Nochmal tippen':'🗑',armed?'background:#e03131;border:1px solid #e03131;color:#fff':'background:transparent;border:1px solid #d0d0d0;color:#c92a2a');
   del.title='Bogen löschen (kommt in den Ordner „Papierkorb“, Rückgängig möglich)';
   del.onclick=e=>{e.stopPropagation();if(oDelArm!==x){oDelArm=x;clearTimeout(oDelT);oDelT=setTimeout(()=>{oDelArm='';renderOList()},4000);renderOList();return}clearTimeout(oDelT);oDelArm='';oDelete(x)};
-  r.onclick=async()=>{try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n,x.h._fid);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){st('Die Datei konnte nicht gelesen werden.')}};
-  r.append(l,bd,del);b.append(r)})}
+  r.onclick=async()=>{t2.textContent='Wird geöffnet …';try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n,x.h._fid);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){t2.textContent='Konnte nicht geöffnet werden. Bitte nochmal tippen.';st('Die Datei konnte nicht gelesen werden.')}};
+  r.append(l,bd,del);b.append(r)});more()}
 async function oUniqueName(dir,n){let nm=n,i=2;for(;;){try{await dir.getFileHandle(nm);nm=n.replace(/(\.json)?$/i,' ('+(i++)+')$1')}catch(e){return nm}}}
 async function oTermDrop(tid,file){if(!tid)return null;let old=null;try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');old=m[tid]||null}catch(e){}
  try{const f=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{};if(f[tid])old=f[tid]}catch(e){}
@@ -622,8 +634,8 @@ async function oRestore(){const u=oUndo;if(!u)return;try{const bd=await dirH.get
   const w=await (await bd.getFileHandle(nm,{create:true})).createWritable();await w.write(u.txt);await w.close();
   try{await (await dirH.getDirectoryHandle('Papierkorb')).removeEntry(u.pn)}catch(e){}
   if(u.tid&&u.oldRec)await termRec(u.tid,Object.assign({},u.oldRec,{file:nm,at:Date.now()}));
-  oUndo=null;oItems=await listBoegen();renderOList();st('Bogen wiederhergestellt: '+nm)}catch(e){st('Wiederherstellen hat nicht geklappt.')}}
-async function openOList(){$('olist').style.display='block';document.body.style.overflow='hidden';$('olistbody').textContent='Lade …';$('osearch').value='';oUndo=null;oDelArm='';try{oItems=await listBoegen()}catch(e){oItems=[]}renderOList()}
+  oUndo=null;if(listP)await listP.catch(()=>{});oItems=await listBoegen();oItems.forEach(x=>{if(x.n===nm)x.keep=true});renderOList();st('Bogen wiederhergestellt: '+nm)}catch(e){st('Wiederherstellen hat nicht geklappt.')}}
+async function openOList(){$('olist').style.display='block';document.body.style.overflow='hidden';$('olistbody').textContent='Lade …';$('osearch').value='';oUndo=null;oDelArm='';oAll=false;oErr=false;try{oItems=await listBoegen()}catch(e){oItems=[];oErr=true}renderOList()}
 $('osearch').addEventListener('input',renderOList);
 $('oclose').onclick=oClosePanel;
 $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};

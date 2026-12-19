@@ -57,7 +57,7 @@
       CREATING.delete(await this.id() + '/' + name);
       await G.trash(f.id);
     }
-    async *entries() {
+    async *entries(known) {   // known(f): Angaben zu dieser Datei sind schon bekannt, nichts laden
       const id = await this.id(); let files = [], tok = '';
       do {
         const p = new URLSearchParams({ q: `'${id}' in parents and trashed=false`, fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size)', pageSize: '1000' });
@@ -67,9 +67,9 @@
       } while (tok);
       const hs = files.map(f => f.mimeType === FOLDER ? new Dir(f.name, f.id) : new FH(f.name, f.id, this, f));
       // Anfang jeder Bogen-Datei parallel laden (für die Liste „Bogen öffnen“)
-      const js = hs.filter(h => h.kind === 'file' && /\.json$/i.test(h.name)); let i = 0;
+      const js = hs.filter(h => h.kind === 'file' && /\.json$/i.test(h.name) && !(known && known(h._m))); let i = 0;
       await Promise.all(Array.from({ length: 8 }, async () => {
-        while (i < js.length) { const h = js[i++]; try { h._head = await (await G.api(`${API}/${h._fid}?alt=media`, { headers: { Range: 'bytes=0-5999' } })).text(); } catch (e) {} }
+        while (i < js.length) { const h = js[i++]; try { h._head = await (await G.api(`${API}/${h._fid}?alt=media`, { cache: 'no-store', headers: { Range: 'bytes=0-5999' } })).text(); } catch (e) {} }
       }));
       for (const h of hs) yield [h.name, h];
     }
@@ -194,6 +194,7 @@
       try { await linkFolder(); } catch (e) {}
       try { await autoFile(true); } catch (e) {}
       try { window.hxFotoRefresh(true); } catch (e) {}
+      setTimeout(() => { if (G.tokenOk() && navigator.onLine) listBoegen().catch(() => {}); }, 8000);   // Liste „Bogen öffnen“ still vorbereiten
       st('Mit Google Drive verbunden – der Bogen wird automatisch gespeichert.');
     };
     b.onclick = async () => {
@@ -216,6 +217,7 @@
     G.loadGis().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     updDir();
+    if (G.tokenOk()) setTimeout(() => { if (G.tokenOk() && navigator.onLine && dirH) listBoegen().catch(() => {}); }, 8000);
     if (!G.tokenOk()) st(G.on ? 'Die Google-Anmeldung ist abgelaufen. Oben „Mit Google Drive verbinden“ tippen – bis dahin bleibt alles auf diesem Gerät.' : 'Einmal oben „Mit Google Drive verbinden“ tippen, dann speichert der Bogen automatisch.');
   };
 })();
