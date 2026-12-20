@@ -7,7 +7,7 @@ const HXTeile = (() => {
   // Modell: [Zugseil-Nr., Länge mm]
   const SEIL = {
     HAKA: { '60/50': ['hun-0176.00', 782], '67/51': ['hun-0180.00', 830], '78/57': ['hun-0180.00', 830], '80/50': ['hun-0176.00', 782], '89/72': ['hun-0186.00', 1163], '110/51': ['hun-0180.00', 830], '150/51': ['hun-0180.00', 830] },
-    ECKA: { '50/35/45': ['hun-0176.00', 782], '51/51/51': ['hun-0179.00', 815], '60/35/50': ['hun-0178.00', 690], '67/45/51': ['hun-0179.00', 815], '76/45/57': ['hun-0181.00', 867], '76/45/51': ['hun-0181.00', 867] /* Schreibweise aus Terminen, gemeint ist 76/45/57 */, '80/35/50': ['hun-0178.00', 690], '90/40/40': ['hun-0177.00', 730] },
+    ECKA: { '50/35/45': ['hun-0176.00', 782], '51/51/51': ['hun-0179.00', 815], '60/35/50': ['hun-0178.00', 690], '67/45/51': ['hun-0179.00', 815], '76/45/57': ['hun-0181.00', 867], '80/35/50': ['hun-0178.00', 690], '90/40/40': ['hun-0177.00', 730] },
     UKA: { '35/45': ['hun-0179.00', 815], '35/60': ['hun-0179.00', 815], '35/80': ['hun-0179.00', 815], '37/55': ['hun-0183.00', 984], '37/75': ['hun-0183.00', 984], '37/95': ['hun-0183.00', 984], '56/50': ['hun-0184.00', 1100], '69/48': ['hun-0185.00', 1140], '86/50': ['hun-0187.00', 1239] }
   };
   const S = [['H49-1500', 277], ['H49-1501', 383]], L37 = [['H61-1500', 292], ['H61-1501', 463]];
@@ -18,9 +18,12 @@ const HXTeile = (() => {
     '56/50': ['h39-049.00', [['H73-1500', 483], ['H73-1501', 419]]], '69/48': ['h28-795.00', [['H75-1500', 615], ['H75-1501', 403]]], '86/50': ['h40-049.00', [['H74-1500', 783], ['H73-1501', 419]]]
   };
   const RE = { seil: /zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner|schiebetechnik/i, u: /(^|[^a-zäöüß])u-?\s?schiene/i, leiste: /schutzleiste|putzschutz(leiste|schiene)/i };
+  // ECKA 76/45/51 gibt es nicht, richtig ist 76/45/57
+  const fix = s => String(s == null ? '' : s).replace(/\b76(\s*[\/x]\s*)45(\s*[\/x]\s*)51(?!\d)/gi, '76$145$257');
   const kind = s => Object.keys(RE).find(k => RE[k].test(s)) || '';
   // „UKA 37/75/37/57“, „ECKA 60/35/50S“, „HAKA 110/51 Tunnel“ → Typ und Maß
   function model(s) {
+    s = fix(s);
     const m = /\b(HAKA|ECKA|UKA|BLOX|HE|GT)\b\s*([A-Z]?\d{2,3}[A-Z]?(?:\s*[\/x \-]\s*\d{2,3}(?!\d)[A-Z]?){0,3})?/i.exec(String(s || '')); if (!m) return null;
     const T = m[1].toUpperCase(), size = (m[2] || '').trim().replace(/\s*[\/x \-]\s*/gi, '/'), num = size.replace(/[A-Z]/gi, '').split('/').filter(Boolean);
     return { T, size, key: num.slice(0, T === 'ECKA' ? 3 : 2).join('/'), name: T + (size ? ' ' + size : ''), rest: String(s).slice(m.index) };
@@ -49,5 +52,5 @@ const HXTeile = (() => {
   // Im Bogen angehängtes „ – UKA 37/75 – Art.-Nr. …“ wieder abnehmen; named: steht das Gerät schon in der Zeile?
   const strip = s => String(s).replace(/( – (?:HAKA|ECKA|UKA)\b[^–]*)? – (?:Art\.-Nr\. h\d|Zugseil hun-)[^–]*$/i, '');
   const named = s => !!(model(s) || {}).key;
-  return { find, line, kind, strip, named };
+  return { find, line, kind, strip, named, fix };
 })();

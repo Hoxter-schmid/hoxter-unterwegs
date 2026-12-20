@@ -827,7 +827,7 @@ function fromTermin(t){
  if(pi>=0){plz=parts[pi];str=parts.slice(0,pi).join(', ')}else{str=parts.join(', ')}
  const AM={'garantie':'Garantie','kulanz':'Kulanz','bezahlter service':'bezahlter Service','transportschaden':'Transportschaden'},art=[],re=/^(garantie|kulanz|bezahlter service|transportschaden)\b[\s:\-\u2013]*/i;
  const strip=s=>String(s||'').split(',').map(x=>{x=x.trim();let m;while((m=re.exec(x))){const k=AM[m[1].toLowerCase()];if(!art.includes(k))art.push(k);x=x.slice(m[0].length).trim()}return x}).filter(Boolean).join(', ');
- const issue=strip(t.issue),device=strip(t.device);
+ const issue=strip(t.issue),device=HXTeile.fix(strip(t.device));
  return{art,ob_name:(t.dealer||'').trim(),ek_name:(t.customer||'').trim(),ek_str:str,ek_plz:plz,ek_tel:(t.phone||'').trim(),ek_mail:(t.email||'').trim(),typ:device,grund:issue};/* interne Notiz aus dem Tourenplaner wird bewusst NICHT übernommen */
 }
 function startFromTermin(t){

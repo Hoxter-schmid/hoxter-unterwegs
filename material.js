@@ -50,7 +50,7 @@ const HXMat = (() => {
     }
     const g = /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
     if (g) {
-      const a = SIZE.exec(t), b = SIZE.exec(rec.typ), s = a && a[2] ? a : b, art = !g[1] ? 'Scheibe' : g[1][0].toUpperCase() + g[1].slice(1).toLowerCase().replace('ss', 'ß') + 'scheibe';
+      const a = SIZE.exec(HXTeile.fix(t)), b = SIZE.exec(HXTeile.fix(rec.typ)), s = a && a[2] ? a : b, art = !g[1] ? 'Scheibe' : g[1][0].toUpperCase() + g[1].slice(1).toLowerCase().replace('ss', 'ß') + 'scheibe';
       add(art + (s ? ' ' + s[1].toUpperCase() + (s[2] ? ' ' + s[2].trim().replace(/\s*[\/x ]\s*/gi, '/') : '') : '') + (/keramik/i.test(t) ? ' Keramik' : ''));
     }
     if (/scheibendichtung/i.test(t)) add('Scheibendichtungen (Satz)', true, g ? 1 : q.n);

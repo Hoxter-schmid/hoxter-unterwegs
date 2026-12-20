@@ -785,7 +785,7 @@ function autoPack(a) {
 }
 /* Wie auf dem Handy: Scheibendichtungen sind immer im Auto (fallen weg), HOS nur als Typ („HOS AW“) */
 function normMat(n) {
-  n = String(n || '').trim();
+  n = HXTeile.fix(n).trim();
   if (!n || /scheibendichtung/i.test(n)) return '';
   const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(n);
   return h ? 'HOS ' + h[1].toUpperCase() : n;

@@ -353,7 +353,7 @@ function suggestMats(a) {
 /* Packliste kurz halten: Scheibendichtungen sind immer im Auto (fallen weg),
    HOS-Teile nur als „HOS A“ / „HOS AU“ / „HOS AW“ … ohne Einzelteile. */
 function normMat(n) {
-  n = String(n || '').trim();
+  n = HXTeile.fix(n).trim();
   if (!n || /scheibendichtung/i.test(n)) return '';
   const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(n);
   return h ? 'HOS ' + h[1].toUpperCase() : n;
