@@ -71,7 +71,7 @@ const HXMat = (() => {
     s[0].n = Math.max(...s.map(x => x.n)); return a.filter(x => x.base !== SEILNAME || x === s[0]);
   }
   function parse(rec) {
-    const ml = lines(rec.mat), m = oneSet(ml.flatMap(l => parseLine(l, rec, true)));
+    const ml = lines(rec.mat).map(HXTeile.strip), m = oneSet(ml.flatMap(l => parseLine(l, rec, true)));
     if (ml.length && ml.every(isNone)) return { items: [], none: true };
     if (m.some(x => x.known)) return { items: m };
     const b = oneSet(lines(rec.notes).flatMap(l => parseLine(l, rec, false))).filter(x => !m.some(y => y.name.toLowerCase() === x.name.toLowerCase()));

@@ -46,5 +46,8 @@ const HXTeile = (() => {
   }
   // Für Packlisten: „UKA 37/75: Art.-Nr. h28-395.00“
   const line = (part, a) => { const r = find(part, a.device, a.issue, a.desc); return r ? (r.dev ? r.dev + ': ' : '') + r.art : ''; };
-  return { find, line, kind };
+  // Im Bogen angehängtes „ – UKA 37/75 – Art.-Nr. …“ wieder abnehmen; named: steht das Gerät schon in der Zeile?
+  const strip = s => String(s).replace(/( – (?:HAKA|ECKA|UKA)\b[^–]*)? – (?:Art\.-Nr\. h\d|Zugseil hun-)[^–]*$/i, '');
+  const named = s => !!(model(s) || {}).key;
+  return { find, line, kind, strip, named };
 })();

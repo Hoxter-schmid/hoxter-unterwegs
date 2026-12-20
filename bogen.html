@@ -183,6 +183,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div id="prev" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto"><div style="position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;gap:10px"><span style="font-size:14px;color:#555">Vorschau: Der Kunde unterschreibt unten</span><button class="btn" id="prevclose" type="button">Zurück zum Formular</button></div><div id="prevbody"></div></div></div>
 <div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
 <script src="pdf-lib.min.js"></script>
+<script src="teile.js"></script>
 <script src="gdrive.js"></script><script src="auto-login.js"></script><script src="bogen-drive.js"></script>
 <script>
 const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
@@ -476,7 +477,7 @@ function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.get
  sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}));
   /* Auswahl wieder frei machen, sonst lässt sich derselbe Eintrag nicht noch einmal wählen. Beim Bearbeiten der Liste (Stift) bleibt sie für „Gewählten löschen“ stehen. */
   if(del.classList.contains('hid')||host.classList.contains('hid'))sel.value=''};
- add.onclick=()=>{const v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
+ add.onclick=()=>{let v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(id==='mat')v=HXTeile.strip(v);if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
  del.onclick=()=>{const i=sel.selectedIndex-1;if(i<0)return;arr.splice(i,1);sv();draw()};
  host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
 /* Anderer oder neuer Bogen: keine Auswahl vom letzten Bogen stehen lassen */
@@ -757,7 +758,7 @@ refreshMore();
 /* ---- Material aus den Notizen automatisch ins Feld „Material“ übernehmen ----
    Übernommen wird, sobald die Zeile fertig ist (Enter oder Notizfeld verlassen). Was im Materialfeld von Hand gelöscht wurde,
    kommt nicht wieder; beim Öffnen eines vorhandenen Bogens wird nichts nachgetragen. */
-var MN={seen:[],auto:[]};
+var MN={seen:[],auto:[]},MA={typ:'',had:new Set(),no:new Set()};
 const MN_DONE=/^(.{2,80}?)\s+(?:wurden?\s+|ist\s+|sind\s+)?(?:komplett\s+|neu\s+)?(?:getauscht|ausgetauscht|ersetzt|erneuert|verbaut|eingebaut)(?![a-zäöüß])/i,
  MN_NO=/(^|[^a-zäöüß])(nicht|kein(e|en|er|s)?|bitte|muss|müssen|sollten?|später|folgt|bereits|schon|kunde|möchte|wünscht|empfohlen|angebot|termin)(?![a-zäöüß])|bestell/i,
  MN_BAD=/geprüft|gereinigt|eingestellt|geschmiert|gefettet|nachgezogen|gerichtet|gerissen|gebrochen|gesprungen|bruch|defekt|undicht|kaputt|lose|schleift|klemmt|knack|fehlt|franst|franzt|schwer|reiniger|heizen|beschädigt/i,
@@ -776,19 +777,34 @@ const mnKey=s=>s.toLowerCase().replace(/[\s.,;]+/g,' ').trim();
 function mnWant(v){return [...new Set(v.split('\n').flatMap(noteMat))]}
 function stdUnit(){$('stdu').textContent=/^1([.,]0+)?$/.test($('std').value.trim())?'Stunde':'Stunden'}
 document.addEventListener('input',stdUnit);
-function matBase(){clearPicks();stdUnit();MN={seen:mnWant($('notes').value).map(mnKey),auto:[]}}
+function matBase(){clearPicks();stdUnit();MN={seen:mnWant($('notes').value).map(mnKey),auto:[]};MA={typ:$('typ').value.trim(),had:new Set($('mat').value.split('\n').filter(x=>HXTeile.strip(x)!==x).map(HXTeile.strip)),no:new Set()}}
 function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
  if(!all)L.splice(n.value.slice(0,n.selectionStart).split('\n').length-1,1);
  const want=mnWant(L.join('\n')),keys=want.map(mnKey),add=[];let ml=m.value.split('\n').filter(x=>x.trim()),chg=false;
  if(all){/* Zeile in den Notizen geändert oder gelöscht: den automatisch übernommenen Eintrag mitnehmen */
-  MN.auto=MN.auto.filter(a=>{if(keys.includes(mnKey(a)))return true;const i=ml.indexOf(a);if(i>=0){ml.splice(i,1);chg=true}return false});
+  MN.auto=MN.auto.filter(a=>{if(keys.includes(mnKey(a)))return true;const i=ml.findIndex(x=>HXTeile.strip(x)===a);if(i>=0){ml.splice(i,1);chg=true}return false});
   MN.seen=MN.seen.filter(k=>keys.includes(k))}
  want.forEach((w,i)=>{if(MN.seen.includes(keys[i]))return;MN.seen.push(keys[i]);
-  const h=MN_HOS.exec(w);if(ml.some(x=>{const k=mnKey(x),y=MN_HOS.exec(x.trim());return k===keys[i]||(h&&y&&y[1].toUpperCase()===h[1].toUpperCase())}))return;
+  const h=MN_HOS.exec(w);if(ml.some(x=>{const k=mnKey(HXTeile.strip(x)),y=MN_HOS.exec(x.trim());return k===keys[i]||(h&&y&&y[1].toUpperCase()===h[1].toUpperCase())}))return;
   ml.push(w);MN.auto.push(w);add.push(w);chg=true});
- if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
+ if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');matArt();queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
 $('notes').addEventListener('input',()=>matSync(false));$('notes').addEventListener('blur',()=>{const n=$('notes'),v=noteFmt(n.value);if(v!==n.value){n.value=v;queueSave()}matSync(true)});
 matBase();
+/* ---- Artikelnummer und Gerät an U-Schiene, Schutzleisten und Zugseil im Materialfeld anhängen (Liste: teile.js) ----
+   Läuft nach dem Eintippen, nach der Auswahl aus der Liste und wenn das Gerät geändert wird. Beim Öffnen eines Bogens ändert sich nichts.
+   Wer die Nummer von Hand löscht, bekommt sie in diesem Bogen nicht wieder. */
+function matArt(){const m=$('mat'),typ=$('typ').value.trim(),S=HXTeile.strip,L=m.value.split('\n'),full=new Set(L.filter(x=>S(x)!==x).map(S)),hint=[];
+ if(typ!==MA.typ){MA.typ=typ;MA.no.clear()}else MA.had.forEach(b=>{if(!full.has(b)&&L.includes(b))MA.no.add(b)});
+ const out=L.map(x=>{const b=S(x),k=HXTeile.kind(b);
+  if(!k||MA.no.has(b)||/^\s*(kein|nichts)/i.test(b)||/(hun-|\bh\d\d-)\d/i.test(b)||(k==='seil'&&!/zugseil|seilz|schiebetechnik/i.test(b)))return x;
+  const r=HXTeile.find(b,b,typ);if(!r.ok){hint.push(r.art);return b}
+  return b.trimEnd()+(HXTeile.named(b)?'':' – '+r.dev)+' – '+r.art});
+ MA.had=new Set(out.filter(x=>S(x)!==x).map(S));
+ const v=out.join('\n');if(v!==m.value){m.value=v;queueSave();refreshMore()}
+ if(hint.length)st('Material: '+[...new Set(hint)].join(' · '))}
+{const m=$('mat'),t=$('typ');let a=m.value,b=t.value;
+ m.addEventListener('focus',()=>{a=m.value});m.addEventListener('blur',()=>{if(m.value!==a)matArt()});m.addEventListener('input',()=>{if(document.activeElement!==m)matArt()});
+ t.addEventListener('focus',()=>{b=t.value});t.addEventListener('blur',()=>{if(t.value!==b)matArt()});t.addEventListener('input',()=>{if(document.activeElement!==t)matArt()})}
 
 (function(){
  const tb=$('themebtn');
