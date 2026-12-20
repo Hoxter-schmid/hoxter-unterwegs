@@ -56,7 +56,15 @@ const HXTeile = (() => {
     ['tes-015', 'Thermischer Kleber 1100 °C, 500 g'], ['tes-013', 'Klebeband 25 mm / 50 m schwarz'], ['tes-077', 'Klebeband ALU 25 mm / 25 m schwarz'], ['Dopl-534.00', 'Klebeband Isolierungspapier'],
     ['h49-8003.00', 'BLOX U77 Part 3'], ['h49-8005.00', 'BLOX U77 Part 5'], ['h47-8006.00', 'BLOX E75 Part 6'],
     ['H1002436', 'BETONTEC Set Anthrazit'], ['H1002437', 'BETONTEC Set Bronze'], ['H1002432', 'BETONTEC Set Quarz'], ['H1002434', 'BETONTEC Set Olive'], ['H1002433', 'BETONTEC Set Gold']
-  ].map(([n, t]) => t + ' – Art.-Nr. ' + n);
+  ];
+  const NAME = {}; KAT.forEach(([n, t]) => { NAME[n] = t; });
+  // Bekannte Geräte (wie die Typenliste im Bogen), für die Warnung bei Tippfehlern
+  const SIZES = {
+    HAKA: ['32/44', '37/50', '60/50', '63/51', '67/38', '67/51', '78/57', '80/50', '89/45', '89/72', '110/51', '150/51'],
+    ECKA: ['50/35/45', '51/51/51', '60/35/50', '67/45/51', '70/40/38', '76/45/57', '80/35/50', '90/40/40'],
+    UKA: ['35/45/35/50', '35/60/35/50', '35/80/35/50', '37/55/37/57', '37/75/37/57', '37/95/37/57', '37/125/37/57', '56/50/56/52', '69/48/69/51', '86/50/86/52'],
+    HE: ['37/50', '50/35/45'], GT: ['32/44', '37/50', '50/37', '60/50', '63/51', '67/38', '50/35/45', '51/51/51', '70/40/38']
+  };
   const RE = {
     seil: /zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner|schiebetechnik/i, u: /(^|[^a-zäöüß])u-?\s?schiene/i, leiste: /schutzleiste|putzschutz(leiste|schiene)/i,
     hos: /\bHOS\b|steuereinheit|funkdisplay|kabelloses display|netzteil|zuluftklappe/i, glas: /(scheibe|glas)(?!n?(dichtung|halter|reinig|bruch))/i
@@ -69,7 +77,7 @@ const HXTeile = (() => {
     s = fix(s);
     const m = /\b(HAKA|ECKA|UKA|BLOX|HE|GT)\b\s*([A-Z]?\d{2,3}[A-Z]?(?:\s*[\/x \-]\s*\d{2,3}(?!\d)[A-Z]?){0,3})?/i.exec(String(s || '')); if (!m) return null;
     const T = m[1].toUpperCase(), size = (m[2] || '').trim().replace(/\s*[\/x \-]\s*/gi, '/'), num = size.replace(/[A-Z]/gi, '').split('/').filter(Boolean);
-    return { T, size, key: num.slice(0, T === 'ECKA' ? 3 : 2).join('/'), name: T + (size ? ' ' + size : ''), rest: String(s).slice(m.index) };
+    return { T, size, key: num.slice(0, T === 'ECKA' ? 3 : 2).join('/'), name: T + (size ? ' ' + size : ''), rest: String(s).slice(m.index), at: m.index, len: m[0].length };
   }
   const hosType = s => { const m = /\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exec(String(s || '')); return m ? m[1].toUpperCase() : ''; };
   // HOS-Zeile → Teile mit Nummer. Nur „HOS A“ (ohne Einzelteile) heißt: alles getauscht
@@ -84,7 +92,9 @@ const HXTeile = (() => {
     if (kl && /125/.test(p)) l.push(KLAPPE + ' (Zuluftklappe)');
     if (!l.length) return { kind: 'hos', dev, art: 'Art.-Nr. offen: Teil nicht in der Liste', ok: false };
     if (l.includes('')) return { kind: 'hos', dev, art: 'Art.-Nr. offen: HOS-Typ fehlt', ok: false };
-    return { kind: 'hos', dev, art: 'Art.-Nr. ' + l.join(', '), ok: true };
+    // Bestellliste: [Nummer, Bezeichnung, Stück je Eintrag]
+    const pp = l.map(x => { const [nr, w] = x.split(' ('); return [nr, w.slice(0, -1) === 'Steuereinheit' ? 'Steuereinheit ' + dev : NAME[nr] || w.slice(0, -1), 1]; });
+    return { kind: 'hos', dev, art: 'Art.-Nr. ' + l.join(', '), ok: true, p: pp };
   }
   /* Teil + Gerät → { kind, dev: „UKA 37/75“, art: „Art.-Nr. …“, ok } ; null, wenn es für das Teil keine Liste gibt.
      texts: der erste Text mit einer Gerätebezeichnung zählt. */
@@ -97,26 +107,44 @@ const HXTeile = (() => {
     if (k === 'glas') {
       const g = GLAS[m.T + ' ' + m.key]; if (!g) return no('Art.-Nr. offen: Scheibe nicht in der Liste');
       const a = /au(ß|ss)en/i.test(part), i = /innen/i.test(part), L = s => (s === 'a' ? g.a : g.i) + (s === 'a' && g.an ? ` (für ${g.an})` : '');
-      if (a || i) return (a ? g.a : g.i) ? { kind: k, dev, art: 'Art.-Nr. ' + L(a ? 'a' : 'i'), ok: true } : no(`Art.-Nr. offen: ${a ? 'Außen' : 'Innen'}glas nicht in der Liste`);
-      return { kind: k, dev, art: 'Art.-Nr. ' + ['a', 'i'].filter(s => g[s]).map(s => (s === 'a' ? 'außen ' : 'innen ') + L(s)).join(', '), ok: true };
+      const gp = s => [g[s], (s === 'a' ? 'Außenglas ' : 'Innenglas ') + (g.an && s === 'a' ? 'ECKA ' + g.an : m.T + ' ' + m.key), 1];
+      if (a || i) return (a ? g.a : g.i) ? { kind: k, dev, art: 'Art.-Nr. ' + L(a ? 'a' : 'i'), ok: true, p: [gp(a ? 'a' : 'i')] } : no(`Art.-Nr. offen: ${a ? 'Außen' : 'Innen'}glas nicht in der Liste`);
+      // Ohne „außen“ oder „innen“ steht nicht fest, welche Scheibe es war → in der Bestellliste unter „Bitte prüfen“
+      return { kind: k, dev, art: 'Art.-Nr. ' + ['a', 'i'].filter(s => g[s]).map(s => (s === 'a' ? 'außen ' : 'innen ') + L(s)).join(', '), ok: true, unsure: 'außen oder innen?' };
     }
     if (k !== 'seil' && m.T !== 'UKA') return no('Art.-Nr. offen: gibt es nur für UKA, Gerät prüfen');
     if (!m.key) return no('Art.-Nr. offen: Maß fehlt');
-    const yes = art => ({ kind: k, dev, art, ok: true });
+    const yes = (art, p) => ({ kind: k, dev, art, ok: true, p });
     if (k === 'seil') {
+      // Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen (Bolzen + Lagerung), 2 Karabiner
+      const set = z => [[z, 'Zugseil', 2], ['hun-0167.00', 'Umlenkrolle Schiebesystem', 4], ['hun-0294.00', 'Bolzen + Lagerung (Laufrolle)', 8], ['Spoj-Z005', 'Karabinerhaken', 2]];
       // In der Übersicht steht hun-0176.00 bei zwei Längen (782 und 880 mm)
-      if (m.T === 'HAKA' && m.key === '89/45') return /89\s*\/\s*45\s*\(?a\b/i.test(m.rest) ? yes('Zugseil hun-0176.00') : no('Zugseil hun-0176.00 (Nummer bitte prüfen)');
-      const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`) : no('Zugseil-Nr. steht nicht in der Übersicht');
+      if (m.T === 'HAKA' && m.key === '89/45') return /89\s*\/\s*45\s*\(?a\b/i.test(m.rest) ? yes('Zugseil hun-0176.00', set('hun-0176.00')) : no('Zugseil hun-0176.00 (Nummer bitte prüfen)');
+      const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`, set(z[0])) : no('Zugseil-Nr. steht nicht in der Übersicht');
     }
     const e = UKA[m.key]; if (!e) return no('Art.-Nr. steht nicht in der Übersicht');
-    if (k === 'u') return yes('Art.-Nr. ' + e[0]);
+    if (k === 'u') return yes('Art.-Nr. ' + e[0], [[e[0], 'Innere U-Schiene UKA ' + m.key, 1]]);
     const one = /leiste\s*([12])(?![\dx×])/i.exec(part), l = one ? [e[1][one[1] - 1]] : e[1];
-    return yes('Art.-Nr. ' + l.map(x => `${x[0]} (${x[1]} mm)`).join(' + '));
+    return yes('Art.-Nr. ' + l.map(x => `${x[0]} (${x[1]} mm)`).join(' + '), l.map(x => [x[0], `Schutzleiste ${x[1]} mm`, 1]));
   }
   // Für Packlisten: „UKA 37/75: Art.-Nr. h28-395.00“ (Scheiben und HOS nur, wenn die Nummer bekannt ist)
   const line = (part, a) => { const r = find(part, a.device, a.issue, a.desc); return r && (r.ok || !/glas|hos/.test(r.kind)) ? (r.dev ? r.dev + ': ' : '') + r.art : ''; };
   // Im Bogen angehängtes „ – UKA 37/75 – Art.-Nr. …“ wieder abnehmen; named: steht das Gerät schon in der Zeile?
   const strip = s => String(s).replace(/( – (?:HAKA|ECKA|UKA|HOS)\b[^–]*)? – (?:Art\.-Nr\. |Zugseil hun-)[^–]*$/i, '');
   const named = s => !!((model(s) || {}).key || hosType(s));
-  return { find, line, kind, strip, named, fix, KAT };
+  /* Gerät prüfen: null = in Ordnung oder kein Ofen (HOS, BLOX …); sonst { msg, fix } mit dem ähnlichsten bekannten Gerät */
+  function check(s) {
+    s = String(s || ''); const f = fix(s);
+    if (f !== s) return { msg: 'ECKA 76/45/51 gibt es nicht', fix: f };
+    const m = model(s); if (!m || !SIZES[m.T]) return null;
+    if (!m.key) return { msg: `Beim ${m.T} fehlt das Maß`, fix: '' };
+    const N = m.T === 'ECKA' ? 3 : 2, key = x => x.split('/').slice(0, N).join('/'), L = SIZES[m.T];
+    if (L.some(x => key(x) === m.key)) return null;
+    // Abstand je Zahl: gleich 0, Ziffern vertauscht (15/51) 1, sonst Unterschied + 2; die erste Zahl zählt doppelt
+    const a = m.key.split('/'), rev = s => s.split('').reverse().join(''), dz = (v, w) => v === w ? 0 : rev(v) === w ? 1 : Math.abs(+v - +w) + 2;
+    const d = x => { const b = key(x).split('/'); return a.reduce((t, v, i) => t + dz(v, b[i] || '0') * (i ? 1 : 2), 0) + (b.length !== a.length ? 99 : 0); };
+    const best = L.slice().sort((x, y) => d(x) - d(y))[0];
+    return { msg: `${m.T} ${m.key} gibt es nicht`, fix: s.slice(0, m.at) + m.T + ' ' + best + s.slice(m.at + m.len) };
+  }
+  return { find, line, kind, strip, named, fix, check, KAT: KAT.map(([n, t]) => t + ' – Art.-Nr. ' + n) };
 })();

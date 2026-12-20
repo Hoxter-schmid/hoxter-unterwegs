@@ -30,7 +30,7 @@ const HXMat = (() => {
     if (inMat && (isNone(line) || isNote(line))) return [];
     const q = qty(line), t = q.t.replace(/[.,;:]+$/, ''), out = [], add = (name, known = true, n = q.n) => out.push({ name, n, known });
     // Teile mit Artikelnummer je Gerät (teile.js): Gerät in der Zeile geht vor, sonst das Gerät aus dem Bogen
-    const part = (name, n = q.n) => { const r = HXTeile.find(name, t, rec.typ); out.push({ name: name + (r && r.dev ? ' – ' + r.dev : ''), n, known: true, art: r ? r.art : '', base: name }); };
+    const part = (name, n = q.n) => { const r = HXTeile.find(name, t, rec.typ); out.push({ name: name + (r && r.dev ? ' – ' + r.dev : ''), n, known: true, art: r ? r.art : '', base: name, p: r && r.ok ? r.p : null, chk: r && !r.ok }); };
     if (!inMat && /gereinigt|geprüft|eingestellt|bestellt|heizen|aushärten|benutzen|gesprungen|gebrochen|behoben|\bbitte\b|\bnicht\b|\bkeine?n?\b/i.test(t)) return out;
     const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b(.*)$/i.exec(t);
     if (h) {
@@ -132,8 +132,8 @@ const HXMat = (() => {
     recs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
       const p = parse(r); if (!p.items.length) { if (!p.none) empty.push(r); return; }
       p.items.forEach(x => {
-        if (!x.art) { const f = HXTeile.find(x.name, x.name, r.typ); if (f && f.ok) x.art = f.art; }   // Scheiben und HOS-Teile
-        const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, art: x.art || '', n: 0, known: false, who: [] };
+        if (!x.art) { const f = HXTeile.find(x.name, x.name, r.typ); if (f && f.ok) Object.assign(x, { art: f.art, p: f.p, unsure: f.unsure }); }   // Scheiben und HOS-Teile
+        const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, art: x.art || '', p: x.p || null, chk: x.chk || !!x.unsure, why: x.unsure || '', n: 0, known: false, who: [] };
         e.n += x.n; e.known = e.known || x.known; e.who.push({ date: r.date, name: r.name, n: x.n, rep: !!x.rep }); m.set(k, e);
       });
     });
