@@ -86,9 +86,11 @@ const HXTeile = (() => {
     const st = /steuer/i.test(p), di = /display/i.test(p) && !/ohne\s+(funk)?display/i.test(p), nt = /netzteil/i.test(p), kb = /kabel(?!los)/i.test(p), kl = /zuluftklappe/i.test(p);
     const all = !(st || di || nt || kb || kl) && /\bHOS\b/i.test(part), l = [];
     if (st || all) l.push(T ? HOS[T] + ' (Steuereinheit)' : '');
-    if (di || (all && !/ohne\s+(funk)?display/i.test(p))) l.push(DISP + ' (Display)');
-    if (nt || all) l.push(NETZ + ' (Netzteil)');
-    if (kb || all) l.push(KABEL + ' (Kabel)');
+    // Zu jeder Steuereinheit gehören immer Netzteil und Kabel, fast immer auch das Funkdisplay (Regel des Technikers) – außer es steht „ohne …“ da
+    const ganz = all || st, oh = w => new RegExp('ohne\\s+(funk|netz)?' + w, 'i').test(p);
+    if (di || (ganz && !oh('display'))) l.push(DISP + ' (Display)');
+    if (nt || (ganz && !oh('teil'))) l.push(NETZ + ' (Netzteil)');
+    if (kb || (ganz && !oh('kabel'))) l.push(KABEL + ' (Kabel)');
     if (kl && /125/.test(p)) l.push(KLAPPE + ' (Zuluftklappe)');
     if (!l.length) return { kind: 'hos', dev, art: 'Art.-Nr. offen: Teil nicht in der Liste', ok: false };
     if (l.includes('')) return { kind: 'hos', dev, art: 'Art.-Nr. offen: HOS-Typ fehlt', ok: false };
