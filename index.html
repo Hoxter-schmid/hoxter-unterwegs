@@ -371,7 +371,7 @@ function matsOf(a) {
 function dayMats(list, withDay) {
   const m = new Map();
   list.filter(a => isCustomer(a) && !doneOf(a)).forEach(a => matsOf(a).forEach(x => {
-    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0, sug: false, art: new Set() }; e.cnt++; e.art.add(HXTeile.line(x.n, a));
+    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0, sug: false, art: new Set() }; e.cnt++;
     e.who.push(String(a.customer || '').replace(/^Fam\.\s*/, '') + (withDay ? ' (' + WD[new Date(a.date + 'T12:00').getDay()].slice(0, 2) + ')' : ''));
     if (x.ok) e.ok++; if (x.src === 'vorschlag') e.sug = true; m.set(x.n, e);
   }));

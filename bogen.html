@@ -512,7 +512,7 @@ function suggest(ta,src){const box=document.createElement('div');box.style.cssTe
    b.onmousedown=ev=>ev.preventDefault();
    b.onclick=()=>{const{s,e,pre}=li();ta.value=ta.value.slice(0,s)+pre+x+ta.value.slice(e);ta.focus();const c=s+pre.length+x.length;ta.setSelectionRange(c,c);box.style.display='none';ta.dispatchEvent(new Event('input',{bubbles:true}))};box.append(b)});box.style.display='block'};
  ta.addEventListener('input',upd);ta.addEventListener('blur',()=>setTimeout(()=>{box.style.display='none'},200))}
-suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get().concat(HXTeile.KAT));suggest($('notes'),()=>reg.hx_tpls.get());
+suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get());suggest($('notes'),()=>reg.hx_tpls.get());
 let dbDoc=null,wq=Promise.resolve(),cur={};
 function allLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
 function push(key,arr){queueLists();if(!dbDoc)return;cur[key]=arr;const sn=JSON.stringify(cur);wq=wq.then(()=>dbDoc.set(JSON.parse(sn))).catch(()=>st('Die Synchronisierung ist fehlgeschlagen. Die Liste ist nur auf diesem Gerät gespeichert.'))}
@@ -758,7 +758,7 @@ refreshMore();
 /* ---- Material aus den Notizen automatisch ins Feld „Material“ übernehmen ----
    Übernommen wird, sobald die Zeile fertig ist (Enter oder Notizfeld verlassen). Was im Materialfeld von Hand gelöscht wurde,
    kommt nicht wieder; beim Öffnen eines vorhandenen Bogens wird nichts nachgetragen. */
-var MN={seen:[],auto:[]},MA={typ:'',had:new Set(),no:new Set()};
+var MN={seen:[],auto:[]};
 const MN_DONE=/^(.{2,80}?)\s+(?:wurden?\s+|ist\s+|sind\s+)?(?:komplett\s+|neu\s+)?(?:getauscht|ausgetauscht|ersetzt|erneuert|verbaut|eingebaut)(?![a-zäöüß])/i,
  MN_NO=/(^|[^a-zäöüß])(nicht|kein(e|en|er|s)?|bitte|muss|müssen|sollten?|später|folgt|bereits|schon|kunde|möchte|wünscht|empfohlen|angebot|termin)(?![a-zäöüß])|bestell/i,
  MN_BAD=/geprüft|gereinigt|eingestellt|geschmiert|gefettet|nachgezogen|gerichtet|gerissen|gebrochen|gesprungen|bruch|defekt|undicht|kaputt|lose|schleift|klemmt|knack|fehlt|franst|franzt|schwer|reiniger|heizen|beschädigt/i,
@@ -777,7 +777,7 @@ const mnKey=s=>s.toLowerCase().replace(/[\s.,;]+/g,' ').trim();
 function mnWant(v){return [...new Set(v.split('\n').flatMap(noteMat))]}
 function stdUnit(){$('stdu').textContent=/^1([.,]0+)?$/.test($('std').value.trim())?'Stunde':'Stunden'}
 document.addEventListener('input',stdUnit);
-function matBase(){clearPicks();stdUnit();MN={seen:mnWant($('notes').value).map(mnKey),auto:[]};MA={typ:$('typ').value.trim(),had:new Set($('mat').value.split('\n').filter(x=>HXTeile.strip(x)!==x).map(HXTeile.strip)),no:new Set()}}
+function matBase(){clearPicks();stdUnit();MN={seen:mnWant($('notes').value).map(mnKey),auto:[]}}
 function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
  if(!all)L.splice(n.value.slice(0,n.selectionStart).split('\n').length-1,1);
  const want=mnWant(L.join('\n')),keys=want.map(mnKey),add=[];let ml=m.value.split('\n').filter(x=>x.trim()),chg=false;
@@ -787,24 +787,9 @@ function matSync(all){const n=$('notes'),m=$('mat'),L=n.value.split('\n');
  want.forEach((w,i)=>{if(MN.seen.includes(keys[i]))return;MN.seen.push(keys[i]);
   const h=MN_HOS.exec(w);if(ml.some(x=>{const k=mnKey(HXTeile.strip(x)),y=MN_HOS.exec(x.trim());return k===keys[i]||(h&&y&&y[1].toUpperCase()===h[1].toUpperCase())}))return;
   ml.push(w);MN.auto.push(w);add.push(w);chg=true});
- if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');matArt();queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
+ if(!chg)return;m.value=ml.join('\n');m.classList.remove('miss');queueSave();refreshMore();if(add.length)st('Ins Material übernommen: '+add.join(' · '))}
 $('notes').addEventListener('input',()=>matSync(false));$('notes').addEventListener('blur',()=>{const n=$('notes'),v=noteFmt(n.value);if(v!==n.value){n.value=v;queueSave()}matSync(true)});
 matBase();
-/* ---- Artikelnummer und Gerät an U-Schiene, Schutzleisten und Zugseil im Materialfeld anhängen (Liste: teile.js) ----
-   Läuft nach dem Eintippen, nach der Auswahl aus der Liste und wenn das Gerät geändert wird. Beim Öffnen eines Bogens ändert sich nichts.
-   Wer die Nummer von Hand löscht, bekommt sie in diesem Bogen nicht wieder. */
-function matArt(){const m=$('mat'),typ=$('typ').value.trim(),S=HXTeile.strip,L=m.value.split('\n'),full=new Set(L.filter(x=>S(x)!==x).map(S)),hint=[];
- if(typ!==MA.typ){MA.typ=typ;MA.no.clear()}else MA.had.forEach(b=>{if(!full.has(b)&&L.includes(b))MA.no.add(b)});
- const out=L.map(x=>{const b=S(x),k=HXTeile.kind(b);
-  if(!k||MA.no.has(b)||HXTeile.KAT.includes(x.trim())||/^\s*(kein|nichts)/i.test(b)||/Art\.-Nr\.|hun-\d|\bh\d\d-\d/i.test(b)||(k==='seil'&&!/zugseil|seilz|schiebetechnik/i.test(b)))return x;
-  const r=HXTeile.find(b,b,typ);if(!r.ok){hint.push(r.art);return b}
-  return b.trimEnd()+(HXTeile.named(b)||!r.dev?'':' – '+r.dev)+' – '+r.art});
- MA.had=new Set(out.filter(x=>S(x)!==x).map(S));
- const v=out.join('\n');if(v!==m.value){m.value=v;queueSave();refreshMore()}
- if(hint.length)st('Material: '+[...new Set(hint)].join(' · '))}
-{const m=$('mat'),t=$('typ');let a=m.value,b=t.value;
- m.addEventListener('focus',()=>{a=m.value});m.addEventListener('blur',()=>{if(m.value!==a)matArt()});m.addEventListener('input',()=>{if(document.activeElement!==m)matArt()});
- t.addEventListener('focus',()=>{b=t.value});t.addEventListener('blur',()=>{if(t.value!==b)matArt()});t.addEventListener('input',()=>{if(document.activeElement!==t)matArt()})}
 
 (function(){
  const tb=$('themebtn');
