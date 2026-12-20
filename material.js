@@ -13,7 +13,7 @@ const HXMat = (() => {
   const isNote = l => /^(achtung[\s:!,]*)?(haus-?\s?(nummer|nr)|adresse|anschrift|telefon|tel\b)/i.test(l);
   /* Zugseile, Umlenkrollen, Laufrollen und Karabiner gehören immer zusammen → ein Satz je Bogen.
      Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen, 2 Karabiner (wie in der Packliste). */
-  const SEIL = /(zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner)/i, SEILNAME = 'Zugseil-Satz (Zugseile, Umlenkrollen, Laufrollen, Karabiner)';
+  const SEIL = /(zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner|schiebetechnik)/i, SEILNAME = 'Zugseil-Satz (Zugseile, Umlenkrollen, Laufrollen, Karabiner)';
   const seilSets = t => {
     const m = /(\d{1,2})\s*(?:x|×|mal\b|st(?:ü|k|\.))/i.exec(t) || /[x×]\s*(\d{1,2})\b/i.exec(t) || /^(\d{1,2})\s/.exec(t);
     return m ? Math.max(1, Math.round(+m[1] / (/laufrolle/i.test(t) ? 8 : /umlenkrolle/i.test(t) ? 4 : 2))) : 1;
@@ -29,6 +29,8 @@ const HXMat = (() => {
   function parseLine(line, rec, inMat) {
     if (inMat && (isNone(line) || isNote(line))) return [];
     const q = qty(line), t = q.t.replace(/[.,;:]+$/, ''), out = [], add = (name, known = true, n = q.n) => out.push({ name, n, known });
+    // Teile mit Artikelnummer je Gerät (teile.js): Gerät in der Zeile geht vor, sonst das Gerät aus dem Bogen
+    const part = (name, n = q.n) => { const r = HXTeile.find(name, t, rec.typ); out.push({ name: name + (r && r.dev ? ' – ' + r.dev : ''), n, known: true, art: r ? r.art : '', base: name }); };
     if (!inMat && /gereinigt|geprüft|eingestellt|bestellt|heizen|aushärten|benutzen|gesprungen|gebrochen|behoben|\bbitte\b|\bnicht\b|\bkeine?n?\b/i.test(t)) return out;
     const h = /^HOS\s*-?\s*(AWU|AW|AU|A|U)\b(.*)$/i.exec(t);
     if (h) {
@@ -43,7 +45,7 @@ const HXMat = (() => {
     if (ps.length > 1 && (ps.filter(p => !qty(p).none).length >= 2 || (inMat && SEIL.test(line)))) return ps.filter(Boolean).flatMap(p => parseLine(p, rec, true));
     if (SEIL.test(t)) {
       const neu = /getauscht|ersetzt|erneuert|verbaut/i.test(t);
-      if (neu || (inMat ? !/gerissen|geprüft|geschmiert|gefettet|gereinigt|eingestellt|gespannt/i.test(t) : !q.none)) add(SEILNAME, true, seilSets(line));
+      if (neu || (inMat ? !/gerissen|geprüft|geschmiert|gefettet|gereinigt|eingestellt|gespannt/i.test(t) : !q.none)) part(SEILNAME, seilSets(line));
       return out;
     }
     const g = /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
@@ -53,7 +55,8 @@ const HXMat = (() => {
     }
     if (/scheibendichtung/i.test(t)) add('Scheibendichtungen (Satz)', true, g ? 1 : q.n);
     if (out.length) return out;
-    if (/u-?schiene/i.test(t)) add('Innere U-Schiene');
+    if (HXTeile.kind(t) === 'u') part('Innere U-Schiene');
+    else if (HXTeile.kind(t) === 'leiste') { const o = /leiste\s*([12])(?![\dx×])/i.exec(t); part(o ? 'Schutzleiste ' + o[1] : 'Schutzleisten'); }
     else if (/lufthebel.{0,3}spange/i.test(t)) add('Lufthebel-Spange + Schmiermittel');
     else if (inMat) add(t, false);
     else {   // Berichtstext: „Temperaturfühler getauscht.“
@@ -64,8 +67,8 @@ const HXMat = (() => {
   }
   // Mehrere Teile aus dem Zugseil-Satz in einem Bogen sind zusammen ein Satz, nicht mehrere
   function oneSet(a) {
-    const s = a.filter(x => x.name === SEILNAME); if (s.length < 2) return a;
-    s[0].n = Math.max(...s.map(x => x.n)); return a.filter(x => x.name !== SEILNAME || x === s[0]);
+    const s = a.filter(x => x.base === SEILNAME); if (s.length < 2) return a;
+    s[0].n = Math.max(...s.map(x => x.n)); return a.filter(x => x.base !== SEILNAME || x === s[0]);
   }
   function parse(rec) {
     const ml = lines(rec.mat), m = oneSet(ml.flatMap(l => parseLine(l, rec, true)));
@@ -129,7 +132,7 @@ const HXMat = (() => {
     recs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
       const p = parse(r); if (!p.items.length) { if (!p.none) empty.push(r); return; }
       p.items.forEach(x => {
-        const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, n: 0, known: false, who: [] };
+        const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, art: x.art || '', n: 0, known: false, who: [] };
         e.n += x.n; e.known = e.known || x.known; e.who.push({ date: r.date, name: r.name, n: x.n, rep: !!x.rep }); m.set(k, e);
       });
     });

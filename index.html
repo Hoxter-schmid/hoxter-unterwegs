@@ -115,6 +115,7 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .pc{display:none;gap:6px}.pc a{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:#20262e;display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}.pc a:hover{filter:brightness(1.25)}
 @media(min-width:760px),(pointer:fine){.pc{display:flex}}
 @media(max-width:759px){.pc a{padding:0 11px}.pc span{display:none}}
+.mn small.art{color:inherit;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
@@ -130,6 +131,7 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 <div id="sheet"></div>
 <input type="file" id="file" accept=".json,application/json" hidden>
 
+<script src="teile.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -339,9 +341,10 @@ function suggestMats(a) {
     add('Alle Scheibendichtungen');
   }
   if (/dichtung/.test(t)) add(/haupt|tür/.test(t) ? 'Hauptdichtung und Dichtungskleber' : 'Alle Scheibendichtungen');
-  if (/seilzug|zugseil|laufrolle|seil/.test(t)) add('Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner x 2.');
+  if (/seilzug|zugseil|laufrolle|seil|schiebetechnik/.test(t)) add('Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner x 2.');
   if (/lufthebel/.test(t)) add('Lufthebel-Spange inkl. teflonbeschichteter Stange und Schmiermittel');
-  if (/u-schiene/.test(t)) add('Innere U-Schiene');
+  if (/u-?schiene/.test(t)) add('Innere U-Schiene');
+  if (/schutzleiste|putzschutz/.test(t)) add('Schutzleisten');
   if (/spannfeder|federring/.test(t)) add('Spannfeder, Schmiermittel');
   if (/türkontakt/.test(t)) add('Türkontakt');
   if (/luftschweller/.test(t)) add('Luftschweller');
@@ -368,7 +371,7 @@ function matsOf(a) {
 function dayMats(list, withDay) {
   const m = new Map();
   list.filter(a => isCustomer(a) && !doneOf(a)).forEach(a => matsOf(a).forEach(x => {
-    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0, sug: false }; e.cnt++;
+    const e = m.get(x.n) || { n: x.n, cnt: 0, who: [], ok: 0, sug: false, art: new Set() }; e.cnt++; e.art.add(HXTeile.line(x.n, a));
     e.who.push(String(a.customer || '').replace(/^Fam\.\s*/, '') + (withDay ? ' (' + WD[new Date(a.date + 'T12:00').getDay()].slice(0, 2) + ')' : ''));
     if (x.ok) e.ok++; if (x.src === 'vorschlag') e.sug = true; m.set(x.n, e);
   }));
@@ -387,7 +390,7 @@ function packBox(dayL) {
     <div class="seg"><button class="${PACK_RANGE === 'tag' ? 'on' : ''}" data-act="pack-range" data-r="tag">Tag</button><button class="${PACK_RANGE === 'woche' ? 'on' : ''}" data-act="pack-range" data-r="woche">Woche ${fmtD(wk.mo).slice(0, 6)}–${fmtD(wk.su).slice(0, 6)}</button></div>
     ${dm.length ? dm.map(x => `<div class="mi ${x.ok === x.cnt ? 'ok' : ''}">
       <button class="ck" data-act="day-ok" data-n="${esc(x.n)}">${x.ok === x.cnt ? '✓' : ''}</button>
-      <span class="mn" data-act="day-ok" data-n="${esc(x.n)}">${x.cnt > 1 ? '<b>' + x.cnt + '×</b> ' : ''}${esc(x.n)}${x.sug ? ' <i>Vorschlag</i>' : ''}<small>${esc(x.who.join(', '))}</small></span></div>`).join('')
+      <span class="mn" data-act="day-ok" data-n="${esc(x.n)}">${x.cnt > 1 ? '<b>' + x.cnt + '×</b> ' : ''}${esc(x.n)}${x.sug ? ' <i>Vorschlag</i>' : ''}${[...x.art].filter(Boolean).map(t => `<small class="art">${esc(t)}</small>`).join('')}<small>${esc(x.who.join(', '))}</small></span></div>`).join('')
       : '<div class="mi none">Für diesen Zeitraum ist kein Material nötig.</div>'}
     ${dm.some(x => x.sug) ? '<div class="mhint">„Vorschlag“ = abgeleitet aus Gerät und Fehler, weil im Tourenplaner nichts hinterlegt ist.</div>' : ''}
   </details>`;
