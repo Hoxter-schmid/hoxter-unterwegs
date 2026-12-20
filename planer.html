@@ -807,6 +807,7 @@ function dayPack(list) {
 function matList() {
   const s = new Set(['HOS A', 'HOS AU', 'HOS AW', 'HOS AWU', 'HOS U', 'Innere U-Schiene', 'Schutzleisten', 'Lufthebel-Spange + Schmiermittel', 'Umlenkrollen 4x, Zugseile 2x, Laufrollen 8x, Karabiner 2x']);
   ALL.forEach(a => { packOf(a).forEach(x => s.add(x)); });
+  HXTeile.KAT.forEach(x => s.add(x));   // meistverwendete Artikel mit Nummer
   return [...s].sort((a, b) => a.localeCompare(b, 'de'));
 }
 

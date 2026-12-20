@@ -512,7 +512,7 @@ function suggest(ta,src){const box=document.createElement('div');box.style.cssTe
    b.onmousedown=ev=>ev.preventDefault();
    b.onclick=()=>{const{s,e,pre}=li();ta.value=ta.value.slice(0,s)+pre+x+ta.value.slice(e);ta.focus();const c=s+pre.length+x.length;ta.setSelectionRange(c,c);box.style.display='none';ta.dispatchEvent(new Event('input',{bubbles:true}))};box.append(b)});box.style.display='block'};
  ta.addEventListener('input',upd);ta.addEventListener('blur',()=>setTimeout(()=>{box.style.display='none'},200))}
-suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get());suggest($('notes'),()=>reg.hx_tpls.get());
+suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get().concat(HXTeile.KAT));suggest($('notes'),()=>reg.hx_tpls.get());
 let dbDoc=null,wq=Promise.resolve(),cur={};
 function allLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
 function push(key,arr){queueLists();if(!dbDoc)return;cur[key]=arr;const sn=JSON.stringify(cur);wq=wq.then(()=>dbDoc.set(JSON.parse(sn))).catch(()=>st('Die Synchronisierung ist fehlgeschlagen. Die Liste ist nur auf diesem Gerät gespeichert.'))}
@@ -796,9 +796,9 @@ matBase();
 function matArt(){const m=$('mat'),typ=$('typ').value.trim(),S=HXTeile.strip,L=m.value.split('\n'),full=new Set(L.filter(x=>S(x)!==x).map(S)),hint=[];
  if(typ!==MA.typ){MA.typ=typ;MA.no.clear()}else MA.had.forEach(b=>{if(!full.has(b)&&L.includes(b))MA.no.add(b)});
  const out=L.map(x=>{const b=S(x),k=HXTeile.kind(b);
-  if(!k||MA.no.has(b)||/^\s*(kein|nichts)/i.test(b)||/(hun-|\bh\d\d-)\d/i.test(b)||(k==='seil'&&!/zugseil|seilz|schiebetechnik/i.test(b)))return x;
+  if(!k||MA.no.has(b)||HXTeile.KAT.includes(x.trim())||/^\s*(kein|nichts)/i.test(b)||/Art\.-Nr\.|hun-\d|\bh\d\d-\d/i.test(b)||(k==='seil'&&!/zugseil|seilz|schiebetechnik/i.test(b)))return x;
   const r=HXTeile.find(b,b,typ);if(!r.ok){hint.push(r.art);return b}
-  return b.trimEnd()+(HXTeile.named(b)?'':' – '+r.dev)+' – '+r.art});
+  return b.trimEnd()+(HXTeile.named(b)||!r.dev?'':' – '+r.dev)+' – '+r.art});
  MA.had=new Set(out.filter(x=>S(x)!==x).map(S));
  const v=out.join('\n');if(v!==m.value){m.value=v;queueSave();refreshMore()}
  if(hint.length)st('Material: '+[...new Set(hint)].join(' · '))}
