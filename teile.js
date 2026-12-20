@@ -36,8 +36,8 @@ const HXTeile = (() => {
     const yes = art => ({ kind: k, dev, art, ok: true });
     if (k === 'seil') {
       // In der Übersicht steht hun-0176.00 bei zwei Längen (782 und 880 mm)
-      if (m.T === 'HAKA' && m.key === '89/45') return /89\s*\/\s*45\s*\(?a\b/i.test(m.rest) ? yes('Zugseil hun-0176.00 (782 mm)') : no(/89\s*\/\s*45\s*\(?[TW]/i.test(m.rest) ? 'Zugseil hun-0176.00 (880 mm, Nummer prüfen)' : 'Zugseil hun-0176.00 (782 oder 880 mm, bitte prüfen)');
-      const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]} (${z[1]} mm)`) : no('Zugseil-Nr. steht nicht in der Übersicht');
+      if (m.T === 'HAKA' && m.key === '89/45') return /89\s*\/\s*45\s*\(?a\b/i.test(m.rest) ? yes('Zugseil hun-0176.00') : no('Zugseil hun-0176.00 (Nummer bitte prüfen)');
+      const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`) : no('Zugseil-Nr. steht nicht in der Übersicht');
     }
     const e = UKA[m.key]; if (!e) return no('Art.-Nr. steht nicht in der Übersicht');
     if (k === 'u') return yes('Art.-Nr. ' + e[0]);
