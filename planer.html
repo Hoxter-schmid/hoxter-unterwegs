@@ -936,7 +936,7 @@ function orderOf(s) {
     if (e.p && e.p.length && !e.chk) e.p.forEach(([nr, t, q]) => { const o = m.get(nr) || { nr, t, n: 0, who: new Set() }; o.n += q * e.n; e.who.forEach(w => o.who.add(matWho(w))); m.set(nr, o); });
     else if (e.art) chk.push(e); else none.push(e);
   });
-  return { list: [...m.values()].sort((a, b) => a.t.localeCompare(b.t, 'de', { numeric: true })), chk, none };
+  return { list: [...m.values()].sort((a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true })), chk, none };
 }
 function renderMat() {
   const s = MATSUM, el = $('#mat-list'); if (!s || !el) return;
@@ -946,7 +946,7 @@ function renderMat() {
   let h = (MATBAD ? `<div class="info warn">${MATBAD} ${MATBAD === 1 ? 'Bogen konnte' : 'Bögen konnten'} nicht gelesen werden und ${MATBAD === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '');
   if (MATVIEW === 'b') {
     const o = orderOf(s);
-    h += `<p class="hint">Aus ${MATN} ${MATN === 1 ? 'Bogen' : 'Bögen'}. Gleiche Artikelnummern sind zusammengezählt. Ein Zugseil-Satz ist 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen und 2 Karabiner.</p>`
+    h += `<p class="hint">Aus ${MATN} ${MATN === 1 ? 'Bogen' : 'Bögen'}. Gleiche Artikelnummern sind zusammengezählt. Zugseil-Satz und HOS-Satz (Display, Netzteil, Kabel) stehen als ein Eintrag da.</p>`
       + (o.list.map(x => `<div class="mi"><span class="n">${x.n}×</span><span class="m">${esc(x.nr)}<small class="art">${esc(x.t)}</small></span><span class="w">${esc([...x.who].join(', '))}</span></div>`).join('') || '<div class="mi"><span class="w">Keine Teile mit Artikelnummer.</span></div>')
       + (o.chk.length ? `<div class="ow">⚠ Bitte prüfen (Nummer nicht eindeutig)</div>${o.chk.map(chkRow).join('')}` : '')
       + (o.none.length ? `<div class="ow">Ohne Artikelnummer (so wie getippt)</div>${o.none.map(row).join('')}` : '');
@@ -962,7 +962,7 @@ function matText() {
   const l = a => a.map(e => e.n + 'x ' + e.name + (e.art ? ' – ' + e.art : '')).join('\n');
   if (MATVIEW === 'b') {
     const o = orderOf(MATSUM);
-    return 'Bestellliste ' + monName(MATYM) + '\n\n' + o.list.map(x => x.n + 'x ' + x.nr + ' ' + x.t).join('\n')
+    return 'Bestellliste ' + monName(MATYM) + '\n\n' + o.list.map(x => x.n + 'x ' + x.nr + ' – ' + x.t).join('\n')
       + (o.chk.length ? '\n\nBitte prüfen:\n' + l(o.chk) : '') + (o.none.length ? '\n\nOhne Artikelnummer:\n' + l(o.none) : '');
   }
   return 'Verbrauchtes Material ' + monName(MATYM) + '\n\n' + l(MATSUM.known) + (MATSUM.other.length ? '\n\nWeitere Einträge:\n' + l(MATSUM.other) : '');
