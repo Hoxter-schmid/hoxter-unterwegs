@@ -168,6 +168,21 @@ html,body{font-size:17px;line-height:1.45}
 .mh{display:flex;align-items:center;gap:10px;margin:4px 0 8px}.mh b{min-width:210px;text-align:center;font-size:21px}
 .art{display:block;font-size:15px;font-weight:600;opacity:.85}.chip .art{display:inline;margin-left:8px}
 .vw{display:flex;gap:8px;margin:2px 0 10px;flex-wrap:wrap}.vw .btn{min-height:42px;font-size:16px}.vw .btn.on{background:#3a4350;border-color:#cbd5e1;color:#fff}
+.tm .grid2.dt,.tm #f-calc{display:none}
+.tour .fhead{display:flex;align-items:center;gap:8px}.tour .sp{flex:1}
+.tr-set{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}.tr-set label{display:flex;flex-direction:column;font-size:14px;color:var(--mut);gap:3px}.tr-set input{min-width:120px}.tr-set label:nth-child(-n+2) input{min-width:190px}
+.tr-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,44%);gap:14px;align-items:start}
+.tr-mapw{position:sticky;top:120px}#tour-map{height:min(70vh,640px);border-radius:10px;border:1px solid var(--bd);background:#1a1f26}
+@media(max-width:1300px){.tr-cols{grid-template-columns:minmax(0,1fr)}.tr-mapw{position:static;order:-1}#tour-map{height:380px}}
+.tr-sum{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:16px;font-weight:600;margin-bottom:10px}.tr-sum .sp{flex:1}
+.tr-day{border-left:4px solid;padding:4px 0 6px 12px;margin-bottom:16px}.tr-dh{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-bottom:4px}.tr-dh b{font-size:19px}
+.tr-st{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--bd);padding:9px 0;flex-wrap:wrap}.tr-st.bad{background:#3a1512}
+.tr-no{min-width:30px;height:30px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:15px}
+.tr-t{min-width:70px}.tr-time{font-size:20px;display:block}.tr-t small{color:var(--mut);font-size:13px}
+.tr-m{flex:1;min-width:200px;font-size:16px}.tr-b{display:flex;gap:6px;align-items:center}.tr-b select{width:105px}.tr-b .nb:disabled{opacity:.25}
+.tr-w{color:#ffd79a;font-size:14px;margin-top:3px}.tr-w.b{color:#ff8a80;font-weight:600}
+.tr-leg{font-size:15px;color:#a8d8ff;padding:2px 0 8px 40px}.tr-hotel{font-size:15px;padding:8px 0 2px 40px;border-top:1px solid var(--bd)}.tr-hotel input{width:min(330px,100%);margin-left:6px}
+.tr-pin span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font:800 14px system-ui;border:2px solid #fff;box-shadow:0 1px 4px #0008}
 .devwarn{margin-top:6px;font-size:15px;color:#c9b48c}.devwarn .btn{margin-left:6px}
 .mi{display:flex;gap:14px;align-items:baseline;padding:9px 2px;border-top:1px solid var(--bd)}
 .mi .n{min-width:52px;text-align:right;font-size:21px;font-weight:800;color:#ffd27a}.mi .m{flex:1 1 46%;font-size:18px;font-weight:700}.mi .w{flex:1 1 46%;font-size:15px;color:#cbd5e1}
@@ -238,6 +253,7 @@ html,body{font-size:17px;line-height:1.45}
   <button class="btn sm" id="wtoday">Heute</button>
   <div class="search"><input id="q" placeholder="Suchen … (Strg+F)" title="Sucht in allen Wochen (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
   <button class="btn sm neu" data-act="neu" title="Termin aus einem Ticket-Text oder von Hand erfassen">+ Neuer Termin</button>
+  <button class="btn sm" data-act="tour" title="Mehrere Termine sammeln – die App sucht die Reihenfolge, verteilt auf Tage und zeigt die Karte">🧭 Tour planen</button>
   <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
   <span class="sp"></span>
   <span class="save" id="save"></span>
@@ -256,7 +272,7 @@ html,body{font-size:17px;line-height:1.45}
     <label class="fl">1. Ticket-Text einfügen – die Felder füllen sich selbst</label>
     <textarea id="raw" rows="4" placeholder="Hier den Text aus dem Fall einfügen (Strg+V) …"></textarea>
     <div id="pinfo"></div>
-    <div class="grid2" style="margin-top:6px">
+    <div class="grid2 dt" style="margin-top:6px">
       <div><label class="fl">Datum</label><input type="date" id="f-date"></div>
       <div><label class="fl">Ankunftszeit</label><input type="time" id="f-time" value="08:30"></div>
     </div>
@@ -1024,6 +1040,7 @@ function render() {
   const list = weekApps();
   $('#wkS').textContent = 'Mo ' + fmtNum(mon).slice(0, 6) + ' – So ' + fmtNum(addDays(mon, 6)) + ' · ' + list.length + ' Termin' + (list.length === 1 ? '' : 'e') + (WEEK === tk ? ' · diese Woche' : '');
   localStorage.setItem('hxp_week', WEEK);
+  if (document.body.classList.contains('tm') && window.HXTour) { HXTour.render(); renderBanner(); updateOffen(); return; }
   if (!ALL.length && !META.fileId) { $('#week').innerHTML = `<div class="panel empty"><h2>Willkommen 👋</h2><p>Verbinde den Planer einmal mit deinem Google Drive.<br>Er arbeitet dann mit derselben <b>tourenplaner.json</b> wie dein bisheriger Planer.</p><button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button></div>`; renderBanner(); return; }
   const t = todayYmd();
   const days = [...new Set(list.map(a => a.date))].sort();
@@ -1105,7 +1122,8 @@ function clearForm(nextHour) {
   document.querySelectorAll('.missing').forEach(e => e.classList.remove('missing'));
   if (!$('#f-date').value || weekKeyOfDate($('#f-date').value) !== WEEK) $('#f-date').value = defaultDate();
   FDUR = null; FAUTO = true;
-  EDIT = null; $('#formT').textContent = '➕ Termin erfassen'; $('#fsave').textContent = 'Termin speichern'; $('#fclear').textContent = 'Leeren';
+  const tm = document.body.classList.contains('tm'); if (window.HXTour) HXTour.reset();
+  EDIT = null; $('#formT').textContent = tm ? '➕ Termin für die Tour' : '➕ Termin erfassen'; $('#fsave').textContent = tm ? '➕ Zur Tour hinzufügen' : 'Termin speichern'; $('#fclear').textContent = 'Leeren';
   localStorage.removeItem('hxp_draft'); calcForm();
 }
 function parseTicket() {
@@ -1127,6 +1145,7 @@ function parseTicket() {
 }
 function saveForm() {
   const o = {}; F.forEach(k => o[k] = fv(k)); o.dur = formDur();
+  if (document.body.classList.contains('tm')) { HXTour.add(o); return; }
   if (!o.date || !o.time) { toast('Bitte Datum und Ankunftszeit angeben.'); return; }
   if (EDIT !== null) {
     const id = EDIT;
@@ -1167,6 +1186,7 @@ function drawDurs() { const d = formDur(); $('#f-durs').innerHTML = [...new Set(
 const calcForm = () => doCalc().catch(e => console.warn('Fahrzeit', e));
 async function doCalc() {
   const n = ++calcN, d = fv('date'), box = $('#f-calc'), pz = plzIn(fv('address')), sort = (x, y) => x.time.localeCompare(y.time); SUGG = ''; drawDurs();
+  if (document.body.classList.contains('tm')) { box.innerHTML = ''; return; }   // Tour: Uhrzeiten rechnet die Tour aus
   let day = ALL.filter(a => a.date === d && a.id !== EDIT).sort(sort);
   if (EDIT !== null) { const me = ALL.find(a => a.id === EDIT); if (me) day = day.filter(a => a.time < me.time || (a.time === me.time && ALL.indexOf(a) < ALL.indexOf(me))); }
   const prev = day[day.length - 1], set = h => { box.innerHTML = h + (/Fahrt/.test(h) ? '<div class="src" style="margin-top:3px">Route: FOSSGIS/OSRM, © <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">OpenStreetMap</a></div>' : ''); };
@@ -1311,7 +1331,8 @@ document.addEventListener('click', async e => {
     case 'status': if (a) change(() => { a.status = a.status === el.dataset.s ? 'none' : el.dataset.s; }); break;
     case 'menu': el.parentElement.classList.toggle('open'); break;
     case 'more': if (a) { if (!OPEN.delete(id)) OPEN.add(id); render(); if (el.classList.contains('zt') && OPEN.has(id)) { const i = $(`#ap-${id} input[type=time]`); if (i) i.focus(); } } break;
-    case 'neu': if (EDIT !== null) { clearForm(false); render(); } showForm(true); calcForm(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#raw').focus({ preventScroll: true }); break;
+    case 'tour': HXTour.open(); break;
+    case 'neu': if (document.body.classList.contains('tm')) HXTour.close(); if (EDIT !== null) { clearForm(false); render(); } showForm(true); calcForm(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#raw').focus({ preventScroll: true }); break;
     case 'form-zu': showForm(false); if (EDIT !== null) { clearForm(false); render(); } break;
     case 'edit': if (a) editApp(id); break;
     case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); change(() => { ALL = ALL.filter(x => x.id !== id); }, 'Termin gelöscht'); } break;
@@ -1446,5 +1467,6 @@ HXAutoLogin({
 window.addEventListener('hx-login', afterLogin);   // im Bogen-Fenster angemeldet
 if (G.tokenOk()) { pull(true).then(() => { if (DIRTY) push(); }); } else if (META.fileId) setSave(DIRTY ? 'local' : '');
 </script>
+<script src="tour.js"></script>
 </body>
 </html>
