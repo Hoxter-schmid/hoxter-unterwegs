@@ -12,7 +12,7 @@ const HXTeile = (() => {
     ECKA: { '50/35/45': ['hun-0176.00', 782], '51/51/51': ['hun-0179.00', 815], '60/35/50': ['hun-0178.00', 690], '67/45/51': ['hun-0179.00', 815], '76/45/57': ['hun-0181.00', 867], '80/35/50': ['hun-0178.00', 690], '90/40/40': ['hun-0177.00', 730] },
     UKA: { '35/45': ['hun-0179.00', 815], '35/60': ['hun-0179.00', 815], '35/80': ['hun-0179.00', 815], '37/55': ['hun-0183.00', 984], '37/75': ['hun-0183.00', 984], '37/95': ['hun-0183.00', 984], '56/50': ['hun-0184.00', 1100], '69/48': ['hun-0185.00', 1140], '86/50': ['hun-0187.00', 1239] }
   };
-  const S = [['H49-1500', 277], ['H49-1501', 383]], L37 = [['H61-1500', 292], ['H61-1501', 463]];
+  const S = [['H49-1500', 277], ['H49-1501', 383]], L37 = [['h61-1500.02', 292], ['h61-1501.02', 463]];
   // UKA-Modell: [U-Schiene, Schutzleisten 1 und 2 mit Länge mm]
   const UKA = {
     '35/45': ['h69-1400.00', S], '35/60': ['h49-073.01', S], '35/80': ['h59-1400.00', S],
@@ -21,8 +21,8 @@ const HXTeile = (() => {
   };
   // Scheiben: Gerät → außen / innen (aus der Artikelliste; die zweiteiligen Maße sind HAKA)
   const GLAS = {
-    'ECKA 50/35/45': { a: 'h23-050.01' }, 'ECKA 51/51/51': { a: 'h35-050.01' }, 'ECKA 60/35/50': { a: 'h47-042.01', an: '60/35/50L' },
-    'ECKA 67/45/51': { a: 'h19-042.01', i: 'h19-424.00' }, 'ECKA 76/45/57': { a: 'hd-264.01' }, 'ECKA 80/35/50': { a: 'h50-5000.00', an: '80/35/50L' },
+    'ECKA 50/35/45': { a: 'h23-050.01' }, 'ECKA 51/51/51': { a: 'h35-050.01' }, 'ECKA 60/35/50': { a: 'h47-042.01' },
+    'ECKA 67/45/51': { a: 'h19-042.01', i: 'h19-424.00' }, 'ECKA 76/45/57': { a: 'hd-264.01' }, 'ECKA 80/35/50': { a: 'h50-5000.00' },
     'HAKA 60/50': { a: 'h48-029.01', i: 'h48-033.01' }, 'HAKA 63/51': { a: 'h07-084.03', i: 'h07-090.01' }, 'HAKA 78/57': { i: 'hd-157.00' }, 'HAKA 89/45': { a: 'h18-033.00' }
   };
   // HOS: Steuereinheit je Typ, die anderen Teile passen zu allen
@@ -36,12 +36,12 @@ const HXTeile = (() => {
     ['h03-367.03/A', 'Zuluftklappe Ø 125 mm, 5 m'], ['H1001568', 'HOS A ohne Türkontakt, Set Zuluftklappe DN 150 mm'], ['dopl-345.00', 'Servomotor Siemens GPC161.1D/50S mit Kabel 5 m'],
     ['Dopl-346.01', 'Kontaktloser Türsensor (Leitungslänge 4 m)'], ['dopl-093.00', 'Abgastemperaturfühler mit Keramikschutzhülle'], ['h03-398.01', 'Netzstecker-Schalter für Kesselkreispumpe'],
     ['h03-425.01', 'DIN-Leiste für Lüftungsanlage'], ['H1002378', 'Servicepaket für Luftregelung'],
-    ['h23-050.01', 'Außenglas 50/35/45 (473 x 323 x 404 x 4)'], ['h35-050.01', 'Außenglas 51/51/51 (473 x 473 x 463 x 4)'], ['h47-042.01', 'Außenglas 60/35/50L (574 x 324 x 456 x 4)'],
+    ['h23-050.01', 'Außenglas 50/35/45 (473 x 323 x 404 x 4)'], ['h35-050.01', 'Außenglas 51/51/51 (473 x 473 x 463 x 4)'], ['h47-042.01', 'Außenglas 60/35/50 (574 x 324 x 456 x 4)'],
     ['h19-042.01', 'Außenglas 67/45/51 (660 x 440 x 463 x 4)'], ['h19-424.00', 'Innenglas 67/45/51 (624 x 404 x 419 x 4)'], ['hd-264.01', 'Außenglas 76/45/57 (723 x 423 x 523 x 4)'],
-    ['h50-5000.00', 'Außenglas 80/35/50L (765 x 326 x 456 x 4)'], ['h48-029.01', 'Außenglas 60/50 (564 x 453 x 4)'], ['h48-033.01', 'Innenglas 60/50 (519 x 408 x 4)'],
+    ['h50-5000.00', 'Außenglas 80/35/50 (765 x 326 x 456 x 4)'], ['h48-029.01', 'Außenglas 60/50 (564 x 453 x 4)'], ['h48-033.01', 'Innenglas 60/50 (519 x 408 x 4)'],
     ['h07-084.03', 'Außenglas 63/51 (587 x 481 x 4)'], ['h07-090.01', 'Innenglas 63/51 (542 x 436 x 4)'], ['hd-157.00', 'Innenglas 78/57 (689 x 479 x 4)'], ['h18-033.00', 'Außenglas 89/45 (858 x 406 x 4)'],
     ['hun-0165.02', 'Universal-Glashalter ECKA + HAKA'],
-    ['hun-0176.00', 'Zugseil (HAKA 60/50, 80/50, 89/45 a, ECKA 50/35/45)'], ['hun-0177.00', 'Zugseil (ECKA 90/40/40)'], ['hun-0178.00', 'Zugseil (ECKA 60/35/50, 80/35/50)'],
+    ['hun-0176.00', 'Zugseil (HAKA 60/50, 80/50, 89/45, ECKA 50/35/45)'], ['hun-0177.00', 'Zugseil (ECKA 90/40/40)'], ['hun-0178.00', 'Zugseil (ECKA 60/35/50, 80/35/50)'],
     ['hun-0179.00', 'Zugseil (ECKA 51/51/51, 67/45/51, UKA 35er)'], ['hun-0180.00', 'Zugseil (HAKA 67/51, 78/57, 110/51, 150/51)'], ['hun-0181.00', 'Zugseil (ECKA 76/45/57)'],
     ['hun-0183.00', 'Zugseil (UKA 37/55, 37/75, 37/95)'], ['hun-0186.00', 'Zugseil (HAKA 89/72)'],
     ['hun-0167.00', 'Umlenkrolle Schiebesystem'], ['hun-0294.00', 'Bolzen + Lagerung (Laufrolle)'], ['Spoj-Z005', 'Karabinerhaken DIN 5299, 5 x 50 mm'],
@@ -118,8 +118,8 @@ const HXTeile = (() => {
     if (k === 'seil') {
       // Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen (Bolzen + Lagerung), 2 Karabiner
       const set = z => [[z, 'Zugseil', 2], ['hun-0167.00', 'Umlenkrolle Schiebesystem', 4], ['hun-0294.00', 'Bolzen + Lagerung (Laufrolle)', 8], ['Spoj-Z005', 'Karabinerhaken', 2]];
-      // In der Übersicht steht hun-0176.00 bei zwei Längen (782 und 880 mm)
-      if (m.T === 'HAKA' && m.key === '89/45') return /89\s*\/\s*45\s*\(?a\b/i.test(m.rest) ? yes('Zugseil hun-0176.00', set('hun-0176.00')) : no('Zugseil hun-0176.00 (Nummer bitte prüfen)');
+      // HAKA 89/45: beide Längen (782 und 880 mm) haben laut Techniker hun-0176.00
+      if (m.T === 'HAKA' && m.key === '89/45') return yes('Zugseil hun-0176.00', set('hun-0176.00'));
       const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`, set(z[0])) : no('Zugseil-Nr. steht nicht in der Übersicht');
     }
     const e = UKA[m.key]; if (!e) return no('Art.-Nr. steht nicht in der Übersicht');
