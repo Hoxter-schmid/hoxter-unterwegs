@@ -15,7 +15,7 @@ window.HXTour = (() => {
   let T = load(), TEDIT = null, PLAN = null, calcNo = 0, MAP = null, LAYER = null;
   function load() {
     let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-    o = o || {}; return { start: o.start || startLoc(), end: o.end || startLoc(), date: o.date || firstWork(), dep: o.dep || '07:30', fin: o.fin || '18:00', stops: Array.isArray(o.stops) ? o.stops : [], hotels: o.hotels || {}, manual: !!o.manual };
+    o = o || {}; return { start: o.start || startLoc(), end: o.end || startLoc(), date: o.date || firstWork(), dep: o.v >= 2 && o.dep || '08:00', fin: o.fin || '18:00', stops: Array.isArray(o.stops) ? o.stops : [], hotels: o.hotels || {}, manual: !!o.manual, breaks: Array.isArray(o.breaks) ? o.breaks : [], v: 2 };
   }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) {} };
   const nameOf = s => s.bv || s.customer || s.dealer || 'Termin';
@@ -70,31 +70,28 @@ window.HXTour = (() => {
     T.stops = bestOrder(ok, locPlz(T.start), locPlz(T.end)).concat(rest); T.manual = false; save();
   }
 
-  /* ---------- Zeiten ausrechnen und auf Tage verteilen ---------- */
+  /* ---------- Zeiten ausrechnen; neue Tage nur dort, wo der Techniker „Hier Tag beenden“ gesetzt hat ---------- */
+  const tourList = () => T.stops.filter(s => plzGeo(plzIn(s.address)));
+  function fixBreaks() { const n = tourList().length; T.breaks = [...new Set(T.breaks.map(Number))].filter(i => i > 0 && i < n).sort((a, b) => a - b); }
   async function plan() {
-    const n = ++calcNo, sp = locPlz(T.start), ep = locPlz(T.end), fin = toMin(T.fin), dep = toMin(T.dep);
+    const n = ++calcNo, sp = locPlz(T.start), ep = locPlz(T.end), dep = toMin(T.dep); fixBreaks();
     const days = []; let day = null, cur = sp, t = dep, date = T.date;
     const newDay = (from, label) => { day = { date, from, label, items: [], col: COL[days.length % COL.length] }; days.push(day); t = dep; };
     newDay(sp, T.start.split(',')[0]);
-    const list = T.stops.filter(s => plzGeo(plzIn(s.address)));
+    const list = tourList(), brk = new Set(T.breaks);
     for (let i = 0; i < list.length; i++) {
       const s = list[i], pz = plzIn(s.address), last = i === list.length - 1;
-      const fit = async (from, t0) => {
-        const l = from ? await legTo(from, pz) : null, arr = up30(t0 + (l ? planD(l) : 0)), end = arr + (+s.dur || 60);
-        const hp = locPlz(T.hotels[days.length - 1] || ''), back = last ? (ep ? await legTo(pz, ep) : null) : hp ? await legTo(pz, hp) : null;
-        return { l, arr, end, home: end + (back ? planD(back) : 0), back };
-      };
-      let r = await fit(cur, t);
-      if (r.home > fin && day.items.length) {                 // passt nicht mehr: Übernachtung, am nächsten Arbeitstag weiter
+      if (i && brk.has(i)) {                                    // Übernachtung, am nächsten Arbeitstag weiter
         const prev = day.items[day.items.length - 1], hotel = T.hotels[days.length - 1] || '';
         day.hotel = hotel; day.hotelPlz = locPlz(hotel) || plzIn(prev.s.address);
         if (locPlz(hotel)) { const hb = await legTo(plzIn(prev.s.address), locPlz(hotel)); day.endLeg = hb; day.endAt = prev.end + (hb ? planD(hb) : 0); } else day.endAt = prev.end;
-        date = nextWork(date); newDay(day.hotelPlz, hotel ? hotel : 'Hotel bei ' + placeOf(prev.s));
-        r = await fit(day.from, t);
+        date = nextWork(date); newDay(day.hotelPlz, hotel ? hotel : 'Hotel bei ' + placeOf(prev.s)); cur = day.from;
       }
+      const l = cur ? await legTo(cur, pz) : null, arr = up30(t + (l ? planD(l) : 0)), end = arr + (+s.dur || 60);
+      const back = last && ep ? await legTo(pz, ep) : null;
       if (n !== calcNo) return null;
-      day.items.push({ s, ...r, late: r.home > fin, early: r.arr });
-      cur = pz; t = r.end;
+      day.items.push({ s, l, arr, end, home: end + (back ? planD(back) : 0), back, idx: i });
+      cur = pz; t = end;
     }
     const lastDay = days[days.length - 1], li = lastDay.items[lastDay.items.length - 1];
     if (li) { lastDay.endLeg = li.back; lastDay.endAt = li.home; lastDay.final = true; } else lastDay.final = true;
@@ -130,17 +127,17 @@ window.HXTour = (() => {
       <span class="tr-no" style="background:${col}">${no}</span>
       <div class="tr-t"><b class="tr-time">${it.arr != null ? hm(it.arr) : '–'}</b><small>${it.arr != null ? 'bis ' + hm(it.end) : ''}</small></div>
       <div class="tr-m"><b>${esc(nameOf(s))}</b>${s.dealer && (s.bv || s.customer) ? ` <span class="src">${esc(s.dealer)}</span>` : ''}<br><span class="src">${esc(placeOf(s) || s.address || 'keine Adresse')}${s.device ? ' · ' + esc(s.device) : ''}${s.phone ? ' · ' + esc(s.phone) : ''}</span>
-        ${c.bad.concat(c.w).map(x => `<div class="tr-w${c.bad.includes(x) ? ' b' : ''}">⚠ ${esc(x)}</div>`).join('')}${it.late ? `<div class="tr-w">⚠ Dieser Termin allein geht schon über ${esc(T.fin)} Uhr hinaus</div>` : ''}</div>
+        ${c.bad.concat(c.w).map(x => `<div class="tr-w${c.bad.includes(x) ? ' b' : ''}">⚠ ${esc(x)}</div>`).join('')}</div>
       <div class="tr-b">${durSel(s)}<button class="nb" data-tour="up" data-i="${i}" title="Früher" ${i ? '' : 'disabled'}>↑</button><button class="nb" data-tour="dn" data-i="${i}" title="Später" ${i < T.stops.length - 1 ? '' : 'disabled'}>↓</button><button class="nb" data-tour="edit" data-k="${s.k}" title="Ändern">✎</button><button class="nb" data-tour="del" data-k="${s.k}" title="Aus der Tour nehmen">✕</button></div></div>`;
   }
   function render() {
     if (!isOn()) return;
     if (!$('#tour-root')) {
       $('#week').innerHTML = `<div id="tour-root" class="panel tour"><div class="fhead"><h2>🧭 Tour planen</h2><span class="sp"></span><button class="btn sm" data-tour="close" title="Tour bleibt auf diesem Gerät gemerkt">✕ Schließen</button></div>
-        <p class="hint">Links wie gewohnt Termine erfassen, nur ohne Datum und Uhrzeit – „Zur Tour hinzufügen“. Die App sucht die kürzeste Reihenfolge, verteilt auf Tage und rechnet die Uhrzeiten aus. Erst mit „Tour übernehmen“ werden es echte Termine.</p>
+        <p class="hint">Links wie gewohnt Termine erfassen, nur ohne Datum und Uhrzeit – „Zur Tour hinzufügen“. Die App sucht die kürzeste Reihenfolge und rechnet die Uhrzeiten aus. Die Tage teilst du selbst ein: nach dem letzten Termin des Tages „🌙 Hier Tag beenden“ drücken. Erst mit „Tour übernehmen“ werden es echte Termine.</p>
         <div class="tr-set">
           <label>Start<input data-tour="start" value=""></label><label>Ziel<input data-tour="end" value=""></label>
-          <label>Erster Tag<input type="date" data-tour="date"></label><label>Abfahrt<input type="time" data-tour="dep"></label><label>Schluss bis<input type="time" data-tour="fin" title="Spätestens zurück zu Hause oder im Hotel"></label>
+          <label>Erster Tag<input type="date" data-tour="date"></label><label>Abfahrt<input type="time" data-tour="dep"></label><label>Hinweis, wenn später als<input type="time" data-tour="fin" title="Nur ein Hinweis – die Tage teilst du selbst ein"></label>
         </div>
         <div class="tr-cols"><div id="tour-list"></div><div class="tr-mapw"><div id="tour-map"></div><div class="src" id="tour-mapn"></div></div></div></div>`;
     }
@@ -161,11 +158,12 @@ window.HXTour = (() => {
       <span class="sp"></span><button class="btn sm" data-tour="sort" title="Kürzeste Reihenfolge suchen">🔀 Beste Reihenfolge</button>${T.manual ? '<span class="src">Reihenfolge von Hand</span>' : ''}</div>`;
     days.forEach((d, di) => {
       const other = ALL.filter(a => a.date === d.date);
-      h += `<div class="tr-day" style="border-color:${d.col}"><div class="tr-dh"><b style="color:${d.col}">Tag ${di + 1} · ${esc(fmtLong(d.date))}</b><span class="src">Abfahrt ${esc(T.dep)} Uhr in ${esc(d.label)}</span></div>
+      h += `<div class="tr-day" style="border-color:${d.col}"><div class="tr-dh"><b style="color:${d.col}">Tag ${di + 1} · ${esc(fmtLong(d.date))}</b><span class="src">Abfahrt ${esc(T.dep)} Uhr in ${esc(d.label)}</span>${di ? `<span class="sp"></span><button class="btn sm" data-tour="join" data-i="${d.items[0].idx}" title="Diesen Tag an den Tag davor hängen">⤴ Mit Vortag zusammenlegen</button>` : ''}</div>
         ${other.length ? `<div class="tr-w">⚠ An diesem Tag stehen schon ${other.length} Termin${other.length === 1 ? '' : 'e'} im Planer (${esc(other.map(a => a.time + ' ' + (a.bv || a.customer || a.dealer)).join(', '))}). Die Tour rechnet sie nicht mit ein.</div>` : ''}
-        ${d.items.map(it => stopHtml(it, ++no, d.col)).join('')}
-        ${d.final ? `<div class="tr-leg">${d.endLeg ? legTxt(d.endLeg) + ' nach ' + esc(T.end.split(',')[0]) : ''}${d.endAt != null && d.items.length ? ` · <b>zurück ca. ${hm(d.endAt)} Uhr</b>` : ''}${d.endAt > toMin(T.fin) ? ' <span class="cw">– später als ' + esc(T.fin) + '</span>' : ''}</div>`
-          : `<div class="tr-hotel">🏨 Übernachtung <input data-tour="hotel" data-d="${di}" value="${esc(T.hotels[di] || '')}" placeholder="PLZ Ort vom Hotel – leer: Gegend ${esc(placeOf(d.items[d.items.length - 1].s))}">${d.endLeg ? ` <span class="src">${legTxt(d.endLeg)} · dort ca. ${hm(d.endAt)} Uhr</span>` : ''}${T.hotels[di] && !locPlz(T.hotels[di]) ? '<div class="tr-w">⚠ Beim Hotel fehlt die PLZ</div>' : ''}</div>`}</div>`;
+        ${d.items.map((it, j) => stopHtml(it, ++no, d.col) + (j < d.items.length - 1 ? `<div class="tr-brk"><button class="btn sm" data-tour="brk" data-i="${it.idx + 1}" title="Übernachtung nach diesem Termin, am nächsten Arbeitstag weiter">🌙 Hier Tag beenden</button></div>` : '')).join('')}
+        ${d.endAt > toMin(T.fin) ? `<div class="tr-w">⚠ Dieser Tag geht bis ca. ${hm(d.endAt)} Uhr – später als ${esc(T.fin)}. Willst du nach einem Termin „🌙 Hier Tag beenden“ drücken?</div>` : ''}
+        ${d.final ? `<div class="tr-leg">${d.endLeg ? legTxt(d.endLeg) + ' nach ' + esc(T.end.split(',')[0]) : ''}${d.endAt != null && d.items.length ? ` · <b>zurück ca. ${hm(d.endAt)} Uhr</b>` : ''}</div>`
+          : `<div class="tr-hotel">🏨 Übernachtung <input data-tour="hotel" data-d="${di}" value="${esc(T.hotels[di] || '')}" placeholder="PLZ Ort vom Hotel – leer: Gegend ${esc(placeOf(d.items[d.items.length - 1].s))}">${d.endLeg ? `<div class="src" style="margin-top:4px">${legTxt(d.endLeg)} · dort ca. ${hm(d.endAt)} Uhr</div>` : ''}${T.hotels[di] && !locPlz(T.hotels[di]) ? '<div class="tr-w">⚠ Beim Hotel fehlt die PLZ</div>' : ''}</div>`}</div>`;
     });
     if (noPlz.length) h += `<div class="tr-day" style="border-color:#c0392b"><div class="tr-dh"><b style="color:#ff8a80">Ohne Ort – nicht eingeplant</b></div>${noPlz.map(s => stopHtml({ s, arr: null }, '?', '#c0392b')).join('')}</div>`;
     h += `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pr" data-tour="ok" style="flex:1" ${bad || noPlz.length ? 'disabled title="Erst die rot markierten Termine korrigieren"' : ''}>✓ Tour übernehmen (${T.stops.length - noPlz.length} Termine)</button><button class="btn" data-tour="drop">Tour verwerfen</button></div>${OSM}`;
@@ -220,7 +218,7 @@ window.HXTour = (() => {
     if (!confirm(`${items.length} Termine an ${PLAN.length} ${PLAN.length === 1 ? 'Tag' : 'Tagen'} in den Planer übernehmen?\n\n` + PLAN.map(d => fmtLong(d.date) + ': ' + d.items.map(it => hm(it.arr) + ' ' + nameOf(it.s)).join(', ')).join('\n'))) return;
     const base = Date.now(), ids = [];
     change(() => items.forEach(({ d, it }, i) => { const o = { id: base + i, date: d, time: hm(it.arr), dur: +it.s.dur || 60, status: 'none' }; FIELDS.forEach(f => o[f] = it.s[f] || ''); ALL.push(normApp(o)); ids.push(o.id); }), `🧭 ${items.length} Termine übernommen`);
-    T = { start: T.start, end: T.end, date: firstWork(), dep: T.dep, fin: T.fin, stops: [], hotels: {}, manual: false }; save(); PLAN = null;
+    T = { start: T.start, end: T.end, date: firstWork(), dep: T.dep, fin: T.fin, stops: [], hotels: {}, manual: false, breaks: [], v: 2 }; save(); PLAN = null;
     document.body.classList.remove('tm'); destroyMap(); clearForm(false); showForm(false); WEEK = weekKeyOfDate(items[0].d); window.render(); flash(ids[0]);
   }
 
@@ -232,8 +230,10 @@ window.HXTour = (() => {
     else if (a === 'sort') { sortStops(); render(); }
     else if (a === 'up' || a === 'dn') { const j = i + (a === 'up' ? -1 : 1); if (j >= 0 && j < T.stops.length) { [T.stops[i], T.stops[j]] = [T.stops[j], T.stops[i]]; T.manual = true; save(); render(); } }
     else if (a === 'edit') edit(k);
-    else if (a === 'del') { const s = T.stops.find(x => x.k === k); if (s && confirm(nameOf(s) + ' aus der Tour nehmen?')) { T.stops = T.stops.filter(x => x !== s); if (TEDIT === k) clearForm(false); save(); render(); } }
-    else if (a === 'drop') { if (confirm('Die ganze Tour verwerfen? Die gesammelten ' + T.stops.length + ' Termine sind dann weg (im Planer ist noch nichts eingetragen).')) { T.stops = []; T.hotels = {}; T.manual = false; save(); PLAN = null; render(); } }
+    else if (a === 'del') { const s = T.stops.find(x => x.k === k); if (s && confirm(nameOf(s) + ' aus der Tour nehmen?')) { const li = tourList().indexOf(s); T.stops = T.stops.filter(x => x !== s); if (li >= 0) T.breaks = T.breaks.map(b => b > li ? b - 1 : b); if (TEDIT === k) clearForm(false); save(); render(); } }
+    else if (a === 'brk') { T.breaks.push(i); save(); render(); }
+    else if (a === 'join') { T.breaks = T.breaks.filter(b => b !== i); save(); render(); }
+    else if (a === 'drop') { if (confirm('Die ganze Tour verwerfen? Die gesammelten ' + T.stops.length + ' Termine sind dann weg (im Planer ist noch nichts eingetragen).')) { T.stops = []; T.hotels = {}; T.breaks = []; T.manual = false; save(); PLAN = null; render(); } }
     else if (a === 'ok') commit();
   });
   document.addEventListener('change', e => {
