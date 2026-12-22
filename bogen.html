@@ -83,6 +83,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 .need{margin-top:20px;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.7;background:var(--wbg);color:var(--wtx);border:1px solid var(--wbd)}.need.gut{background:var(--gbg);color:var(--gtx);border-color:var(--gbd)}
 :root .part button.lnk{background:none;border:0;padding:2px 3px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:16px}
 :root .part button.more{background:none;border:0;padding:6px 0;font-size:15px;margin-bottom:8px}:root .part .pen{font-size:13px;font-weight:600;padding:5px 10px;border:1px solid var(--ln);background:none;color:var(--mut)}
+.mailchk{margin-top:6px;font-size:16px;color:var(--wtx);background:var(--wbg);border:1px solid var(--wbd);border-radius:8px;padding:8px 10px}:root .mailchk button{margin-left:8px;font-size:15px;padding:5px 10px}
 .lead{font-size:16px;margin:2px 0 4px}.hint4{font-size:13px;color:var(--mut);margin-top:8px}.gutt{display:block;font-weight:700;color:var(--gtx);margin-bottom:8px}#sigbox{max-width:420px}#sigbox .sig{pointer-events:none}.foot4{padding:0 20px 18px}
 @media(max-width:620px){.tabs,.part{margin-left:8px;margin-right:8px}.tabs{gap:6px}.part{padding:4px 12px 20px}:root .tabs .tab{padding:10px;gap:9px}.tab b{font-size:16px}.tab small{font-size:12px}.sn{width:32px;height:32px;font-size:16px}.art4{grid-template-columns:1fr 1fr}.kd{flex-wrap:wrap}.nav4{padding:10px 8px;gap:8px}.ein{grid-template-columns:1fr}.foot4{padding:0 8px 16px}.hd{padding:14px}}
 </style></head><body>
@@ -102,7 +103,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
 <div class="sec">Kunde und Gerät</div>
 <div class="kd"><div><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn" title="Adresse, Ofenbaubetrieb und Gerät ändern">✎ Bearbeiten</button></div>
-<div class="row" style="margin-top:14px"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"></div>
+<div class="row" style="margin-top:14px"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"><div id="mailchk" class="mailchk" role="status" hidden></div></div>
 <div id="kfields" hidden>
 <div class="cols">
 <div><div class="sec">Endkundenadresse</div>
@@ -209,14 +210,27 @@ function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData
  $('kd1').textContent=V('ek_name')||'Noch kein Kunde eingetragen';$('kd2').textContent=[[V('ek_str'),V('ek_plz')].filter(Boolean).join(', '),V('ek_tel')].filter(Boolean).join(' · ');
  const a=getArts(),k3=$('kd3');k3.textContent=[V('typ'),a.join(', '),V('ob_name')].filter(Boolean).join(' · ');if(!a.length&&V('ek_name')){const f=document.createElement('span');f.className='f';f.textContent=(k3.textContent?' · ':'')+'Garantie, Kulanz …?';k3.append(f)}
  $('tok').textContent=V('ek_mail')||'noch keine E-Mail-Adresse';$('tokbtn').textContent=V('ek_mail')?'Ändern':'Eintragen';$('toi').textContent=[V('iname'),V('imail')].filter(Boolean).join(', ');
- $('sigbox').hidden=!sg;const pb=$('prevbtn'),mb=$('mail');pb.textContent=sg?'Vorschau mit Unterschrift ansehen':'Kunde unterschreibt';
+ mailChk();$('sigbox').hidden=!sg;const pb=$('prevbtn'),mb=$('mail');pb.textContent=sg?'Vorschau mit Unterschrift ansehen':'Kunde unterschreibt';
  [[pb,!sg],[mb,sg]].forEach(([b,g])=>{b.classList.toggle('go',g);b.classList.toggle('sec2',!g);b.classList.toggle('wide',!g)});uiSaved()}
 function uiSaved(){const s=$('saved'),on=/^✓/.test($('dirbtn').textContent);$('dirbtn').hidden=on;let t='',w=false;
  if(on){if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))t='✓ Google Drive';else if(UI.sr===UI.rev)t='✓ Gespeichert';else if(!navigator.onLine){t='Kein Internet, wird später gespeichert';w=true}else if(Date.now()-UI.at<30000)t='Speichert …';else{t='Noch nicht gespeichert';w=true}}
  if(s.textContent!==t)s.textContent=t;s.classList.toggle('w',w)}
+/* Tippfehler in der Kunden-E-Mail erkennen („gmial.com“ → gmail.com) */
+const MAILD=['gmail.com','googlemail.com','gmx.de','gmx.net','gmx.at','gmx.ch','gmx.com','web.de','t-online.de','outlook.com','outlook.de','hotmail.com','hotmail.de','live.de','live.com','msn.com','yahoo.com','yahoo.de','ymail.com','icloud.com','me.com','freenet.de','aol.com','aol.de','posteo.de','mail.de','email.de','arcor.de','online.de','vodafone.de','kabelmail.de','bluewin.ch','gmx.li','hoxter.de'];
+function mailLev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1),i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1]?d[i-2][j-2]+1:99);return d[a.length][b.length]}
+function mailHint(v){v=String(v||'').trim();if(!v)return null;
+ let f=v.replace(/\s+/g,'').replace(/,/g,'.').replace(/\.{2,}/g,'.').replace(/\.$/,'');
+ const p=f.split('@');if(p.length!==2||!p[0]||!p[1])return{msg:p.length>2?'Da stehen zwei @':'Das @ fehlt'};
+ let d=p[1].toLowerCase().replace(/\.(con|cmo|ocm|comm)$/,'.com').replace(/\.(dee|ed|d)$/,'.de').replace(/\.(nett|ne|nte)$/,'.net');
+ if(!/\.[a-z]{2,}$/.test(d))return{msg:'Hinter dem @ fehlt die Endung, z. B. „.de“'};
+ if(!MAILD.includes(d)){let b='',bn=9;MAILD.forEach(x=>{const n=mailLev(d,x);if(n<bn){bn=n;b=x}});if(bn===1||(bn===2&&d.length>=9))d=b}
+ f=p[0]+'@'+d;return f!==v?{msg:'Meintest du '+f+'?',fix:f}:null}
+function mailChk(){const box=$('mailchk'),h=mailHint($('ek_mail').value);box.hidden=!h;if(!h)return;box.textContent='⚠ '+h.msg;
+ if(h.fix){const b=document.createElement('button');b.type='button';b.className='btn sec2 small';b.textContent='übernehmen';b.onclick=()=>{$('ek_mail').value=h.fix;$('ek_mail').dispatchEvent(new Event('input',{bubbles:true}));mailChk();uiUpd()};box.append(b)}}
 function uiMenu(o){$('moremenu').hidden=!o;$('morebtn').setAttribute('aria-expanded',String(o))}
 function uiStart(){UI.ready=true;
  $('tab1').onclick=()=>uiTab(1);$('tab2').onclick=()=>uiTab(2);$('next2').onclick=()=>{uiTab(2);window.scrollTo(0,0)};
+ $('ek_mail').addEventListener('input',mailChk);
  $('kbtn').onclick=()=>uiK(!UI.k);$('tokbtn').onclick=()=>uiShow('ek_mail');$('toibtn').onclick=()=>{$('ifields').hidden=!$('ifields').hidden};
  $('morebtn').onclick=()=>uiMenu($('moremenu').hidden);document.addEventListener('click',e=>{if(!e.target.closest('#morebtn'))uiMenu(false)});document.addEventListener('keydown',e=>{if(e.key==='Escape')uiMenu(false)});
  $('fallbtn').onclick=()=>{uiTab(1);$('fallbox').hidden=!$('fallbox').hidden;if(!$('fallbox').hidden){$('fallbox').scrollIntoView({block:'nearest'});$('fallin').focus()}};

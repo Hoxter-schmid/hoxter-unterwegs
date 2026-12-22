@@ -183,7 +183,11 @@ html,body{font-size:17px;line-height:1.45}
 .tr-t{min-width:70px}.tr-time{font-size:20px;display:block}.tr-t small{color:var(--mut);font-size:13px}
 .tr-m{flex:1;min-width:200px;font-size:16px}.tr-b{display:flex;gap:6px;align-items:center}.tr-b select{width:105px}.tr-b .nb:disabled{opacity:.25}
 .tr-w{color:#ffd79a;font-size:14px;margin-top:3px}.tr-w.b{color:#ff8a80;font-weight:600}
-.tr-leg{font-size:15px;color:#a8d8ff;padding:2px 0 8px 40px}.tr-brk{padding:0 0 8px 40px}.tr-brk .btn{font-size:14px;opacity:.75}.tr-brk .btn:hover{opacity:1}
+.tr-leg{font-size:15px;color:#a8d8ff;padding:2px 0 8px 40px}.tr-pack{font-size:15px;color:#ffd27a;font-weight:600;border-left:4px solid #f0a73a;padding:2px 10px;margin:4px 0 8px}.tr-pack.all{font-size:16px;margin:0 0 14px}
+.tr-pick{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin-bottom:14px;background:#141920}.tr-pick h3{margin:0 0 6px;font-size:16px}.tr-pick .pd{font-weight:700;margin:10px 0 2px;color:var(--mut)}.tr-pick label{display:flex;gap:10px;align-items:center;font-size:15px;padding:5px 0}.tr-pick input{width:auto}
+.tr-tag{display:inline-block;font-size:13px;background:#26303b;border:1px solid var(--bd);border-radius:6px;padding:1px 7px;margin-left:6px;color:var(--mut)}
+.tdone .mi{display:flex;gap:10px;align-items:center;border-top:1px solid var(--bd);padding:9px 0;flex-wrap:wrap}.tdone .mi .t{flex:1;min-width:220px}.tdone .ok{color:var(--ok);font-weight:700}
+.tr-brk{padding:0 0 8px 40px}.tr-brk .btn{font-size:14px;opacity:.75}.tr-brk .btn:hover{opacity:1}
 .tr-hotel{font-size:15px;padding:8px 0 2px 40px;border-top:1px solid var(--bd)}.tr-hotel input{width:min(330px,100%);margin-left:6px}
 .tr-pin span{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;color:#fff;font:800 14px system-ui;border:2px solid #fff;box-shadow:0 1px 4px #0008}
 .devwarn{margin-top:6px;font-size:15px;color:#c9b48c}.devwarn .btn{margin-left:6px}
@@ -931,19 +935,34 @@ let MATYM = '', MATSUM = null;
 const MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const monName = ym => MON[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
 const matWho = w => w.date.slice(8) + '.' + w.date.slice(5, 7) + '. ' + String(w.name || 'ohne Namen').replace(/^(BV|Fam\.?)\s+/i, '');
+/* „Seit der letzten Bestellung“: gemerkt werden Tag und alle Bögen, die bis dahin gezählt waren (nur auf diesem Gerät) */
+let MATZR = localStorage.getItem('hxp_matzr') || 'm', MATRECS = [];
+const lastOrder = () => { try { return JSON.parse(localStorage.getItem('hxp_lastorder')) || null; } catch (e) { return null; } };
+const recKey = r => r.termin ? 't' + r.termin : 'n' + String(r.name || '').toLowerCase() + String(r.plz || '').slice(0, 5) + r.date;
+const matTitle = () => MATZR === 's' ? (lastOrder() ? 'seit der Bestellung am ' + fmtNum(lastOrder().date) : 'seit Monatsanfang (noch keine Bestellung gemerkt)') : monName(MATYM);
+async function markOrdered() {
+  if (!G.tokenOk()) { toast('Bitte zuerst bei Google anmelden.'); return; }
+  if (!confirm('Diese Liste als bestellt merken?\n\nAb dann zählt „Seit letzter Bestellung“ nur Bögen, die danach dazukommen.')) return;
+  const t = todayYmd(), from = addDays(t, -62);
+  try { const { recs } = await HXMat.load(G, from.slice(0, 7), t.slice(0, 7)); localStorage.setItem('hxp_lastorder', JSON.stringify({ date: t, keys: recs.filter(r => r.date >= from && r.date <= t).map(recKey) })); }
+  catch (e) { toast('Konnte nicht gemerkt werden: ' + e.message); return; }
+  MATZR = 's'; localStorage.setItem('hxp_matzr', 's'); toast('✓ Als bestellt gemerkt – ab jetzt zählen nur neue Bögen'); openMat(MATYM);
+}
 async function openMat(ym) {
-  MATYM = ym; MATSUM = null;
+  MATYM = ym; MATSUM = null; const lo = lastOrder();
   $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>📊 Verbrauchtes Material</h2>
-    <div class="mh"><button class="nb" data-act="mat-m" data-n="-1" title="Monat zurück">‹</button><b>${monName(ym)}</b><button class="nb" data-act="mat-m" data-n="1" title="Monat vor" ${ym >= todayYmd().slice(0, 7) ? 'disabled style="opacity:.3"' : ''}>›</button></div>
+    <div class="vw"><button class="btn ${MATZR === 's' ? '' : 'on'}" data-act="mat-zr" data-z="m">Ein Monat</button><button class="btn ${MATZR === 's' ? 'on' : ''}" data-act="mat-zr" data-z="s">Seit letzter Bestellung${lo ? ' (' + fmtNum(lo.date).slice(0, 6) + ')' : ''}</button></div>
+    ${MATZR === 's' ? `<div class="mh"><b>${esc(matTitle())}</b></div>` : `<div class="mh"><button class="nb" data-act="mat-m" data-n="-1" title="Monat zurück">‹</button><b>${monName(ym)}</b><button class="nb" data-act="mat-m" data-n="1" title="Monat vor" ${ym >= todayYmd().slice(0, 7) ? 'disabled style="opacity:.3"' : ''}>›</button></div>`}
     <div class="vw"><button class="btn ${MATVIEW === 'b' ? '' : 'on'}" data-act="mat-view" data-v="g">Nach Gerät</button><button class="btn ${MATVIEW === 'b' ? 'on' : ''}" data-act="mat-view" data-v="b">🛒 Bestellliste nach Artikelnummer</button></div>
     <div id="mat-list"><div class="info">Bögen werden gelesen …</div></div>
-    <div style="display:flex;gap:8px;margin-top:14px"><button class="btn pr" id="mat-cp" data-act="mat-copy" style="flex:1" disabled>📋 Liste kopieren</button><button class="btn" data-act="close">Schließen</button></div></div></div>`;
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn pr" id="mat-cp" data-act="mat-copy" style="flex:1" disabled>📋 Liste kopieren</button><button class="btn" id="mat-done" data-act="mat-done" title="Ab jetzt nur noch neue Bögen zählen" ${MATVIEW === 'b' ? '' : 'hidden'}>✓ Als bestellt merken</button><button class="btn" data-act="close">Schließen</button></div></div></div>`;
   const put = h => { if (MATYM === ym && $('#mat-list')) $('#mat-list').innerHTML = h; };
   const login = '<div class="info warn">Zum Lesen der Bögen bitte bei Google anmelden. <button class="btn sm" data-act="mat-login">🔗 Anmelden</button></div>';
   if (!G.tokenOk()) { put(login); return; }
   try {
-    const { recs, bad } = await HXMat.load(G, ym); if (MATYM !== ym || !$('#mat-list')) return;
-    const past = recs.filter(r => r.date <= todayYmd()), s = HXMat.sum(past); MATSUM = s; MATBAD = bad; MATN = past.length;
+    const t = todayYmd(), from = MATZR === 's' ? (lo ? addDays(lo.date, -45) : t.slice(0, 8) + '01') : '', done = new Set(lo && MATZR === 's' ? lo.keys : []);
+    const { recs, bad } = MATZR === 's' ? await HXMat.load(G, from.slice(0, 7), t.slice(0, 7)) : await HXMat.load(G, ym); if (MATYM !== ym || !$('#mat-list')) return;
+    const past = recs.filter(r => r.date <= t && (MATZR !== 's' || (r.date >= from && !done.has(recKey(r))))), s = HXMat.sum(past); MATSUM = s; MATBAD = bad; MATN = past.length; MATRECS = past;
     renderMat();
   } catch (e) { put(e.auth ? login : `<div class="info warn">Die Bögen konnten nicht gelesen werden: ${esc(e.message)}</div>`); }
 }
@@ -960,7 +979,7 @@ function orderOf(s) {
 }
 function renderMat() {
   const s = MATSUM, el = $('#mat-list'); if (!s || !el) return;
-  document.querySelectorAll('.vw .btn').forEach(b => b.classList.toggle('on', b.dataset.v === MATVIEW));
+  document.querySelectorAll('.vw .btn[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === MATVIEW)); if ($('#mat-done')) $('#mat-done').hidden = MATVIEW !== 'b';
   const row = e => `<div class="mi"><span class="n">${e.n}×</span><span class="m">${esc(e.name)}${artHtml([e.art])}</span><span class="w">${esc(whoTxt(e))}</span></div>`;
   const chkRow = e => `<div class="mi"><span class="n">${e.n}×</span><span class="m">${esc(e.name)}<small class="art">${esc(e.art + (e.why ? ' – ' + e.why : ''))}</small></span><span class="w">${esc(whoTxt(e))}</span></div>`;
   let h = (MATBAD ? `<div class="info warn">${MATBAD} ${MATBAD === 1 ? 'Bogen konnte' : 'Bögen konnten'} nicht gelesen werden und ${MATBAD === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '');
@@ -982,10 +1001,10 @@ function matText() {
   const l = a => a.map(e => e.n + 'x ' + e.name + (e.art ? ' – ' + e.art : '')).join('\n');
   if (MATVIEW === 'b') {
     const o = orderOf(MATSUM);
-    return 'Bestellliste ' + monName(MATYM) + '\n\n' + o.list.map(x => x.n + 'x ' + x.nr + ' – ' + x.t).join('\n')
+    return 'Bestellliste ' + matTitle() + '\n\n' + o.list.map(x => x.n + 'x ' + x.nr + ' – ' + x.t).join('\n')
       + (o.chk.length ? '\n\nBitte prüfen:\n' + l(o.chk) : '') + (o.none.length ? '\n\nOhne Artikelnummer:\n' + l(o.none) : '');
   }
-  return 'Verbrauchtes Material ' + monName(MATYM) + '\n\n' + l(MATSUM.known) + (MATSUM.other.length ? '\n\nWeitere Einträge:\n' + l(MATSUM.other) : '');
+  return 'Verbrauchtes Material ' + matTitle() + '\n\n' + l(MATSUM.known) + (MATSUM.other.length ? '\n\nWeitere Einträge:\n' + l(MATSUM.other) : '');
 }
 /* Gerät prüfen: Tippfehler wie „ECKA 76/45/51“ gleich beim Eintragen zeigen */
 const devHint = a => { const c = HXTeile.check(a.device); return c ? `<i class="w">⚠ ${esc(c.msg)}${c.fix ? ' – meintest du ' + esc(c.fix) + '?' : ''}</i>` : ''; };
@@ -1380,6 +1399,8 @@ document.addEventListener('click', async e => {
     case 'mat': openMat(todayYmd().slice(0, 7)); break;
     case 'mat-m': openMat(HXMat.shift(MATYM, +el.dataset.n)); break;
     case 'mat-login': await connect(); if (G.tokenOk()) openMat(MATYM); break;
+    case 'mat-zr': MATZR = el.dataset.z; localStorage.setItem('hxp_matzr', MATZR); openMat(MATYM || todayYmd().slice(0, 7)); break;
+    case 'mat-done': markOrdered(); break;
     case 'mat-view': MATVIEW = el.dataset.v; localStorage.setItem('hxp_matview', MATVIEW); renderMat(); break;
     case 'dev-fix': { const c = HXTeile.check($('#f-device').value); if (c && c.fix) { $('#f-device').value = c.fix; $('#f-device').dispatchEvent(new Event('input', { bubbles: true })); devCheck(); } break; }
     case 'mat-copy': await copyText(matText()); toast('📋 Liste kopiert – jetzt mit Strg+V einfügen'); break;

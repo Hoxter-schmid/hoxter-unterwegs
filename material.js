@@ -101,9 +101,11 @@ const HXMat = (() => {
     let files = []; for (const d of dirs) files = files.concat(await inDir(G, d.id));
     return files.filter(f => /\.json$/i.test(f.name));
   }
-  async function load(G, ym) {
+  /* ym = ein Monat; mit ym2 alle Monate von ym bis ym2 (für „seit der letzten Bestellung“) */
+  async function load(G, ym, ym2) {
     let files = await bogenFiles(G);
-    const near = [shift(ym, -1), ym, shift(ym, 1)];
+    const months = []; for (let m = ym; m <= (ym2 || ym) && months.length < 24; m = shift(m, 1)) months.push(m);
+    const near = [shift(ym, -1), ...months, shift(ym2 || ym, 1)];
     files = files.filter(f => near.includes(f.name.slice(0, 7))).sort((a, b) => b.modifiedTime.localeCompare(a.modifiedTime));
     let i = 0, bad = 0;
     await Promise.all(Array.from({ length: 8 }, async () => {
@@ -123,7 +125,7 @@ const HXMat = (() => {
       const r = C[f.id] && C[f.id].r; if (!r) continue;
       const d = r.date || f.name.slice(0, 10), ks = [r.termin && 't' + r.termin, 'n' + r.name.toLowerCase() + r.plz.slice(0, 5) + d].filter(Boolean);
       const dup = ks.some(k => seen.has(k)); ks.forEach(k => seen.add(k));
-      if (!dup && d.slice(0, 7) === ym) recs.push(Object.assign({}, r, { date: d }));
+      if (!dup && months.includes(d.slice(0, 7))) recs.push(Object.assign({}, r, { date: d }));
     }
     return { recs, bad };
   }
