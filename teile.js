@@ -96,8 +96,8 @@ const HXTeile = (() => {
     if (l.includes('')) return { kind: 'hos', dev, art: 'Art.-Nr. offen: HOS-Typ fehlt', ok: false };
     // Bestellliste: [Nummer, Bezeichnung, Stück je Eintrag]
     const pp = l.map(x => { const [nr, w] = x.split(' ('); return [nr, w.slice(0, -1) === 'Steuereinheit' ? 'Steuereinheit ' + dev : NAME[nr] || w.slice(0, -1), 1]; });
-    // Display, Netzteil und Kabel gibt es nur zusammen: in der Bestellliste ein Satz
-    const SET = [DISP, NETZ, KABEL], ps = SET.every(n => pp.some(x => x[0] === n)) ? pp.filter(x => !SET.includes(x[0])).concat([['HOS-Satz Display + Netzteil + Kabel', `je Satz: ${DISP} Display · ${NETZ} Netzteil · ${KABEL} Kabel`, 1]]) : pp;
+    // Display, Netzteil und Kabel: in der Bestellliste als Block „HOS-Satz“, die Teile untereinander (4. Wert = Gruppe)
+    const SET = [DISP, NETZ, KABEL], ps = pp.map(x => SET.includes(x[0]) ? x.concat('hos') : x);
     return { kind: 'hos', dev, art: 'Art.-Nr. ' + l.join(', '), ok: true, p: ps };
   }
   /* Teil + Gerät → { kind, dev: „UKA 37/75“, art: „Art.-Nr. …“, ok } ; null, wenn es für das Teil keine Liste gibt.
@@ -121,7 +121,7 @@ const HXTeile = (() => {
     const yes = (art, p) => ({ kind: k, dev, art, ok: true, p });
     if (k === 'seil') {
       // Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen (Bolzen + Lagerung), 2 Karabiner
-      const set = z => [['Zugseil-Satz ' + z, `je Satz: 2× Zugseil ${z} · 4× Umlenkrolle hun-0167.00 · 8× Laufrolle hun-0294.00 · 2× Karabiner Spoj-Z005`, 1]];
+      const set = z => [[z, 'Zugseil', 2, 'seil'], ['hun-0167.00', 'Umlenkrolle', 4, 'seil'], ['hun-0294.00', 'Laufrolle', 8, 'seil'], ['Spoj-Z005', 'Karabiner', 2, 'seil']];
       // HAKA 89/45: beide Längen (782 und 880 mm) haben laut Techniker hun-0176.00
       if (m.T === 'HAKA' && m.key === '89/45') return yes('Zugseil hun-0176.00', set('hun-0176.00'));
       const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`, set(z[0])) : no('Zugseil-Nr. steht nicht in der Übersicht');
