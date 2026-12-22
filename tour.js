@@ -187,7 +187,7 @@ window.HXTour = (() => {
     });
     return LL;
   }
-  function destroyMap() { if (MAP) { MAP.remove(); MAP = null; LAYER = null; } }
+  function destroyMap() { if (MAP) { MAP.stop(); MAP.remove(); MAP = null; LAYER = null; } }
   const ll = p => { const g = plzGeo(p); return g ? [g[0] / 100, g[1] / 100] : null; };
   async function drawMap(days) {
     const el = $('#tour-map'); if (!el) return;
@@ -195,7 +195,7 @@ window.HXTour = (() => {
     if (!$('#tour-map')) return;
     if (MAP && MAP.getContainer() !== $('#tour-map')) destroyMap();
     if (!MAP) {
-      MAP = L.map('tour-map', { zoomControl: true, attributionControl: true });
+      MAP = L.map('tour-map', { zoomControl: true, attributionControl: true, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false });
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(MAP);
       LAYER = L.layerGroup().addTo(MAP); MAP.setView([47.72, 10.31], 8);
     }
@@ -212,7 +212,7 @@ window.HXTour = (() => {
       if (d.final) { const e = ll(locPlz(T.end)); if (e) line.push(e); }
       if (line.length > 1) L.polyline(line, { color: d.col, weight: 4, opacity: .85, dashArray: '8 6' }).addTo(LAYER);
     });
-    if (pts.length > 1) MAP.fitBounds(pts, { padding: [30, 30], maxZoom: 11 }); else if (pts.length) MAP.setView(pts[0], 10);
+    if (pts.length > 1) MAP.fitBounds(pts, { padding: [30, 30], maxZoom: 11, animate: false }); else if (pts.length) MAP.setView(pts[0], 10, { animate: false });
     setTimeout(() => MAP && MAP.invalidateSize(), 50);
     $('#tour-mapn').textContent = 'Punkte = Mitte der Postleitzahl, Linien = Luftlinie in Fahrreihenfolge. Farbe = Tag.';
   }
@@ -245,8 +245,8 @@ window.HXTour = (() => {
     if (warn.length && !confirm('Noch offene Hinweise:\n\n' + warn.map(([n, w]) => '• ' + n + ': ' + w.join('; ')).join('\n') + '\n\nTrotzdem übernehmen?')) return;
     const nNew = items.filter(x => x.it.s.id == null).length, nOld = items.length - nNew;
     if (!confirm(`${nNew ? nNew + ' neue Termine' : ''}${nNew && nOld ? ' und ' : ''}${nOld ? nOld + ' vorhandene Termine' : ''} an ${PLAN.length} ${PLAN.length === 1 ? 'Tag' : 'Tagen'} in den Planer übernehmen?${nOld ? '\nVorhandene Termine bekommen die neue Uhrzeit, bestätigte bleiben, wie sie sind.' : ''}\n\n` + PLAN.map(d => fmtLong(d.date) + ': ' + d.items.map(it => hm(it.arr) + ' ' + nameOf(it.s)).join(', ')).join('\n'))) return;
-    const base = Date.now(), ids = [], done = [];
-    change(() => items.forEach(({ d, it }, i) => {
+    const base = Date.now(), ids = [], done = [], tSnap = JSON.stringify(T);
+    undoable(() => items.forEach(({ d, it }, i) => {
       const s = it.s;
       if (s.id != null) {                                         // vorhandener Termin: nur Tag, Uhrzeit und Dauer ändern
         const a = ALL.find(x => x.id === s.id); if (!a) return;
@@ -254,7 +254,7 @@ window.HXTour = (() => {
         ids.push(a.id); return;
       }
       const o = { id: base + i, date: d, time: hm(it.arr), dur: +s.dur || 60, status: 'none' }; FIELDS.forEach(f => o[f] = s[f] || ''); if (Array.isArray(s.pack)) o.pack = s.pack; ALL.push(normApp(o)); ids.push(o.id); done.push(o.id);
-    }), `🧭 Tour übernommen`);
+    }), '🧭 Tour übernommen.', () => { T = JSON.parse(tSnap); save(); DONE = []; open(); });
     T = { start: T.start, end: T.end, date: firstWork(), dep: T.dep, fin: T.fin, stops: [], hotels: {}, manual: false, breaks: [], v: 2 }; save(); PLAN = null; PICK = false;
     document.body.classList.remove('tm'); destroyMap(); clearForm(false); showForm(false); WEEK = weekKeyOfDate(items[0].d); window.render(); if (ids.length) flash(ids[0]);
     DONE = done; drawDone();

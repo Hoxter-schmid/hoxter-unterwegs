@@ -80,6 +80,9 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 .art4 label:has(:checked){background:var(--ink);color:var(--pn);border-color:var(--ink)}.art4 label:has(:checked) span:before{content:"✓ "}.art4 label:has(:focus-visible){outline:2px solid #3b82f6;outline-offset:2px}
 .kd{display:flex;align-items:center;gap:14px;border:1.5px solid var(--ln);border-radius:10px;padding:14px 16px}.kd>div{flex:1;min-width:0}.kd b{font-size:20px}.kd small{display:block;font-size:16px;margin-top:3px}.kd small .f{color:var(--or);font-weight:700}
 :root .part button.go{display:block;width:100%;margin-top:18px;background:#d64538;border:1.5px solid #d64538;color:#fff;font-size:19px;padding:15px;border-radius:10px}.wide{display:block;width:100%;margin-top:18px;font-size:17px;padding:13px;border-radius:10px}
+.sheet{overflow:clip}
+.todo{position:sticky;top:0;z-index:20;margin:12px 20px 0;border-radius:10px;padding:8px 14px;font-size:16px;line-height:1.7;background:var(--wbg);color:var(--wtx);border:1px solid var(--wbd);box-shadow:0 2px 6px #0002}.todo.gut{background:var(--gbg);color:var(--gtx);border-color:var(--gbd)}.todo .lnk{font-size:16px}
+@media(max-width:620px){.todo{margin:10px 8px 0;font-size:15px}}
 .need{margin-top:20px;border-radius:10px;padding:12px 14px;font-size:16px;line-height:1.7;background:var(--wbg);color:var(--wtx);border:1px solid var(--wbd)}.need.gut{background:var(--gbg);color:var(--gtx);border-color:var(--gbd)}
 :root .part button.lnk{background:none;border:0;padding:2px 3px;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;font-size:16px}
 :root .part button.more{background:none;border:0;padding:6px 0;font-size:15px;margin-bottom:8px}:root .part .pen{font-size:13px;font-weight:600;padding:5px 10px;border:1px solid var(--ln);background:none;color:var(--mut)}
@@ -98,6 +101,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <button class="btn" id="listsave" type="button" title="Material, Betriebe, Textbausteine … als Datei sichern">💾 Listen sichern</button>
 <button class="btn" id="listload" type="button" title="Beim Laden werden die Listen auf diesem Gerät durch die Listen aus der Datei ersetzt.">📂 Listen laden (ersetzt die jetzigen)</button><input type="file" id="listf" accept=".json,application/json" hidden>
 </div></div></div>
+<div class="todo" id="todo" role="status"></div>
 <div class="tabs" role="tablist"><button type="button" class="tab on" id="tab1" role="tab"><span class="sn">1</span><span><b>Beim Kunden</b><small></small></span></button><button type="button" class="tab" id="tab2" role="tab"><span class="sn">2</span><span><b>Für den Innendienst</b><small></small></span></button></div>
 <section class="part" id="part1">
 <div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
@@ -206,6 +210,8 @@ function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData
  if(!V('ek_name'))l1.unshift(['Name des Kunden','ek_name']);
  const form=l1.filter(x=>x[1]!=='prevbtn'),short=l=>l.length>2?'Es fehlen noch '+l.length+' Angaben':'Es fehlt noch: '+l.map(x=>x[0].replace(/ \(.*/,'')).join(', '),done=bogenStatus==='erledigt';
  [[1,l1,'Alles fertig'],[2,done?[]:l2,done?'Erledigt':'Bereit zum Senden']].forEach(([n,l,g])=>{const t=$('tab'+n),ok=!l.length;t.classList.toggle('ok',ok);t.querySelector('.sn').textContent=ok?'✓':n;t.querySelector('small').textContent=ok?g:short(l)});
+ const seen=new Set(),all=(done?l1:l1.concat(l2)).filter(x=>!seen.has(x[0])&&seen.add(x[0]));
+ uiNeed($('todo'),all,done?'✓ Erledigt – Schlussbericht ist raus':'✓ Alles ausgefüllt');if(all.length)$('todo').firstChild.textContent='Noch offen: ';
  uiNeed($('need1'),form,sg?'✓ Alles ausgefüllt':'✓ Alles ausgefüllt, der Kunde kann unterschreiben');uiNeed($('need2'),l2,'✓ Alles da, der Schlussbericht kann raus');
  $('kd1').textContent=V('ek_name')||'Noch kein Kunde eingetragen';$('kd2').textContent=[[V('ek_str'),V('ek_plz')].filter(Boolean).join(', '),V('ek_tel')].filter(Boolean).join(' · ');
  const a=getArts(),k3=$('kd3');k3.textContent=[V('typ'),a.join(', '),V('ob_name')].filter(Boolean).join(' · ');if(!a.length&&V('ek_name')){const f=document.createElement('span');f.className='f';f.textContent=(k3.textContent?' · ':'')+'Garantie, Kulanz …?';k3.append(f)}

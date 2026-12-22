@@ -85,7 +85,7 @@ textarea{resize:vertical}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tag{font-size:11px;border-radius:6px;padding:1px 6px;background:#262c35;color:var(--mut);margin-left:6px;vertical-align:middle}
 .empty{color:var(--mut);text-align:center;padding:40px 10px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:10px;z-index:60}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2b333d;border:1px solid var(--bd);padding:10px 16px;border-radius:10px;z-index:60}.toast .undo{margin-left:10px;font-size:16px;font-weight:700;background:#3a4552;border-color:#5b6878}
 .sheet{position:fixed;inset:0;background:#000a;z-index:50;display:flex;align-items:center;justify-content:center}
 .sheet .in{background:var(--bar);border:1px solid var(--bd);border-radius:14px;padding:16px;width:min(560px,94vw);max-height:90vh;overflow:auto}
 .sheet h2{margin:0 0 10px}
@@ -904,8 +904,7 @@ function doMoveWeek() {
   const r = mwDelta(); if (!r || !r.days) return;
   const reset = $('#mw-reset').checked, ids = new Set(weekApps().map(a => a.id)), from = $('#wkT').textContent;
   if (EDIT !== null && ids.has(EDIT)) clearForm(false);
-  change(() => { ALL.forEach(a => { if (!ids.has(a.id)) return; a.date = addDays(a.date, r.days); if (reset) a.status = 'none'; }); });
-  closeSheet(false); WEEK = r.k; render(); toast('🗓 Woche verschoben: ' + from + ' → KW ' + r.kw + ' / ' + r.y);
+  closeSheet(false); undoable(() => { ALL.forEach(a => { if (!ids.has(a.id)) return; a.date = addDays(a.date, r.days); if (reset) a.status = 'none'; }); WEEK = r.k; }, '🗓 Woche verschoben: ' + from + ' → KW ' + r.kw + ' / ' + r.y + '.');
 }
 
 /* ---------------- Offen-Liste: vergangene Termine (8 Wochen) ohne Schlussbericht ---------------- */
@@ -1145,6 +1144,23 @@ function renderBanner() {
 }
 let toastT;
 function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2800); }
+/* Rückgängig: vor Löschen, Woche verschieben und Tour übernehmen den Stand merken; 10 Sekunden lang zurückholbar */
+let UNDO = null;
+function undoable(fn, msg, after) {
+  const snap = JSON.stringify(ALL), wk = WEEK;
+  change(fn);
+  UNDO = { snap, wk, after, at: Date.now() };
+  let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+  el.innerHTML = ''; el.append(msg + ' '); const b = document.createElement('button'); b.className = 'btn sm undo'; b.textContent = '↶ Rückgängig'; b.onclick = doUndo; el.append(b);
+  clearTimeout(toastT); toastT = setTimeout(() => { el.remove(); UNDO = null; }, 10000);
+}
+function doUndo() {
+  const u = UNDO; if (!u) return; UNDO = null;
+  if (EDIT !== null) clearForm(false);
+  closeSheet(false); WEEK = u.wk;
+  change(() => { ALL = JSON.parse(u.snap).map(normApp); }, '↶ Rückgängig gemacht');
+  if (u.after) u.after();
+}
 async function copyText(t) { try { await navigator.clipboard.writeText(t); return true; } catch (e) { const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } }
 const mapsDir = (dest, origin, via) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (via && via.length ? '&waypoints=' + via.map(encodeURIComponent).join('%7C') : '');
 
@@ -1378,7 +1394,7 @@ document.addEventListener('click', async e => {
     case 'neu': if (document.body.classList.contains('tm')) HXTour.close(); if (EDIT !== null) { clearForm(false); render(); } showForm(true); calcForm(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#raw').focus({ preventScroll: true }); break;
     case 'form-zu': showForm(false); if (EDIT !== null) { clearForm(false); render(); } break;
     case 'edit': if (a) editApp(id); break;
-    case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); change(() => { ALL = ALL.filter(x => x.id !== id); }, 'Termin gelöscht'); } break;
+    case 'del': if (a && confirm(`Termin löschen?\n\n${fmtLong(a.date)} ${a.time} Uhr\n${a.dealer || ''} – ${a.bv || a.customer}\n\nDer Termin verschwindet auch im bisherigen Planer.`)) { if (EDIT === id) clearForm(false); undoable(() => { ALL = ALL.filter(x => x.id !== id); }, '🗑 Termin gelöscht.'); } break;
     case 'jump': jumpTo(id); break;
     case 'wa': if (a) { await copyText(waText(a)); toast('💬 WhatsApp-Text kopiert – jetzt in WhatsApp einfügen'); } break;
     case 'route-prev': if (a) {
