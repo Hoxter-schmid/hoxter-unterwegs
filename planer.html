@@ -43,6 +43,8 @@ textarea{resize:vertical}
 .panel{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
 .panel h2{margin:0 0 8px;font-size:16px}
 .form{position:sticky;top:70px}
+/* Formular und Terminliste scrollen getrennt (Surface): das Formular hat eine eigene Scrollleiste */
+@media(min-width:981px){.fo .form{top:calc(var(--hdr,62px) + 10px);max-height:calc(100vh - var(--hdr,62px) - 24px);overflow-y:auto;overscroll-behavior:contain}}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .fl{font-size:12px;color:var(--mut);margin:8px 0 3px;display:block}
 .info{border-radius:8px;padding:7px 9px;font-size:13px;margin-top:8px;background:#163222;border:1px solid #245a37;color:#9df0b4}
@@ -287,8 +289,9 @@ html,body{font-size:17px;line-height:1.45}
     <label class="fl">Adresse</label><input id="f-address" placeholder="Straße 1, 12345 Ort">
     <div class="grid2">
       <div><label class="fl">Telefon</label><input id="f-phone"></div>
-      <div><label class="fl">E-Mail Kunde</label><input id="f-email"></div>
+      <div><label class="fl">Zweitnummer</label><input id="f-phone2" placeholder="falls vorhanden"></div>
     </div>
+    <label class="fl">E-Mail Kunde</label><input id="f-email">
     <div class="grid2">
       <div><label class="fl">Gerät</label><input id="f-device" placeholder="z. B. HOS AW, UKA 37/75/37/57"><div id="devwarn" class="devwarn" style="display:none"></div></div>
       <div><label class="fl">Fehler / Tätigkeit</label><input id="f-issue"></div>
@@ -564,8 +567,8 @@ function findDupes(o, exceptId) {
   const digits = s => String(s || '').replace(/\D/g, '').replace(/^0049|^49/, '0'), plz = s => (/\b(\d{4,5})\b/.exec(s || '') || [])[1] || '';
   const sur = s => normS(String(s || '').replace(/^(fam(ilie)?\.?|herr|frau|bv\.?)\s+/i, '')).split(/[^a-z0-9]+/).filter(Boolean).pop() || '';
   const street = s => normS(String(s || '').split(',')[0]).replace(/stra(ss|ß)e\b|str\.?/g, 'str').replace(/[^a-z0-9]/g, '');
-  const p = digits(o.phone), z = plz(o.address), n = sur(o.customer) || sur(o.bv), st = street(o.address);
-  return ALL.filter(a => a.id !== exceptId && ((p.length >= 8 && digits(a.phone) === p) || (z && plz(a.address) === z && ((n.length >= 3 && (sur(a.customer) === n || sur(a.bv) === n)) || (st.length >= 5 && street(a.address) === st)))));
+  const p = digits(String(o.phone || '').split(' / ')[0]), z = plz(o.address), n = sur(o.customer) || sur(o.bv), st = street(o.address);
+  return ALL.filter(a => a.id !== exceptId && ((p.length >= 8 && String(a.phone || '').split(' / ').some(x => digits(x) === p)) || (z && plz(a.address) === z && ((n.length >= 3 && (sur(a.customer) === n || sur(a.bv) === n)) || (st.length >= 5 && street(a.address) === st)))));
 }
 const dupeText = l => l.slice(0, 3).map(a => `${a.bv || a.customer || a.dealer} am ${fmtNum(a.date)}${a.time ? ' ' + a.time : ''}`).join(', ');
 function normS(s) { return String(s || '').toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[̀-ͯ]/g, ''); }
@@ -1072,7 +1075,7 @@ function card(a) {
     <div class="k1">
       <div class="zt" data-act="more" data-id="${a.id}" title="${a.dur ? `Geplant bis ${hm(toMin(a.time) + a.dur)} Uhr. ` : ''}Klicken: Uhrzeit und Datum ändern">${esc(a.time)}${a.dur ? `<small>${durTxt(a.dur)}</small>` : ''}</div>
       <div class="mi2"><div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
-        <div class="ort">${[a.address ? esc(ortOf(a)) : '<b style="color:var(--warn)">Keine Adresse hinterlegt</b>', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
+        <div class="ort">${[a.address ? esc(ortOf(a)) : '<b style="color:var(--warn)">Keine Adresse hinterlegt</b>', a.phone ? telHtml(a.phone) : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
       <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l.replace(/^\S+\s/, '')}</button>`).join('')}</div>
     </div>
     ${far ? `<div class="info warn">📏 ${esc(farText(far))}</div>` : ''}
@@ -1085,7 +1088,7 @@ function card(a) {
       </div></div>
     ${o ? `<div class="det">
       <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
-      <span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? `<a href="tel:${telDigits(a.phone)}">${esc(a.phone)}</a>` : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
+      <span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? telHtml(a.phone) : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
       ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
       <span>Interne Notiz</span><div class="note"><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="z. B. Hund, Rückrufzeit, Ersatzteil …"></div>
@@ -1113,7 +1116,11 @@ async function copyText(t) { try { await navigator.clipboard.writeText(t); retur
 const mapsDir = (dest, origin, via) => 'https://www.google.com/maps/dir/?api=1&travelmode=driving' + (origin ? '&origin=' + encodeURIComponent(origin) : '') + '&destination=' + encodeURIComponent(dest) + (via && via.length ? '&waypoints=' + via.map(encodeURIComponent).join('%7C') : '');
 
 /* ---------------- Formular ---------------- */
-const F = ['date', 'time', 'dealer', 'bv', 'customer', 'address', 'phone', 'email', 'device', 'issue', 'desc', 'note'];
+const F = ['date', 'time', 'dealer', 'bv', 'customer', 'address', 'phone', 'phone2', 'email', 'device', 'issue', 'desc', 'note'];
+/* Zwei Telefonnummern: in der Datei stehen sie wie bisher im Feld „phone“, getrennt mit „ / “ (der bisherige Planer kennt kein zweites Feld) */
+const PH_SEP = ' / ';
+function setPhones(p) { const l = String(p || '').split(PH_SEP).map(s => s.trim()); $('#f-phone').value = l[0] || ''; $('#f-phone2').value = l.slice(1).join(PH_SEP); }
+const telHtml = p => String(p || '').split(PH_SEP).map(s => s.trim()).filter(Boolean).map(s => `<a href="tel:${telDigits(s)}">${esc(s)}</a>`).join(' / ');
 const showForm = on => document.body.classList.toggle('fo', on);      // Formular nur zeigen, wenn es gebraucht wird
 const fv = k => $('#f-' + k).value.trim();
 function defaultDate() { const t = todayYmd(); return weekKeyOfDate(t) === WEEK ? t : weekMonday(WEEK); }
@@ -1131,6 +1138,7 @@ function parseTicket() {
   const raw = $('#raw').value.trim(); if (!raw) return;
   const r = parseFields(raw);
   ['dealer', 'bv', 'customer', 'address', 'phone', 'email', 'desc', 'device', 'issue'].forEach(k => { $('#f-' + k).value = r[k] || ''; });
+  { const d = s => String(s || '').replace(/\D/g, '').replace(/^0049|^49/, '0'), p2 = phoneCandidates(raw).find(p => d(p) !== d(r.phone)); $('#f-phone2').value = p2 && r.phone ? p2.replace(/[\s\-\/]+$/, '') : ''; }
   const miss = [['address', 'Adresse'], ['phone', 'Telefon'], ['customer', 'Kunde']].filter(([k]) => !r[k]);
   document.querySelectorAll('.missing').forEach(e => e.classList.remove('missing'));
   miss.forEach(([k]) => $('#f-' + k).classList.add('missing'));
@@ -1146,6 +1154,7 @@ function parseTicket() {
 }
 function saveForm() {
   const o = {}; F.forEach(k => o[k] = fv(k)); o.dur = formDur();
+  o.phone = [o.phone, o.phone2].filter(Boolean).join(PH_SEP); delete o.phone2;
   if (document.body.classList.contains('tm')) { HXTour.add(o); return; }
   if (!o.date || !o.time) { toast('Bitte Datum und Ankunftszeit angeben.'); return; }
   if (EDIT !== null) {
@@ -1163,7 +1172,7 @@ function saveForm() {
 }
 function editApp(id) {
   const a = ALL.find(x => x.id === id); if (!a) return;
-  EDIT = id; FDUR = a.dur || null; FAUTO = false; F.forEach(k => $('#f-' + k).value = a[k] || ''); $('#raw').value = ''; $('#pinfo').innerHTML = '';
+  EDIT = id; FDUR = a.dur || null; FAUTO = false; F.forEach(k => $('#f-' + k).value = a[k] || ''); setPhones(a.phone); $('#raw').value = ''; $('#pinfo').innerHTML = '';
   $('#formT').textContent = '✏️ Termin bearbeiten'; $('#fsave').textContent = 'Änderungen speichern'; $('#fclear').textContent = 'Abbrechen';
   showForm(true); calcForm(); render(); $('#formPanel').scrollIntoView({ behavior: 'smooth' }); $('#f-customer').focus();
 }
@@ -1450,6 +1459,8 @@ window.addEventListener('online', () => { if (DIRTY) push(); else pull(false); }
 window.addEventListener('beforeunload', e => { if (DIRTY && !LEAVE) { e.preventDefault(); e.returnValue = ''; } });
 setInterval(renderBanner, 60000);
 
+// Höhe der Kopfleiste merken, damit das Formular genau darunter passt (eigene Scrollleiste)
+{ const hd = document.querySelector('.top'), setH = () => document.documentElement.style.setProperty('--hdr', hd.offsetHeight + 'px'); setH(); if (window.ResizeObserver) new ResizeObserver(setH).observe(hd); }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 prepKT();
 restoreDraft();

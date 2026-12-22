@@ -29,7 +29,7 @@ window.HXTour = (() => {
     else if (!pz) bad.push('In der Adresse steht keine 5-stellige PLZ');
     else if (typeof PLZ_GEO !== 'undefined' && !PLZ_GEO[pz]) (plzGeo(pz) ? w : bad).push(`PLZ ${pz} kenne ich nicht – Tippfehler?`);
     if (s.address && pz) { const before = s.address.split(pz)[0].replace(/[,\s]+$/, ''); if (!/\d/.test(before) || !/[a-zäöüß]{3}/i.test(before)) w.push('Straße oder Hausnummer fehlt'); }
-    if (!s.phone) w.push('Telefonnummer fehlt'); else if (s.phone.replace(/\D/g, '').length < 8) w.push('Telefonnummer zu kurz');
+    if (!s.phone) w.push('Telefonnummer fehlt'); else if (s.phone.split(' / ').some(x => x.replace(/\D/g, '').length < 8)) w.push('Telefonnummer zu kurz');
     if (!s.customer && !s.bv) w.push('Kunde fehlt');
     const c = HXTeile.check(s.device); if (c) w.push(c.msg + (c.fix ? ' – meintest du ' + c.fix + '?' : ''));
     if (!s.device) w.push('Gerät fehlt');
@@ -115,7 +115,7 @@ window.HXTour = (() => {
   }
   function edit(k) {
     const s = T.stops.find(x => x.k === k); if (!s) return;
-    clearForm(false); TEDIT = k; FIELDS.forEach(f => $('#f-' + f).value = s[f] || ''); FDUR = +s.dur || null; FAUTO = false; drawDurs();
+    clearForm(false); TEDIT = k; FIELDS.forEach(f => $('#f-' + f).value = s[f] || ''); setPhones(s.phone); FDUR = +s.dur || null; FAUTO = false; drawDurs();
     $('#formT').textContent = '✏️ Tour-Termin ändern'; $('#fsave').textContent = 'Änderung übernehmen'; $('#fclear').textContent = 'Abbrechen';
     devCheck(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#f-customer').focus({ preventScroll: true });
   }

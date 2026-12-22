@@ -101,15 +101,15 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <section class="part" id="part1">
 <div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
 <div class="sec">Kunde und Gerät</div>
-<div class="kd"><div><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn">Ändern ▾</button></div>
+<div class="kd"><div><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn" title="Adresse, Ofenbaubetrieb und Gerät ändern">✎ Bearbeiten</button></div>
+<div class="row" style="margin-top:14px"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"></div>
 <div id="kfields" hidden>
 <div class="cols">
 <div><div class="sec">Endkundenadresse</div>
 <div class="row"><span>Name</span><input type="text" id="ek_name" autocomplete="name"></div>
 <div class="row"><span>Straße</span><input type="text" id="ek_str" autocomplete="street-address"></div>
 <div class="row"><span>PLZ/Ort</span><input type="text" id="ek_plz" autocomplete="postal-code"></div>
-<div class="row"><span>Telefonnummer</span><input type="tel" id="ek_tel"></div>
-<div class="row"><span>E-Mail</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email"></div></div>
+<div class="row"><span>Telefonnummer</span><input type="tel" id="ek_tel"></div></div>
 <div><div class="sec">Ofenbaubetrieb</div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px"><select id="obsel" aria-label="Ofenbaubetrieb wählen" style="flex:1;min-width:140px;width:auto"></select><button class="btn sec2 small" id="obadd" type="button">+ Betrieb speichern</button><button class="btn sec2 small" id="obdel" type="button">Löschen</button></div>
 <div class="row"><span>Name</span><input type="text" id="ob_name" list="dl_ob" autocomplete="off"><datalist id="dl_ob"></datalist></div>
@@ -121,19 +121,15 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="row"><span>Typbezeichnung</span><input type="text" id="typ"></div>
 <div class="row"><span>Ausführung/Farbe</span><input type="text" id="farbe"></div>
 <div class="row"><span>Anbau/Blendrahmen</span><input type="text" id="anbau"></div>
+</div>
 <div class="sec">Art des Einsatzes</div>
 <div class="art4" id="art"><label><input type="checkbox" value="Garantie"><span>Garantie</span></label><label><input type="checkbox" value="Kulanz"><span>Kulanz</span></label><label><input type="checkbox" value="bezahlter Service"><span>bezahlter Service</span></label><label><input type="checkbox" value="Transportschaden"><span>Transportschaden</span></label></div>
-</div>
 <div id="hosbar" hidden style="margin:16px 0 4px;padding:12px 14px;border:2px solid #f0a73a;border-radius:8px"><div id="hosbtns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><div id="hosmsg" role="status" style="font-size:14px;margin-top:8px" hidden></div></div>
 <div class="sec">Uhrzeit von / bis</div>
 <div style="display:flex;gap:10px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div>
 <div class="sec">Was wurde gemacht?</div>
 <textarea id="notes" aria-label="Notizen"></textarea>
 <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tplsel" aria-label="Textbaustein wählen" style="flex:1;min-width:160px;width:auto"></select><button class="btn sec2 small" id="tpladd" type="button">In Notizen einfügen</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="text" id="tplnew" placeholder="Neuen Textbaustein in die Auswahlliste aufnehmen" style="flex:1;min-width:160px;width:auto"><button class="btn sec2 small" id="tplsave" type="button">+ Zur Liste</button><button class="btn sec2 small" id="tpldel" type="button">Gewählten aus Liste löschen</button></div></div>
-<div class="sec">Fotos</div>
-<input type="file" id="pic" accept="image/*" multiple hidden>
-<button class="btn sec2" id="addpic" type="button">Fotos aufnehmen / hinzufügen</button>
-<div id="thumbs"></div>
 <div class="sec">Unterschrift</div>
 <div class="row"><span>Ort, Datum</span><input type="text" id="ort"></div>
 <div id="sigbox" hidden><span class="gutt">✓ Der Kunde hat unterschrieben</span>
@@ -164,6 +160,10 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 </div>
 <div class="row blk"><span>Material</span><textarea id="mat" aria-label="Material" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Artikel"></textarea></div>
 <div class="row blk"><span>Anmerkung Techniker</span><textarea id="anm" aria-label="Anmerkung Techniker" rows="1" style="min-height:40px;overflow:hidden" placeholder="Weitere Anmerkungen, pro Zeile ein Punkt">Keine</textarea></div>
+<div class="ehd">Fotos <small style="font-size:14px;font-weight:400;color:var(--mut)">nur für den Innendienst, der Kunde sieht sie nicht</small></div>
+<input type="file" id="pic" accept="image/*" multiple hidden>
+<button class="btn sec2" id="addpic" type="button">Fotos aufnehmen / hinzufügen</button>
+<div id="thumbs"></div>
 <div class="need" id="need2"></div>
 <div class="lead" style="margin-top:16px">Geht an: <b id="toi"></b> <button type="button" class="lnk" id="toibtn">Ändern</button></div>
 <div id="ifields" hidden style="margin-top:10px">
@@ -192,7 +192,7 @@ const photos=[];
 var UI={tab:1,k:false,rev:0,sr:-1,at:0,ready:false};
 function uiTab(n){UI.tab=n;[1,2].forEach(i=>{$('part'+i).hidden=i!==n;$('tab'+i).classList.toggle('on',i===n);$('tab'+i).setAttribute('aria-selected',String(i===n))});
  try{sessionStorage.setItem('hx_tab',String(n))}catch(e){}refreshMore();uiUpd()}
-function uiK(o){UI.k=o;$('kfields').hidden=!o;$('kbtn').textContent=o?'Zuklappen ▴':'Ändern ▾'}
+function uiK(o){UI.k=o;$('kfields').hidden=!o;$('kbtn').textContent=o?'Zuklappen ▴':'✎ Bearbeiten'}
 /* Zum Feld springen, egal in welchem Teil es steckt */
 function uiShow(id){const e=$(id),p=e.closest('.part');if(p&&p.hidden)uiTab(p.id==='part2'?2:1);if($('kfields').contains(e))uiK(true);if($('ifields').contains(e))$('ifields').hidden=false;
  e.scrollIntoView({block:'center'});if(id!=='art')e.focus({preventScroll:true})}
