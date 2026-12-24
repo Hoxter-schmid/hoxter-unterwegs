@@ -134,7 +134,10 @@ const HXMat = (() => {
     recs.slice().sort((a, b) => a.date.localeCompare(b.date)).forEach(r => {
       const p = parse(r); if (!p.items.length) { if (!p.none) empty.push(r); return; }
       p.items.forEach(x => {
-        if (!x.art) { const f = HXTeile.find(x.name, x.name, r.typ); if (f && f.ok) Object.assign(x, { art: f.art, p: f.p, unsure: f.unsure }); }   // Scheiben und HOS-Teile
+        if (!x.art) {   // Scheiben und HOS-Teile, sonst freie Artikel aus der Artikelliste
+          let f = HXTeile.find(x.name, x.name, r.typ); if (!f || !f.ok) f = HXTeile.artikel(x.name, r.typ) || f;
+          if (f && f.ok) Object.assign(x, { art: f.art, p: f.p, unsure: f.unsure });
+        }
         const k = x.name.toLowerCase(), e = m.get(k) || { name: x.name, art: x.art || '', p: x.p || null, chk: x.chk || !!x.unsure, why: x.unsure || '', n: 0, known: false, who: [] };
         e.n += x.n; e.known = e.known || x.known; e.who.push({ date: r.date, name: r.name, n: x.n, rep: !!x.rep }); m.set(k, e);
       });

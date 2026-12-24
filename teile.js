@@ -1,63 +1,67 @@
 /* =====================================================================
    HOXTER – Artikelnummern nach Gerät: Zugseil, U-Schiene, Schutzleisten, Scheiben, HOS-Teile
-   Quellen: „Zugseil_Übersicht_2026“ (Stand Dezember 2026), Schutzleisten-Mail vom 26.08.2024
-   und die Liste der meistverwendeten Artikel des Technikers (20.12.2026).
+   Die Nummern selbst stehen in artikel.js bzw. in der Excel-Artikelliste in Google Drive.
    U-Schienen und Schutzleisten gibt es nur für UKA.
    ===================================================================== */
 'use strict';
 const HXTeile = (() => {
-  // Modell: [Zugseil-Nr., Länge mm]
-  const SEIL = {
-    HAKA: { '60/50': ['hun-0176.00', 782], '67/51': ['hun-0180.00', 830], '78/57': ['hun-0180.00', 830], '80/50': ['hun-0176.00', 782], '89/72': ['hun-0186.00', 1163], '110/51': ['hun-0180.00', 830], '150/51': ['hun-0180.00', 830] },
-    ECKA: { '50/35/45': ['hun-0176.00', 782], '51/51/51': ['hun-0179.00', 815], '60/35/50': ['hun-0178.00', 690], '67/45/51': ['hun-0179.00', 815], '76/45/57': ['hun-0181.00', 867], '80/35/50': ['hun-0178.00', 690], '90/40/40': ['hun-0177.00', 730] },
-    UKA: { '35/45': ['hun-0179.00', 815], '35/60': ['hun-0179.00', 815], '35/80': ['hun-0179.00', 815], '37/55': ['hun-0183.00', 984], '37/75': ['hun-0183.00', 984], '37/95': ['hun-0183.00', 984], '56/50': ['hun-0184.00', 1100], '69/48': ['hun-0185.00', 1140], '86/50': ['hun-0187.00', 1239] }
-  };
-  const S = [['H49-1500', 277], ['H49-1501', 383]], L37 = [['h61-1500.02', 292], ['h61-1501.02', 463]];
-  // UKA-Modell: [U-Schiene, Schutzleisten 1 und 2 mit Länge mm]
-  const UKA = {
-    '35/45': ['h69-1400.00', S], '35/60': ['h49-073.01', S], '35/80': ['h59-1400.00', S],
-    '37/55': ['h28-095.00', L37], '37/75': ['h28-395.00', L37], '37/95': ['h28-495.00', L37], '37/125': ['h61-1400.00', L37],
-    '56/50': ['h39-049.00', [['H73-1500', 483], ['H73-1501', 419]]], '69/48': ['h28-795.00', [['H75-1500', 615], ['H75-1501', 403]]], '86/50': ['h40-049.00', [['H74-1500', 783], ['H73-1501', 419]]]
-  };
-  // Scheiben: Gerät → außen / innen (aus der Artikelliste; die zweiteiligen Maße sind HAKA)
-  const GLAS = {
-    'ECKA 50/35/45': { a: 'h23-050.01' }, 'ECKA 51/51/51': { a: 'h35-050.01' }, 'ECKA 60/35/50': { a: 'h47-042.01' },
-    'ECKA 67/45/51': { a: 'h19-042.01', i: 'h19-424.00' }, 'ECKA 76/45/57': { a: 'hd-264.01' }, 'ECKA 80/35/50': { a: 'h50-5000.00' },
-    'HAKA 60/50': { a: 'h48-029.01', i: 'h48-033.01' }, 'HAKA 63/51': { a: 'h07-084.03', i: 'h07-090.01' }, 'HAKA 78/57': { i: 'hd-157.00' }, 'HAKA 89/45': { a: 'h18-033.00' }
-  };
-  // HOS: Steuereinheit je Typ, die anderen Teile passen zu allen
-  const HOS = { A: 'h03-441.02', AW: 'h03-447.02', AU: 'h03-434.02', AWU: 'h03-428.02', U: 'h03-437.02' };
-  const DISP = 'h03-399a.02', NETZ = 'Dopl-344.01', KABEL = 'Dopl-343.01', KLAPPE = 'h03-367.03/A';
-  // Auswahl beim Material: die meistverwendeten Artikel
-  const KAT = [
-    ['h03-441.02', 'Steuereinheit HOS A'], ['h03-447.02', 'Steuereinheit HOS AW'], ['h03-434.02', 'Steuereinheit HOS AU'], ['h03-434.01', 'Steuereinheit HOS AU (gesperrt)'],
-    ['h03-428.02', 'Steuereinheit HOS AWU'], ['h03-437.02', 'Steuereinheit HOS U'], ['h03-700.00', 'STE HOS AWU mit einstellbarer Temperatur'],
-    ['h03-399a.02', 'Kabelloses Display HOS'], ['Dopl-344.01', 'Netzteil 3-adrig 24 V HOS, 2 m'], ['Dopl-343.01', 'Kabel 3-adrig mit Netzstecker für Netzteil 24 V HOS, 1,7 m'],
-    ['h03-367.03/A', 'Zuluftklappe Ø 125 mm, 5 m'], ['H1001568', 'HOS A ohne Türkontakt, Set Zuluftklappe DN 150 mm'], ['dopl-345.00', 'Servomotor Siemens GPC161.1D/50S mit Kabel 5 m'],
-    ['Dopl-346.01', 'Kontaktloser Türsensor (Leitungslänge 4 m)'], ['dopl-093.00', 'Abgastemperaturfühler mit Keramikschutzhülle'], ['h03-398.01', 'Netzstecker-Schalter für Kesselkreispumpe'],
-    ['h03-425.01', 'DIN-Leiste für Lüftungsanlage'], ['H1002378', 'Servicepaket für Luftregelung'],
-    ['h23-050.01', 'Außenglas 50/35/45 (473 x 323 x 404 x 4)'], ['h35-050.01', 'Außenglas 51/51/51 (473 x 473 x 463 x 4)'], ['h47-042.01', 'Außenglas 60/35/50 (574 x 324 x 456 x 4)'],
-    ['h19-042.01', 'Außenglas 67/45/51 (660 x 440 x 463 x 4)'], ['h19-424.00', 'Innenglas 67/45/51 (624 x 404 x 419 x 4)'], ['hd-264.01', 'Außenglas 76/45/57 (723 x 423 x 523 x 4)'],
-    ['h50-5000.00', 'Außenglas 80/35/50 (765 x 326 x 456 x 4)'], ['h48-029.01', 'Außenglas 60/50 (564 x 453 x 4)'], ['h48-033.01', 'Innenglas 60/50 (519 x 408 x 4)'],
-    ['h07-084.03', 'Außenglas 63/51 (587 x 481 x 4)'], ['h07-090.01', 'Innenglas 63/51 (542 x 436 x 4)'], ['hd-157.00', 'Innenglas 78/57 (689 x 479 x 4)'], ['h18-033.00', 'Außenglas 89/45 (858 x 406 x 4)'],
-    ['hun-0165.02', 'Universal-Glashalter ECKA + HAKA'],
-    ['hun-0176.00', 'Zugseil (HAKA 60/50, 80/50, 89/45, ECKA 50/35/45)'], ['hun-0177.00', 'Zugseil (ECKA 90/40/40)'], ['hun-0178.00', 'Zugseil (ECKA 60/35/50, 80/35/50)'],
-    ['hun-0179.00', 'Zugseil (ECKA 51/51/51, 67/45/51, UKA 35er)'], ['hun-0180.00', 'Zugseil (HAKA 67/51, 78/57, 110/51, 150/51)'], ['hun-0181.00', 'Zugseil (ECKA 76/45/57)'],
-    ['hun-0183.00', 'Zugseil (UKA 37/55, 37/75, 37/95)'], ['hun-0186.00', 'Zugseil (HAKA 89/72)'],
-    ['hun-0167.00', 'Umlenkrolle Schiebesystem'], ['hun-0294.00', 'Bolzen + Lagerung (Laufrolle)'], ['Spoj-Z005', 'Karabinerhaken DIN 5299, 5 x 50 mm'],
-    ['h03-543A', 'Zusatzgewicht UKA 35/60/35/50h'], ['h03-543B', 'Zusatzgewicht UKA 35/45/35/50h'], ['h03-543C', 'Zusatzgewicht UKA 35/80/35/50h'],
-    ['h19-215.00', 'Gewicht 0,2 kg'], ['h19-427.00', 'Gewicht 0,1 kg'],
-    ['H1000595', 'Lufthebel schwarz'], ['H1001499', 'Abdeckkappe für Lufthebel schwarz'], ['h28-092.01', 'Sicherheitsspange'],
-    ['h25-254.02', 'Obere Aufhängung links'], ['h25-054.02', 'Obere Aufhängung'], ['h47-760L.02', 'Türzarge 60/35/50L'], ['h48-921L.02', 'Türrahmen 60/50 Doppelverglasung links'],
-    ['H1001419', 'Blendrahmen 60/50 4-seitig 80 mm 2 x 45° schwarz'], ['h48-1430.00', 'Profilleiste 1 60/50 (Profil HP-057)'], ['h58-1431.01', 'Profilleiste 2 80/50 (Profil HP-057)'],
-    ['H1000291', 'Türgriff schwarz klappbare Tür'], ['H1000292', 'Türgriff schwarz klappbare Ecktür rechts'], ['H1000293', 'Türgriff schwarz klappbare Ecktür links'], ['H1000944', 'Flachgriff schwarz klappbare Tür'],
-    ['Spoj-S125', 'Schraube Blendrahmen TORX M5 x 6 schwarz (BN 9524)'], ['Spoj-S029', 'Schraube TORX M4 x 25 schwarz 8.8 (ISO 14581)'],
-    ['H1001928', 'Servicepaket Heiztüren ECK-Geräte Einfachverglasung'], ['H1001926', 'Servicepaket Heiztüren ECK-Geräte Doppelverglasung'], ['H1001919', 'Servicepaket Heiztüren Front-Geräte S (neues Profil)'],
-    ['tes-015', 'Thermischer Kleber 1100 °C, 500 g'], ['tes-013', 'Klebeband 25 mm / 50 m schwarz'], ['tes-077', 'Klebeband ALU 25 mm / 25 m schwarz'], ['Dopl-534.00', 'Klebeband Isolierungspapier'],
-    ['h49-8003.00', 'BLOX U77 Part 3'], ['h49-8005.00', 'BLOX U77 Part 5'], ['h47-8006.00', 'BLOX E75 Part 6'],
-    ['H1002436', 'BETONTEC Set Anthrazit'], ['H1002437', 'BETONTEC Set Bronze'], ['H1002432', 'BETONTEC Set Quarz'], ['H1002434', 'BETONTEC Set Olive'], ['H1002433', 'BETONTEC Set Gold']
-  ];
-  const NAME = {}; KAT.forEach(([n, t]) => { NAME[n] = t; });
+  /* Alle Nummern kommen aus EINER Liste: [Nummer, Bezeichnung, Teil, Gerät, Suchwörter].
+     Eingebaut ist artikel.js; liegt in Google Drive eine „HOXTER Artikelliste.xlsx“, gilt diese (artikelliste.js). */
+  const TEILE = { zugseil: 'seil', uschiene: 'u', innereuschiene: 'u', schutzleiste1: 'l1', schutzleiste2: 'l2', aussenscheibe: 'ga', aussenglas: 'ga', innenscheibe: 'gi', innenglas: 'gi',
+    hossteuereinheit: 'hos', steuereinheit: 'hos', hosdisplay: 'disp', hosnetzteil: 'netz', hoskabel: 'kabel', umlenkrolle: 'ur', laufrolle: 'lr', karabiner: 'ka' };
+  const EINZELN = ['disp', 'netz', 'kabel', 'ur', 'lr', 'ka'];                       // diese Teile hängen an keinem Gerät
+  const FEST = { disp: 'h03-399a.02', netz: 'Dopl-344.01', kabel: 'Dopl-343.01', ur: 'hun-0167.00', lr: 'hun-0294.00', ka: 'Spoj-Z005' };   // falls in der Liste gelöscht
+  let D = {}, E = {}, ALLE = [];
+  const teilKey = s => TEILE[String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/[^a-z0-9äöü]/g, '')] || '';
+  // „HAKA 60/50; 80/50, ECKA 50/35/45“ → ['HAKA 60/50', 'HAKA 80/50', 'ECKA 50/35/45']
+  function geraete(s, hos) {
+    const ok = [], bad = []; let typ = '';
+    String(s || '').split(/[;,\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => {
+      if (hos) { const t = hosType(/hos/i.test(x) ? x : 'HOS ' + x); (t ? ok : bad).push(t || x); return; }
+      const m = model(x) || (typ && model(typ + ' ' + x)); if (m) typ = m.T;
+      if (m && m.key) ok.push(m.T + ' ' + m.key); else bad.push(x);
+    });
+    return { ok, bad };
+  }
+  /* Liste übernehmen; zurück kommen Hinweise auf Zeilen, die nicht passen. r[5] = Zeile in Excel */
+  function setList(rows) {
+    const w = [], hint = (r, t) => w.push((r[5] ? 'Zeile ' + r[5] + ' (' + r[0] + '): ' : r[0] + ': ') + t);
+    D = { seil: {}, u: {}, l1: {}, l2: {}, ga: {}, gi: {}, hos: {} }; E = {}; ALLE = [];
+    rows.forEach(r => {
+      const [nr, bez, teil, ger, such] = r, k = teilKey(teil), g = geraete(ger, k === 'hos');
+      if (teil && !k) hint(r, `Teil „${teil}“ kenne ich nicht`);
+      if (g.bad.length) hint(r, `Gerät „${g.bad.join(', ')}“ verstehe ich nicht`);
+      if (EINZELN.includes(k)) { if (E[k] && E[k] !== nr) hint(r, `„${teil}“ steht schon mit ${E[k]} in der Liste, die erste Zeile gilt`); else E[k] = nr; }
+      else if (k) {
+        if (!g.ok.length && !g.bad.length) hint(r, `bei „${teil}“ fehlt das Gerät`);
+        g.ok.forEach(d => { if (D[k][d] && D[k][d][0] !== nr) hint(r, `„${teil}“ für ${k === 'hos' ? 'HOS ' + d : d} steht schon mit ${D[k][d][0]} in der Liste, die erste Zeile gilt`); else D[k][d] = [nr, bez]; });
+      }
+      const ph = String(such || '').split(/[;\n]+/).map(woerter).filter(x => x.length);
+      ALLE.push({ nr, bez: bez || nr, dev: k ? [] : g.ok, frei: !k, ph: ph.length ? ph : [woerter(bez)].filter(x => x.length) });
+    });
+    return w;
+  }
+  const FUELL = new Set(['für', 'mit', 'und', 'der', 'die', 'das', 'von']);
+  function woerter(s) {
+    return String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1x').replace(/(\d)(mm|cm|kg|m|g)(?![a-zäöü0-9])/g, '$1 $2').split(/[^a-z0-9äöü]+/).filter(x => x && !FUELL.has(x));
+  }
+  /* Freier Text → Artikel aus der Liste: erst eine getippte Nummer, sonst der Eintrag, bei dem die meisten Suchwörter passen.
+     Alle Wörter eines Suchbegriffs müssen vorkommen; passen zwei Artikel gleich gut, bleibt es „bitte prüfen“. */
+  function artikel(text, ...texts) {
+    const low = String(text || '').toLowerCase(), treffer = a => ({ kind: 'art', dev: '', art: 'Art.-Nr. ' + a.nr, ok: true, p: [[a.nr, a.bez, 1]] });
+    const nr = ALLE.filter(a => { const i = low.indexOf(a.nr.toLowerCase()), v = low[i - 1] || ' ', n = low[i + a.nr.length] || ' '; return i >= 0 && !/[a-z0-9]/.test(v) && !/[a-z0-9]/.test(n); }).sort((a, b) => b.nr.length - a.nr.length)[0];
+    if (nr) return treffer(nr);
+    const T = woerter(text), has = x => x.length < 4 || /\d/.test(x) ? T.includes(x) : T.some(t => t.includes(x));
+    const m = [text].concat(texts).map(model).find(x => x && x.key), dev = m ? m.T + ' ' + m.key : '';
+    let best = 0, l = [];
+    ALLE.forEach(a => {
+      if (!a.frei || (a.dev.length && !a.dev.includes(dev))) return;
+      const n = Math.max(0, ...a.ph.filter(p => p.every(has)).map(p => p.length)); if (!n || n < best) return;
+      if (n > best) { best = n; l = []; } if (!l.some(x => x.nr === a.nr)) l.push(a);
+    });
+    if (!l.length) return null;
+    return l.length === 1 ? treffer(l[0]) : { kind: 'art', dev: '', art: 'Art.-Nr. ' + l.slice(0, 4).map(a => a.nr).join(' oder '), ok: true, p: null, unsure: 'mehrere Artikel passen' };
+  }
   // Bekannte Geräte (wie die Typenliste im Bogen), für die Warnung bei Tippfehlern
   const SIZES = {
     HAKA: ['32/44', '37/50', '60/50', '63/51', '67/38', '67/51', '78/57', '80/50', '89/45', '89/72', '110/51', '150/51'],
@@ -83,22 +87,21 @@ const HXTeile = (() => {
   // HOS-Zeile → Teile mit Nummer. Nur „HOS A“ (ohne Einzelteile) heißt: alles getauscht
   function hos(part, texts) {
     const T = hosType(part) || texts.map(hosType).find(Boolean) || '', dev = T ? 'HOS ' + T : '', p = part.replace(/\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i, '');
-    const st = /steuer/i.test(p), di = /display/i.test(p) && !/ohne\s+(funk)?display/i.test(p), nt = /netzteil/i.test(p), kb = /kabel(?!los)/i.test(p), kl = /zuluftklappe/i.test(p);
+    const st = /steuer/i.test(p), di = /display/i.test(p) && !/ohne\s+(funk)?display/i.test(p), nt = /netzteil/i.test(p), kb = /kabel(?!los)/i.test(p), kl = /zuluftklappe/i.test(p), one = k => E[k] || FEST[k];
     const all = !(st || di || nt || kb || kl) && /\bHOS\b/i.test(part), l = [];
-    if (st || all) l.push(T ? HOS[T] + ' (Steuereinheit)' : '');
+    const su = T && D.hos[T]; if (T && !su && (st || all)) return { kind: 'hos', dev, art: 'Art.-Nr. offen: Steuereinheit nicht in der Artikelliste', ok: false };
+    if (st || all) l.push(T ? [su[0], 'Steuereinheit', 'Steuereinheit ' + dev, 1] : '');
     // Zu jeder Steuereinheit gehören immer Netzteil und Kabel, fast immer auch das Funkdisplay (Regel des Technikers) – außer es steht „ohne …“ da
     const ganz = all || st, oh = w => new RegExp('ohne\\s+(funk|netz)?' + w, 'i').test(p);
-    if (di || (ganz && !oh('display'))) l.push(DISP + ' (Display)');
-    if (nt || (ganz && !oh('teil'))) l.push(NETZ + ' (Netzteil)');
-    if (kb || (ganz && !oh('kabel'))) l.push(KABEL + ' (Kabel)');
-    if (kl && /125/.test(p)) l.push(KLAPPE + ' (Zuluftklappe)');
+    // Display, Netzteil und Kabel: in der Bestellliste als Block „HOS-Satz“, die Teile untereinander (letzter Wert = Gruppe)
+    if (di || (ganz && !oh('display'))) l.push([one('disp'), 'Display', 'Kabelloses Display HOS', 1, 'hos']);
+    if (nt || (ganz && !oh('teil'))) l.push([one('netz'), 'Netzteil', 'Netzteil 3-adrig 24 V HOS, 2 m', 1, 'hos']);
+    if (kb || (ganz && !oh('kabel'))) l.push([one('kabel'), 'Kabel', 'Kabel 3-adrig mit Netzstecker für Netzteil 24 V HOS, 1,7 m', 1, 'hos']);
+    const kk = kl && artikel(part); if (kk && kk.p) l.push([kk.p[0][0], 'Zuluftklappe', kk.p[0][1], 1]);
     if (!l.length) return { kind: 'hos', dev, art: 'Art.-Nr. offen: Teil nicht in der Liste', ok: false };
     if (l.includes('')) return { kind: 'hos', dev, art: 'Art.-Nr. offen: HOS-Typ fehlt', ok: false };
-    // Bestellliste: [Nummer, Bezeichnung, Stück je Eintrag]
-    const pp = l.map(x => { const [nr, w] = x.split(' ('); return [nr, w.slice(0, -1) === 'Steuereinheit' ? 'Steuereinheit ' + dev : NAME[nr] || w.slice(0, -1), 1]; });
-    // Display, Netzteil und Kabel: in der Bestellliste als Block „HOS-Satz“, die Teile untereinander (4. Wert = Gruppe)
-    const SET = [DISP, NETZ, KABEL], ps = pp.map(x => SET.includes(x[0]) ? x.concat('hos') : x);
-    return { kind: 'hos', dev, art: 'Art.-Nr. ' + l.join(', '), ok: true, p: ps };
+    // Bestellliste: [Nummer, Bezeichnung, Stück je Eintrag, Gruppe]
+    return { kind: 'hos', dev, art: 'Art.-Nr. ' + l.map(x => `${x[0]} (${x[1]})`).join(', '), ok: true, p: l.map(x => [x[0], ...x.slice(2)]) };
   }
   /* Teil + Gerät → { kind, dev: „UKA 37/75“, art: „Art.-Nr. …“, ok } ; null, wenn es für das Teil keine Liste gibt.
      texts: der erste Text mit einer Gerätebezeichnung zählt. */
@@ -109,9 +112,9 @@ const HXTeile = (() => {
     const m = M2.find(x => x.key) || M2[0], dev = m ? m.name : '', no = art => ({ kind: k, dev, art, ok: false });
     if (!m) return no('Art.-Nr. offen: Gerät fehlt');
     if (k === 'glas') {
-      const g = GLAS[m.T + ' ' + m.key]; if (!g) return no('Art.-Nr. offen: Scheibe nicht in der Liste');
-      const a = /au(ß|ss)en/i.test(part), i = /innen/i.test(part), L = s => (s === 'a' ? g.a : g.i) + (s === 'a' && g.an ? ` (für ${g.an})` : '');
-      const gp = s => [g[s], (s === 'a' ? 'Außenglas ' : 'Innenglas ') + (g.an && s === 'a' ? 'ECKA ' + g.an : m.T + ' ' + m.key), 1];
+      const gk = m.T + ' ' + m.key, g = { a: (D.ga[gk] || [])[0], i: (D.gi[gk] || [])[0] }; if (!g.a && !g.i) return no('Art.-Nr. offen: Scheibe nicht in der Liste');
+      const a = /au(ß|ss)en/i.test(part), i = /innen/i.test(part), L = s => g[s];
+      const gp = s => [g[s], (s === 'a' ? 'Außenglas ' : 'Innenglas ') + gk, 1];
       if (a || i) return (a ? g.a : g.i) ? { kind: k, dev, art: 'Art.-Nr. ' + L(a ? 'a' : 'i'), ok: true, p: [gp(a ? 'a' : 'i')] } : no(`Art.-Nr. offen: ${a ? 'Außen' : 'Innen'}glas nicht in der Liste`);
       // Ohne „außen“ oder „innen“ steht nicht fest, welche Scheibe es war → in der Bestellliste unter „Bitte prüfen“
       return { kind: k, dev, art: 'Art.-Nr. ' + ['a', 'i'].filter(s => g[s]).map(s => (s === 'a' ? 'außen ' : 'innen ') + L(s)).join(', '), ok: true, unsure: 'außen oder innen?' };
@@ -121,15 +124,15 @@ const HXTeile = (() => {
     const yes = (art, p) => ({ kind: k, dev, art, ok: true, p });
     if (k === 'seil') {
       // Ein Satz = 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen (Bolzen + Lagerung), 2 Karabiner
-      const set = z => [[z, 'Zugseil', 2, 'seil'], ['hun-0167.00', 'Umlenkrolle', 4, 'seil'], ['hun-0294.00', 'Laufrolle', 8, 'seil'], ['Spoj-Z005', 'Karabiner', 2, 'seil']];
-      // HAKA 89/45: beide Längen (782 und 880 mm) haben laut Techniker hun-0176.00
-      if (m.T === 'HAKA' && m.key === '89/45') return yes('Zugseil hun-0176.00', set('hun-0176.00'));
-      const z = (SEIL[m.T] || {})[m.key]; return z ? yes(`Zugseil ${z[0]}`, set(z[0])) : no('Zugseil-Nr. steht nicht in der Übersicht');
+      const e1 = k => E[k] || FEST[k], set = z => [[z, 'Zugseil', 2, 'seil'], [e1('ur'), 'Umlenkrolle', 4, 'seil'], [e1('lr'), 'Laufrolle', 8, 'seil'], [e1('ka'), 'Karabiner', 2, 'seil']];
+      const z = D.seil[m.T + ' ' + m.key]; return z ? yes(`Zugseil ${z[0]}`, set(z[0])) : no('Zugseil-Nr. steht nicht in der Übersicht');
     }
-    const e = UKA[m.key]; if (!e) return no('Art.-Nr. steht nicht in der Übersicht');
-    if (k === 'u') return yes('Art.-Nr. ' + e[0], [[e[0], 'Innere U-Schiene UKA ' + m.key, 1]]);
-    const one = /leiste\s*([12])(?![\dx×])/i.exec(part), l = one ? [e[1][one[1] - 1]] : e[1];
-    return yes('Art.-Nr. ' + l.map(x => `${x[0]} (${x[1]} mm)`).join(' + '), l.map(x => [x[0], `Schutzleiste ${x[1]} mm`, 1]));
+    const dk = m.T + ' ' + m.key;
+    if (k === 'u') { const e = D.u[dk]; return e ? yes('Art.-Nr. ' + e[0], [[e[0], 'Innere U-Schiene ' + dk, 1]]) : no('Art.-Nr. steht nicht in der Übersicht'); }
+    const one = /leiste\s*([12])(?![\dx×])/i.exec(part), l = (one ? [one[1]] : ['1', '2']).map(n => D['l' + n][dk]);
+    if (l.some(x => !x)) return no('Art.-Nr. steht nicht in der Übersicht');
+    const mm = x => (/\d+\s*mm/.exec(x[1]) || [''])[0];
+    return yes('Art.-Nr. ' + l.map(x => x[0] + (mm(x) ? ` (${mm(x)})` : '')).join(' + '), l.map(x => [x[0], x[1] || 'Schutzleiste', 1]));
   }
   // Für Packlisten: „UKA 37/75: Art.-Nr. h28-395.00“ (Scheiben und HOS nur, wenn die Nummer bekannt ist)
   const line = (part, a) => { const r = find(part, a.device, a.issue, a.desc); return r && (r.ok || !/glas|hos/.test(r.kind)) ? (r.dev ? r.dev + ': ' : '') + r.art : ''; };
@@ -150,5 +153,5 @@ const HXTeile = (() => {
     const best = L.slice().sort((x, y) => d(x) - d(y))[0];
     return { msg: `${m.T} ${m.key} gibt es nicht`, fix: s.slice(0, m.at) + m.T + ' ' + best + s.slice(m.at + m.len) };
   }
-  return { find, line, kind, strip, named, fix, check, KAT: KAT.map(([n, t]) => t + ' – Art.-Nr. ' + n) };
+  return { find, line, kind, strip, named, fix, check, setList, artikel };
 })();

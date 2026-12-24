@@ -314,7 +314,9 @@ html,body{font-size:17px;line-height:1.45}
 <script src="gdrive.js"></script>
 <script src="auto-login.js"></script>
 <script src="plz-geo.js"></script>
+<script src="artikel.js"></script>
 <script src="teile.js"></script>
+<script src="artikelliste.js"></script>
 <script src="material.js"></script>
 <script src="route.js"></script>
 <script>
@@ -960,7 +962,7 @@ async function openMat(ym) {
   if (!G.tokenOk()) { put(login); return; }
   try {
     const t = todayYmd(), from = MATZR === 's' ? (lo ? addDays(lo.date, -45) : t.slice(0, 8) + '01') : '', done = new Set(lo && MATZR === 's' ? lo.keys : []);
-    const { recs, bad } = MATZR === 's' ? await HXMat.load(G, from.slice(0, 7), t.slice(0, 7)) : await HXMat.load(G, ym); if (MATYM !== ym || !$('#mat-list')) return;
+    const [{ recs, bad }] = await Promise.all([MATZR === 's' ? HXMat.load(G, from.slice(0, 7), t.slice(0, 7)) : HXMat.load(G, ym), HXArtikel.sync(G)]); if (MATYM !== ym || !$('#mat-list')) return;
     const past = recs.filter(r => r.date <= t && (MATZR !== 's' || (r.date >= from && !done.has(recKey(r))))), s = HXMat.sum(past); MATSUM = s; MATBAD = bad; MATN = past.length; MATRECS = past;
     renderMat();
   } catch (e) { put(e.auth ? login : `<div class="info warn">Die Bögen konnten nicht gelesen werden: ${esc(e.message)}</div>`); }
@@ -987,6 +989,14 @@ function orderBlocks(o) {
   if (o.ropes.length) b.push({ head: `Zugseil-Satz – ${o.sets} ${o.sets === 1 ? 'Satz' : 'Sätze'} (je Satz 2 Zugseile, 4 Umlenkrollen, 8 Laufrollen, 2 Karabiner)`, rows: o.roll.concat(o.ropes.map(x => Object.assign({}, x, { t: `Zugseil (${x.n / 2} ${x.n / 2 === 1 ? 'Satz' : 'Sätze'})` }))) });
   return b;
 }
+/* Woher die Nummern kommen: Excel-Artikelliste in Google Drive oder die eingebaute Liste */
+function artikelInfo() {
+  const a = HXArtikel.state, d = a.date ? new Date(a.date).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  return `<div class="info">📄 ${a.src === 'drive' ? `<b>Artikelliste aus Excel:</b> ${a.n} Artikel, Stand ${esc(d)} Uhr` : `Keine Datei „HOXTER Artikelliste.xlsx“ in deinem Google Drive gefunden – es gilt die eingebaute Liste (${a.n} Artikel).`}
+    ${a.link ? `<a class="btn sm" href="${esc(a.link)}" target="_blank" rel="noopener">Öffnen</a>` : ''} <button class="btn sm" data-act="mat-neu" title="Nach dem Ändern der Excel-Datei neu lesen">↻ Neu laden</button></div>`
+    + (a.err ? `<div class="info warn">Die Artikelliste konnte nicht neu gelesen werden: ${esc(a.err)}${a.src === 'drive' ? ' Es gilt die letzte Fassung.' : ''}</div>` : '')
+    + (a.warn.length ? `<details class="info warn"><summary>⚠ ${a.warn.length} ${a.warn.length === 1 ? 'Zeile' : 'Hinweise'} in der Artikelliste prüfen</summary>${a.warn.map(x => `<div>${esc(x)}</div>`).join('')}</details>` : '');
+}
 function renderMat() {
   const s = MATSUM, el = $('#mat-list'); if (!s || !el) return;
   document.querySelectorAll('.vw .btn[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === MATVIEW)); if ($('#mat-done')) $('#mat-done').hidden = MATVIEW !== 'b';
@@ -996,11 +1006,11 @@ function renderMat() {
   if (MATVIEW === 'b') {
     const o = orderOf(s);
     const orow = x => `<div class="mi"><span class="n">${x.n}×</span><span class="m">${esc(x.nr)}<small class="art">${esc(x.t)}</small></span><span class="w">${esc([...x.who].join(', '))}</span></div>`, bl = orderBlocks(o);
-    h += `<p class="hint">Aus ${MATN} ${MATN === 1 ? 'Bogen' : 'Bögen'}. Gleiche Artikelnummern sind zusammengezählt. HOS-Satz und Zugseil-Satz stehen unten mit allen Teilen untereinander.</p>`
+    h += artikelInfo() + `<p class="hint">Aus ${MATN} ${MATN === 1 ? 'Bogen' : 'Bögen'}. Gleiche Artikelnummern sind zusammengezählt. HOS-Satz und Zugseil-Satz stehen unten mit allen Teilen untereinander.</p>`
       + (o.list.map(orow).join('') || (bl.length ? '' : '<div class="mi"><span class="w">Keine Teile mit Artikelnummer.</span></div>'))
       + bl.map(b => `<div class="ow">${esc(b.head)}</div>${b.rows.map(orow).join('')}`).join('')
       + (o.chk.length ? `<div class="ow">⚠ Bitte prüfen (Nummer nicht eindeutig)</div>${o.chk.map(chkRow).join('')}` : '')
-      + (o.none.length ? `<div class="ow">Ohne Artikelnummer (so wie getippt)</div>${o.none.map(row).join('')}` : '');
+      + (o.none.length ? `<div class="ow">Ohne Artikelnummer (so wie getippt)</div><p class="hint">Trag das Teil in die Artikelliste ein, dann steht beim nächsten Laden die Nummer da.</p>${o.none.map(row).join('')}` : '');
   } else {
     h += `<p class="hint">Gezählt aus ${MATN} ${MATN === 1 ? 'Bogen' : 'Bögen'}. Es gilt das Feld „Material“. Steht dort kein bekanntes Teil, zählt der Berichtstext.</p>`
       + (s.known.map(row).join('') || '<div class="mi"><span class="w">Kein Material gefunden.</span></div>')
@@ -1431,6 +1441,7 @@ document.addEventListener('click', async e => {
     case 'mat-login': await connect(); if (G.tokenOk()) openMat(MATYM); break;
     case 'mat-zr': MATZR = el.dataset.z; localStorage.setItem('hxp_matzr', MATZR); openMat(MATYM || todayYmd().slice(0, 7)); break;
     case 'mat-done': markOrdered(); break;
+    case 'mat-neu': openMat(MATYM); break;
     case 'mat-view': MATVIEW = el.dataset.v; localStorage.setItem('hxp_matview', MATVIEW); renderMat(); break;
     case 'dev-fix': { const c = HXTeile.check($('#f-device').value); if (c && c.fix) { $('#f-device').value = c.fix; $('#f-device').dispatchEvent(new Event('input', { bubbles: true })); devCheck(); } break; }
     case 'mat-copy': await copyText(matText()); toast('📋 Liste kopiert – jetzt mit Strg+V einfügen'); break;
