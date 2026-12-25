@@ -43,11 +43,13 @@ const HXTeile = (() => {
   }
   /* Auswahl im Bogen: [{ t: Text für die Materialzeile, dev: Gerät, s: Suchtext, nr }].
      Teile je Gerät brauchen keine feste Nummer (der Text ist eindeutig), alle anderen Artikel bringen ihre Nummer mit. */
+  // Nicht zur Auswahl anbieten (Wunsch 25.12.2026); in der Bestellliste gelten die Nummern weiter
+  const NICHT = new Set(['h1001642', 'h1001568', 'h03-399a.02', 'dopl-344.01', 'dopl-343.01', 'h03-434.01']);
   function wahl() {
     const l = [], je = [['seil', 'Zugseil-Satz '], ['ga', 'Außenscheibe '], ['gi', 'Innenscheibe '], ['u', 'Innere U-Schiene '], ['l1', 'Schutzleiste 1 '], ['l2', 'Schutzleiste 2 ']];
     Object.keys(D.hos).forEach(k => l.push({ t: `HOS ${k} komplett`, dev: 'HOS ' + k, s: 'steuereinheit klappenmotor', nr: '' }));
     je.forEach(([k, n]) => Object.keys(D[k]).forEach(d => l.push({ t: n + d, dev: d, s: D[k][d].join(' '), nr: '' })));
-    const X = ALLE.filter(a => a.frei || EINZELN.includes(a.k)), n = {}; X.forEach(a => { const k = a.bez.toLowerCase(); n[k] = (n[k] || 0) + 1; });
+    const X = ALLE.filter(a => (a.frei || EINZELN.includes(a.k)) && !NICHT.has(a.nr.toLowerCase())), n = {}; X.forEach(a => { const k = a.bez.toLowerCase(); n[k] = (n[k] || 0) + 1; });
     X.forEach(a => l.push({ t: a.bez + (n[a.bez.toLowerCase()] > 1 ? ` (${a.nr})` : ''), dev: a.dev.join(';'), s: a.nr + ' ' + a.such, nr: a.nr }));
     return l;
   }
