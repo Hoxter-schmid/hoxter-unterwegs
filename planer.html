@@ -318,6 +318,7 @@ html,body{font-size:17px;line-height:1.45}
 
 <script src="gdrive.js"></script>
 <script src="team.js"></script>
+<script src="auftrag.js"></script>
 <script src="auto-login.js"></script>
 <script src="plz-geo.js"></script>
 <script src="artikel.js"></script>
@@ -378,12 +379,20 @@ function normApp(item, idx) {
     ...(item.mailSent && item.mailSent.at ? { mailSent: { at: +item.mailSent.at, date: String(item.mailSent.date || ''), time: String(item.mailSent.time || '') } } : {})
   };
 }
-const baseMap = list => { const m = {}; list.forEach(a => { m[a.id] = JSON.stringify(a); }); return m; };
+const js = a => JSON.stringify(normApp(a));   // immer gleiche Reihenfolge der Felder, damit sich Stände vergleichen lassen
+const baseMap = list => { const m = {}; list.forEach(a => { m[a.id] = js(a); }); return m; };
+/* Derselbe Termin wurde hier und woanders geändert: Feld für Feld zusammenführen, die eigene Änderung geht vor.
+   Datum, Uhrzeit und Dauer gehören zusammen. */
+function mischen(b, l, r) {
+  const o = {}, ne = (x, y) => JSON.stringify(x) !== JSON.stringify(y), ZEIT = ['date', 'time', 'dur'], zeit = ZEIT.some(k => ne(l[k], b[k]));
+  new Set([...Object.keys(l), ...Object.keys(r)]).forEach(k => { const v = (ZEIT.includes(k) ? zeit : ne(l[k], b[k])) ? l[k] : r[k]; if (v !== undefined) o[k] = v; });
+  return normApp(o);
+}
 // 3-Wege-Abgleich (wie im bisherigen Planer): eigene Änderungen gewinnen, sonst gilt der andere Stand
 function merge3(base, local, remote) {
   const L = new Map(local.map(a => [a.id, a])), R = new Map(remote.map(a => [a.id, a])), out = [];
   const fremd = a => a && team().length > 1 && HXTeam.owner(a) !== ich();   // Termine des Kollegen: immer sein Stand
-  const pick = id => { const l = L.get(id), r = R.get(id); if (fremd(r) || (!r && fremd(l))) return r || null; const changed = (l ? JSON.stringify(l) : undefined) !== base[id]; return changed ? (l || null) : (r || null); };
+  const pick = id => { const l = L.get(id), r = R.get(id); if (fremd(r) || (!r && fremd(l))) return r || null; const changed = (l ? js(l) : undefined) !== base[id]; if (changed && l && r && base[id] && js(r) !== base[id]) return mischen(JSON.parse(base[id]), l, r); return changed ? (l || null) : (r || null); };
   local.forEach(a => { const v = pick(a.id); if (v) out.push(v); });
   remote.forEach(a => { if (!L.has(a.id)) { const v = pick(a.id); if (v) out.push(v); } });
   return out;
@@ -457,50 +466,163 @@ async function locate() {
 function parsePlan(txt) {
   const d = JSON.parse(txt);
   if (!d || !Array.isArray(d.appointments)) throw new Error('tourenplaner.json hat ein unerwartetes Format – es wird nichts gespeichert.');
-  const { appointments, ...extra } = d;
-  return { apps: appointments.map(normApp), extra };
+  const { appointments, dateien, version, ...extra } = d;
+  return { apps: appointments.map(normApp), extra, dateien: dateien || {}, version };
+}
+/* ---------------- Aufträge einzeln (auftrag.js) ----------------
+   Wahrheit = eine Datei je Auftrag. tourenplaner.json = Gesamtliste daraus, dazu die Einstellungen.
+   Z = { R: Stand je Auftrag als Text, F: Datei und Änderungszeit, B: Bogen zum Auftrag }
+   In der Gesamtliste steht je Auftrag unter „dateien“: [Datei, geändert am, Prüfsumme ('' = gelöscht), Bogen] */
+const V_EINZELN = 5;
+const jetztZ = () => ({ R: Object.assign({}, BASE), F: Object.assign({}, META.F), B: Object.assign({}, META.B) });
+function setZ(Z, k, d) {
+  if (d.bogen) Z.B[k] = d.bogen;
+  if (d.geloescht || !d.termin) delete Z.R[k]; else Z.R[k] = js(Object.assign({}, d.termin, { id: +k }));
+}
+// Einen Auftrag schreiben (s = Text) oder als gelöscht kennzeichnen (s = null)
+async function eins(Z, dir, k, s) {
+  const t = s || Z.R[k], obj = { v: 1, id: +k, termin: t ? JSON.parse(t) : null, ...(Z.B[k] ? { bogen: Z.B[k] } : {}), ...(s ? {} : { geloescht: Date.now() }), at: Date.now(), von: DEVICE };
+  Z.F[k] = await HXAuftrag.schreiben(G, dir, k, Z.F[k] && Z.F[k][0], obj);
+  if (s) Z.R[k] = s; else delete Z.R[k];
+}
+/* Geänderte Aufträge aus Drive holen. idx = frisch gelesene Gesamtliste (spart das Laden der einzelnen Dateien) */
+async function holen(idx, alle) {
+  const Z = jetztZ(), D = idx ? idx.dateien : {}, known = Object.keys(Z.F);
+  alle = alle || !known.length;
+  const last = known.reduce((m, k) => Z.F[k][1] > m ? Z.F[k][1] : m, ''), seit = !alle && last ? new Date(Date.parse(last) - 120000).toISOString() : '';
+  const neu = await HXAuftrag.liste(G, META.dir, seit);
+  // Gerade erst Gespeichertes kann in Googles Ordnerliste kurz fehlen oder alt sein
+  Object.keys(D).forEach(k => { const d = D[k], n = neu[k]; if (n ? n[0] === d[0] && d[1] > n[1] : !Z.F[k]) neu[k] = [d[0], d[1]]; });
+  known.forEach(k => { const f = Z.F[k], n = neu[k]; if (n && n[0] === f[0] && f[1] > n[1]) neu[k] = f; });
+  if (alle) {
+    const weg = known.filter(k => !neu[k]);
+    if (weg.length > 5 && weg.length > known.length / 3) throw new Error('Sicherheitsstopp: Im Ordner „Aufträge“ fehlen ' + weg.length + ' Dateien. Es wurde nichts geändert.');
+    await HXAuftrag.par(weg, 4, async k => { if (!await HXAuftrag.da(G, Z.F[k][0])) { delete Z.F[k]; delete Z.R[k]; delete Z.B[k]; } });
+  }
+  const laden = [], apps = new Map(idx ? idx.apps.map(a => [String(a.id), a]) : []);
+  Object.keys(neu).forEach(k => {
+    const n = neu[k], f = Z.F[k], d = D[k]; if (f && f[0] === n[0] && f[1] === n[1]) return;
+    if (d && d[0] === n[0] && d[1] === n[1] && idx.version === V_EINZELN) {
+      const a = apps.get(k);
+      if (!d[2] || (a && HXAuftrag.hash(js(a)) === d[2])) { setZ(Z, k, { termin: d[2] ? a : null, bogen: d[3] }); Z.F[k] = n; return; }
+    }
+    laden.push(k);
+  });
+  await HXAuftrag.par(laden, 6, async k => {
+    let d; try { d = await HXAuftrag.lesen(G, neu[k][0]); } catch (e) { if (e.status === 404) return; if (e instanceof SyntaxError) { console.warn('Auftrag ' + k + ' ist nicht lesbar'); return; } throw e; }
+    setZ(Z, k, d); Z.F[k] = neu[k];
+  });
+  if (alle) Object.keys(Z.R).forEach(k => { if (!Z.F[k]) delete Z.R[k]; });   // schon vor der Umstellung gelöscht
+  if (idx && idx.version !== V_EINZELN) await altesGeraet(Z, idx);
+  return Z;
+}
+/* Ein Gerät mit einer alten Version hat noch in die Gesamtliste gespeichert: seine Änderungen in die Aufträge übernehmen.
+   Die Prüfsummen in „dateien“ stammen vom letzten neuen Speichern, jeder Unterschied kommt also vom alten Gerät. */
+async function altesGeraet(Z, idx) {
+  const D = idx.dateien, da = new Set(), todo = [];
+  idx.apps.forEach(a => { const k = String(a.id), s = js(a); da.add(k); if ((D[k] ? D[k][2] !== HXAuftrag.hash(s) : true) && Z.R[k] !== s) todo.push([k, s]); });
+  Object.keys(D).forEach(k => { if (D[k][2] && !da.has(k) && Z.R[k]) todo.push([k, null]); });
+  await HXAuftrag.par(todo, 4, ([k, s]) => eins(Z, META.dir, k, s));
+}
+// Stand übernehmen; eigene offene Änderungen bleiben. true = es hat sich etwas geändert
+function anwenden(Z) {
+  const vor = JSON.stringify(ALL) + JSON.stringify(BOGEN), r = Object.values(Z.R).map(s => JSON.parse(s));
+  ALL = DIRTY ? merge3(BASE, ALL, r) : r;
+  BASE = Z.R; META.F = Z.F; META.B = Z.B; bogenStand();
+  return JSON.stringify(ALL) + JSON.stringify(BOGEN) !== vor;
+}
+const dateien = () => { const o = {}; Object.keys(META.F || {}).sort().forEach(k => { const b = (META.B || {})[k]; o[k] = [...META.F[k], BASE[k] ? HXAuftrag.hash(BASE[k]) : '', ...(b ? [b] : [])]; }); return o; };
+const setIdx = idx => { META.extra = Object.assign({}, idx.extra, XP); META.idx = HXAuftrag.hash(JSON.stringify(Object.keys(idx.dateien).sort().map(k => [k, idx.dateien[k]]))); };
+/* Gesamtliste aus den Aufträgen erneuern (Handy-App, Sicherung, schneller Start). umst = Stand bei der Umstellung */
+async function spiegel(umst) {
+  const m = await G.meta(META.fileId);
+  if (m.modifiedTime !== META.modifiedTime) {
+    if (umst) throw new Error('Ein anderes Gerät hat gerade gespeichert. Die Umstellung wird gleich nochmal versucht.');
+    const idx = parsePlan(await G.readText(META.fileId));
+    if (idx.version !== V_EINZELN) { const Z = await holen(idx); if (anwenden(Z)) render(); }
+    setIdx(idx);
+  }
+  const xp = Object.assign({}, XP), D = dateien();
+  const payload = Object.assign({}, META.extra || {}, xp, { app: 'HOXTER-Servicetouren-Planer', version: V_EINZELN, einzeln: 1, aufDir: META.dir, savedAt: Date.now(), device: DEVICE, dateien: D, appointments: Object.values(BASE).map(s => JSON.parse(s)) });
+  const res = await G.writeText(META.fileId, JSON.stringify(payload, null, 1));
+  META.modifiedTime = res.modifiedTime; META.extra = Object.assign({}, META.extra, { einzeln: 1, aufDir: META.dir }); META.idx = HXAuftrag.hash(JSON.stringify(Object.keys(D).map(k => [k, D[k]])));
+  Object.keys(xp).forEach(k => { if (JSON.stringify(XP[k]) === JSON.stringify(xp[k])) delete XP[k]; });
+}
+const spiegelAlt = () => { const D = dateien(); return META.idx !== HXAuftrag.hash(JSON.stringify(Object.keys(D).map(k => [k, D[k]]))); };
+/* Einmalige Umstellung: erst Sicherung, dann je Termin eine Datei, zuletzt die Gesamtliste kennzeichnen.
+   Bricht sie ab, gilt weiter die alte Datei; beim nächsten Mal geht es dort weiter. */
+async function umstellen(idx, m) {
+  setSave('busy'); toast('Einmalige Umstellung: Jeder Auftrag bekommt eine eigene Datei. Bitte kurz offen lassen.');
+  if (!META.parentId) META.parentId = (m.parents || (await G.meta(META.fileId)).parents || [])[0];
+  const sich = await G.folder(META.parentId, 'Sicherung', true), nm = 'vor_Umstellung_' + todayYmd() + '.json';
+  const have = await G.list(`'${sich.id}' in parents and name contains 'tourenplaner_vor_Umstellung' and trashed=false`, 'files(id,name)', 'name');
+  if (!have.some(f => f.name === 'tourenplaner_' + nm)) {
+    await G.copy(META.fileId, 'tourenplaner_' + nm, sich.id);
+    const b = (await G.list("name='bogen_status.json' and trashed=false"))[0]; if (b) await G.copy(b.id, 'bogen_status_' + nm, sich.id);
+  }
+  const dir = await HXAuftrag.ordner(G, META.parentId, true), da = await HXAuftrag.liste(G, dir), Z = { R: {}, F: {}, B: {} }, ids = new Set(); let n = 0;
+  idx.apps.forEach(a => { while (ids.has(a.id)) a.id = Date.now() + (++n); ids.add(a.id); }); n = 0;   // doppelte Nummern trennen
+  await HXAuftrag.par(idx.apps, 4, async a => {
+    const k = String(a.id), s = js(a);
+    if (da[k]) { Z.F[k] = da[k]; let d = {}; try { d = await HXAuftrag.lesen(G, da[k][0]); } catch (e) { if (e.auth || e.status) throw e; } if (d.bogen) Z.B[k] = d.bogen; if (!d.geloescht && d.termin && js(d.termin) === s) Z.R[k] = s; }
+    if (!Z.R[k]) await eins(Z, dir, k, s);
+    if (++n % 5 === 0) $('#save').textContent = '… Umstellung ' + n + ' von ' + idx.apps.length;
+  });
+  if (Object.keys(Z.F).length !== idx.apps.length) throw new Error('Die Umstellung ist nicht vollständig. Es gilt weiter die bisherige Datei.');
+  // Reste eines abgebrochenen Versuchs, die es in der Liste nicht mehr gibt
+  await HXAuftrag.par(Object.keys(da).filter(k => !Z.F[k]), 4, async k => { Z.F[k] = da[k]; const d = await HXAuftrag.lesen(G, da[k][0]); if (d.termin) Z.R[k] = js(d.termin); if (d.geloescht) delete Z.R[k]; else await eins(Z, dir, k, null); });
+  META.dir = dir;
+  try { anwenden(Z); META.extra = Object.assign({}, idx.extra, XP); META.modifiedTime = m.modifiedTime; await spiegel(true); }
+  catch (e) { META.dir = ''; throw e; }
+  HXAuftrag.merken(dir); toast('✓ Umstellung fertig: ' + idx.apps.length + ' Aufträge einzeln gespeichert');
+}
+/* Gemeinsamer Anfang von Holen und Speichern: neuesten Stand übernehmen. Gibt true zurück, wenn sich etwas geändert hat */
+async function abgleich(alle) {
+  const m = await locate(); let idx = null;
+  if (alle || m.modifiedTime !== META.modifiedTime || !META.dir) idx = parsePlan(await G.readText(META.fileId));
+  if (idx && !idx.extra.einzeln) {
+    const vor = JSON.stringify(ALL); if (DIRTY) ALL = merge3(BASE, ALL, idx.apps); else ALL = idx.apps; BASE = baseMap(idx.apps);
+    await umstellen(idx, m); return JSON.stringify(ALL) !== vor;
+  }
+  if (idx) { if (META.dir !== idx.extra.aufDir) { META.dir = idx.extra.aufDir; META.F = {}; META.B = {}; } HXAuftrag.merken(META.dir); }
+  const Z = await holen(idx, alle), neu = anwenden(Z);
+  if (idx) { setIdx(idx); META.modifiedTime = m.modifiedTime; if (idx.version !== V_EINZELN) META.idx = ''; }
+  return neu;
 }
 /* Neuen Stand aus Drive holen. Bei eigenen offenen Änderungen wird zusammengeführt. */
 async function pull(force) {
   if (busy || !G.tokenOk()) return;
   busy = true;
   try {
-    const m = await locate();
+    if (force) setSave('load');
+    const neu = await abgleich(!!force); META.err = '';
     loadSide(false);
-    if (!force && m.modifiedTime === META.modifiedTime) return;
-    setSave('load');
-    const r = parsePlan(await G.readText(META.fileId));
-    const before = JSON.stringify(ALL);
-    if (DIRTY) ALL = merge3(BASE, ALL, r.apps);
-    else ALL = r.apps;
-    BASE = baseMap(r.apps); META.modifiedTime = m.modifiedTime; META.extra = Object.assign(r.extra, XP); META.err = '';
+    if (spiegelAlt()) await spiegel();
     cache();
-    if (JSON.stringify(ALL) !== before) { render(); setSave('remote'); } else setSave('ok');
+    if (neu) { render(); setSave('remote'); } else if (force || SAVE.s !== 'ok') setSave('ok');
     if (DIRTY) { clearTimeout(wTimer); wTimer = setTimeout(push, 200); }
-  } catch (e) { handleErr(e); }
+  } catch (e) { cache(); handleErr(e); }
   finally { busy = false; }
 }
-/* Eigene Änderungen nach Drive schreiben – vorher immer den aktuellen Stand prüfen */
+/* Eigene Änderungen nach Drive schreiben – vorher immer den aktuellen Stand prüfen.
+   Geschrieben werden nur die Aufträge, die sich geändert haben. */
+const offene = () => { const L = new Map(ALL.map(a => [String(a.id), js(a)])), t = []; L.forEach((s, k) => { if (BASE[k] !== s) t.push([k, s]); }); Object.keys(BASE).forEach(k => { if (!L.has(k)) t.push([k, null]); }); return t; };
 async function push() {
   if (!DIRTY) return;
   if (!G.tokenOk()) { setSave('local'); return; }
   if (busy) { clearTimeout(wTimer); wTimer = setTimeout(push, 600); return; }
   busy = true; setSave('busy');
   try {
-    const m = await locate();
-    if (m.modifiedTime !== META.modifiedTime) {           // jemand anderes hat inzwischen gespeichert
-      const r = parsePlan(await G.readText(META.fileId));
-      ALL = merge3(BASE, ALL, r.apps); BASE = baseMap(r.apps); META.extra = Object.assign(r.extra, XP); META.modifiedTime = m.modifiedTime;
-      render();
-    }
-    const n0 = Object.keys(BASE).length;
-    if (n0 > 5 && ALL.length === 0) throw new Error('Sicherheitsstopp: Es würden alle Termine gelöscht. Es wurde nichts gespeichert.');
+    if (await abgleich(false)) render();
+    if (Object.keys(BASE).length > 5 && ALL.length === 0) throw new Error('Sicherheitsstopp: Es würden alle Termine gelöscht. Es wurde nichts gespeichert.');
     await dailyBackup();
-    const payload = Object.assign({}, META.extra || {}, { app: 'HOXTER-Servicetouren-Planer', version: 4, savedAt: Date.now(), device: DEVICE, appointments: ALL });
-    const res = await G.writeText(META.fileId, JSON.stringify(payload, null, 1));
-    META.modifiedTime = res.modifiedTime; BASE = baseMap(ALL); DIRTY = false; XP = {}; META.err = '';
-    cache(); setSave('ok');
-  } catch (e) { handleErr(e); clearTimeout(wTimer); if (!e.auth) wTimer = setTimeout(push, 15000); }
+    const Z = { R: BASE, F: META.F, B: META.B };
+    await HXAuftrag.par(offene(), 4, ([k, s]) => eins(Z, META.dir, k, s));
+    await spiegel();
+    DIRTY = offene().length > 0 || Object.keys(XP).length > 0; META.err = '';
+    cache(); setSave(DIRTY ? 'busy' : 'ok');
+    if (DIRTY) { clearTimeout(wTimer); wTimer = setTimeout(push, 400); }   // während des Speicherns kam noch etwas dazu
+  } catch (e) { cache(); handleErr(e); clearTimeout(wTimer); if (!e.auth) wTimer = setTimeout(push, 15000); }
   finally { busy = false; }
 }
 /* 1 Sicherung pro Tag im Ordner „Sicherung“ neben tourenplaner.json, die letzten 14 bleiben */
@@ -610,7 +732,15 @@ const plzOf = s => (String(s || '').match(/\b\d{5}\b/) || [''])[0];
    Wird alle 10 Minuten auf Änderungen geprüft und auf diesem PC zwischengespeichert. */
 const KT_FILE = 'Kunden_Kontaktliste_vereinfacht.xlsx';
 let KT = {}; try { KT = JSON.parse(localStorage.getItem('hxp_kt')) || {}; } catch (e) {}
-let BOGEN = {}; try { BOGEN = JSON.parse(localStorage.getItem('hxp_bogen')) || {}; } catch (e) {}
+/* BST = bogen_status.json, META.B = Bogen in der Auftragsdatei. Es gilt je Termin die neuere Angabe. */
+let BST = {}, BOGEN = {}; try { BST = JSON.parse(localStorage.getItem('hxp_bogen')) || {}; } catch (e) {}
+if (BST.v !== 2) BST = Object.assign({}, BST, { _mt: '', v: 2 });
+function bogenStand() {
+  const m = {}, B = META.B || {};
+  new Set([...Object.keys(BST), ...Object.keys(B)]).forEach(k => { if (k === '_mt' || k === 'v') return; const x = BST[k], y = B[k], n = !y || (x && (x.at || 0) > (y.at || 0)) ? x : y; if (n && !n.deleted) m[k] = n; });
+  BOGEN = m;
+}
+bogenStand();
 let KTX = [], mtCache = {}, sideBusy = false;
 const KT_GENERIC = new Set(['fa', 'firma', 'gmbh', 'co', 'kg', 'ohg', 'gbr', 'gdbr', 'und', 'der', 'die', 'das', 'ofenbau', 'kachelofenbau', 'kaminbau', 'kamine', 'kamin', 'ofen', 'oefen', 'kachelofen', 'kacheloefen', 'ofenhaus', 'ofenstudio', 'fliesen', 'service', 'wasser', 'inbetriebnahme', 'neu', 'hoxter', 'meister', 'ofensetzer', 'ofenwelt']);
 function ktTokens(s, keepGeneric) { return normS(s).replace(/^(fa\.?|firma)\s+/, '').split(/[^a-z0-9]+/).filter(w => w.length >= 3 && (keepGeneric || !KT_GENERIC.has(w))); }
@@ -688,10 +818,10 @@ async function loadSide(force) {
   } catch (e) { console.warn('Kontaktliste', e); }
   try {   // Bogen-Status (vom Reklamationsbogen geschrieben): erledigte Termine fallen aus der Offen-Liste
     const b = (await G.list("name='bogen_status.json' and trashed=false"))[0];
-    if (b && b.modifiedTime !== BOGEN._mt) {
-      const d = JSON.parse(await G.readText(b.id)), m = { _mt: b.modifiedTime };
-      Object.keys(d || {}).forEach(k => { if (d[k] && !d[k].deleted) m[k] = { status: d[k].status, file: d[k].file || '' }; });
-      BOGEN = m; localStorage.setItem('hxp_bogen', JSON.stringify(BOGEN)); updateOffen();
+    if (b && b.modifiedTime !== BST._mt) {
+      const d = JSON.parse(await G.readText(b.id)), m = { _mt: b.modifiedTime, v: 2 };
+      Object.keys(d || {}).forEach(k => { if (d[k]) m[k] = { status: d[k].status, file: d[k].file || '', at: d[k].at || 1, ...(d[k].deleted ? { deleted: true } : {}) }; });
+      BST = m; bogenStand(); localStorage.setItem('hxp_bogen', JSON.stringify(BST)); updateOffen();
     }
   } catch (e) { console.warn('Bogen-Status', e); }
   sideBusy = false;
@@ -1420,7 +1550,7 @@ function openSettings() {
       <span>Datei</span><span style="color:var(--tx)">${META.fileId ? esc((META.folder ? META.folder + ' / ' : '') + FILE) : '–'}</span>
       <span>Stand in Drive</span><span style="color:var(--tx)">${META.modifiedTime ? new Date(META.modifiedTime).toLocaleString('de-DE') : '–'}</span>
       <span>Sicherung Bögen</span><span style="color:var(--tx)">${esc(bkText())}</span>
-      <span>Termine gesamt</span><span style="color:var(--tx)">${ALL.length}</span>
+      <span>Termine gesamt</span><span style="color:var(--tx)">${ALL.length}${META.dir ? ', jeder in einer eigenen Datei (Ordner „Aufträge“)' : ''}</span>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       ${G.tokenOk() ? `<button class="btn" data-act="reload">🔄 Neu aus Drive laden</button><button class="btn" data-act="logout">Abmelden</button>` : `<button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button>`}
