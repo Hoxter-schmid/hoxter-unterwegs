@@ -18,7 +18,8 @@
       if (c) { try { const m = await G.meta(c, 'id,trashed'); if (!m.trashed) return c; } catch (e) { if (e.auth || !e.status) throw e; } }
       const f = (await G.list("name='tourenplaner.json' and trashed=false"))[0];
       if (!f) throw fail('NotFoundError', 'tourenplaner.json wurde in Google Drive nicht gefunden.');
-      const p = (await G.meta(f.parents[0], 'parents')).parents[0];
+      const p = ((await G.meta(f.parents[0], 'parents')).parents || [])[0];
+      if (!p) throw fail('NotFoundError', 'Der gemeinsame HOXTER-Ordner ist für dieses Google-Konto nicht freigegeben. Bitte den ganzen Ordner freigeben, nicht nur „Planer-Daten“.');
       localStorage.setItem('hxb_root', p);
       return p;
     })().catch(e => { rootP = null; throw e; });
@@ -130,10 +131,10 @@
     const taken = () => new Set(photos.map(p => p.src).filter(Boolean));
     async function list() {
       if (!bogenTermin) return null;
-      const root = (await G.list(`name='HOXTER Fotos' and mimeType='${FOLDER}' and trashed=false`, 'files(id)', 'createdTime'))[0];
-      if (!root) return [];
-      const dirs = (await G.list(`'${root.id}' in parents and name contains '${q(bogenTermin)}' and mimeType='${FOLDER}' and trashed=false`, 'files(id,name)', 'createdTime')).filter(d => d.name.split(' ')[0] === String(bogenTermin));
-      let out = [];
+      const roots = await G.list(`name='HOXTER Fotos' and mimeType='${FOLDER}' and trashed=false`, 'files(id)', 'createdTime');   // jeder Techniker hat seinen eigenen Foto-Ordner
+      if (!roots.length) return [];
+      let dirs = [], out = [];
+      for (const root of roots) dirs = dirs.concat((await G.list(`'${root.id}' in parents and name contains '${q(bogenTermin)}' and mimeType='${FOLDER}' and trashed=false`, 'files(id,name)', 'createdTime')).filter(d => d.name.split(' ')[0] === String(bogenTermin)));
       for (const d of dirs) out = out.concat(await G.list(`'${d.id}' in parents and mimeType contains 'image/' and trashed=false`, 'files(id,name,createdTime)', 'createdTime'));
       return out;
     }
@@ -179,6 +180,15 @@
   window.hxDirGet = async () => ROOT;
   window.HXROOT = ROOT;
 
+  /* Bogen geöffnet, ohne dass vorher der Planer lief: Team aus Google Drive holen, damit der richtige Name im Bogen steht */
+  async function whoAmI() {
+    if (localStorage.getItem('hx_me')) return;
+    try {
+      const f = (await G.list("name='tourenplaner.json' and trashed=false"))[0]; if (!f) return;
+      HXTeam.keep(HXTeam.list(JSON.parse(await G.readText(f.id)))); if (window.hxTechNeu) window.hxTechNeu();
+    } catch (e) { console.warn('Techniker', e); }
+  }
+
   // Wird am Ende des Bogens aufgerufen: Knopf „Speicherordner“ wird zu „Google Drive“
   window.hxBogenAfter = function () {
     const b = document.getElementById('dirbtn'), c = document.getElementById('dirclr');
@@ -190,7 +200,7 @@
     let afterP = null;
     const after = () => afterP || (afterP = doAfter().finally(() => { afterP = null; }));
     const doAfter = async () => {
-      updDir(); dirH = ROOT;
+      updDir(); dirH = ROOT; whoAmI();
       try { await linkFolder(); } catch (e) {}
       try { await autoFile(true); } catch (e) {}
       HXArtikel.sync(G);   // Artikelliste für die Teile-Auswahl
@@ -218,7 +228,7 @@
     G.loadGis().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     updDir();
-    if (G.tokenOk() && navigator.onLine) HXArtikel.sync(G);
+    if (G.tokenOk() && navigator.onLine) { HXArtikel.sync(G); whoAmI(); }
     if (G.tokenOk()) setTimeout(() => { if (G.tokenOk() && navigator.onLine && dirH) listBoegen().catch(() => {}); }, 8000);
     if (!G.tokenOk()) st(G.on ? 'Die Google-Anmeldung ist abgelaufen. Oben „Mit Google Drive verbinden“ tippen – bis dahin bleibt alles auf diesem Gerät.' : 'Einmal oben „Mit Google Drive verbinden“ tippen, dann speichert der Bogen automatisch.');
   };

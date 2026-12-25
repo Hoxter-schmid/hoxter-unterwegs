@@ -132,6 +132,7 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 <input type="file" id="file" accept=".json,application/json" hidden>
 
 <script src="teile.js"></script>
+<script src="team.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -217,8 +218,11 @@ function intl(num) {
   if (d.startsWith('0')) return '49' + d.slice(1);
   return d;
 }
-const dayList = day => (TP ? TP.appointments : []).filter(a => a.date === day).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
-function techName() { return SET.tech || (TP && TP.techName) || ''; }
+/* Techniker: am Handy nur die eigenen Termine (team.js) */
+const team = () => HXTeam.list(TP || {}), ich = () => HXTeam.me(team());
+const apps = () => { if (!TP) return []; const m = ich(); return team().length < 2 ? TP.appointments : TP.appointments.filter(a => HXTeam.owner(a) === m); };
+const dayList = day => apps().filter(a => a.date === day).sort((a, b) => (a.time || '').localeCompare(b.time || ''));
+function techName() { const l = team(), t = l.find(x => x.id === ich()); return l.length > 1 && t ? t.name : SET.tech || (TP && TP.techName) || ''; }
 
 /* ---------------- Anzeige ---------------- */
 function render() {
@@ -238,10 +242,12 @@ function render() {
            <p class="hint">Oder von Hand: <a href="#" data-act="import" style="text-decoration:underline">Datei tourenplaner.json auswählen</a></p>`
         : `<p>Lade einmal deinen Tourenplan. Auf dem Handy wählst du im Dateidialog <b>Google Drive</b> und dort die Datei <b>tourenplaner.json</b> aus deinem HOXTER-Ordner.</p>
            <button class="btn pr" data-act="import">📂 Tourenplan laden</button>`}
-      <p class="hint">Der Tourenplan wird nur gelesen – am bisherigen Programm ändert sich nichts.</p></div>`;
+      <p class="hint">Der Tourenplan wird hier nur gelesen.</p></div>`;
     renderReminders(); return;
   }
 
+  HXTeam.keep(team());
+  if (!ich()) { $('#list').innerHTML = `<div class="empty"><h3>Wer bist du?</h3>${team().map(t => `<button class="btn pr" data-act="ich" data-k="${esc(t.id)}" style="margin-bottom:8px">${esc(t.name)}</button>`).join('')}</div>`; renderReminders(); return; }
   const now = Date.now();
   const open = list.filter(a => !doneOf(a));
   const nextA = DAY === t ? open.find(a => !a.time || tsAt(a.date, a.time) >= now - 45 * 60000) : null;
@@ -258,8 +264,8 @@ function render() {
   }
   html += packBox(list);
   if (!list.length) {
-    const nd = (TP.appointments || []).map(a => a.date).filter(d => d > DAY).sort()[0];
-    const pd = (TP.appointments || []).map(a => a.date).filter(d => d < DAY).sort().pop();
+    const nd = apps().map(a => a.date).filter(d => d > DAY).sort()[0];
+    const pd = apps().map(a => a.date).filter(d => d < DAY).sort().pop();
     html += `<div class="empty">An diesem Tag sind keine Termine eingetragen.
       ${nd ? `<button class="btn" data-act="goto" data-d="${nd}">Nächster Tourtag: ${WD[new Date(nd + 'T12:00').getDay()].slice(0, 2)}, ${fmtD(nd)}</button>` : ''}
       ${!nd && pd ? `<button class="btn" data-act="goto" data-d="${pd}">Letzter Tourtag: ${fmtD(pd)}</button>` : ''}</div>`;
@@ -379,7 +385,7 @@ function dayMats(list, withDay) {
 }
 function weekList(day) {
   const d = new Date(day + 'T12:00'), mo = addDays(day, -((d.getDay() + 6) % 7)), su = addDays(mo, 6);
-  return { mo, su, list: (TP ? TP.appointments : []).filter(a => a.date >= mo && a.date <= su).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))) };
+  return { mo, su, list: apps().filter(a => a.date >= mo && a.date <= su).sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || ''))) };
 }
 function packList(dayL) { return PACK_RANGE === 'woche' ? weekList(DAY).list : dayL; }
 function packBox(dayL) {
@@ -479,8 +485,9 @@ function openSettings() {
       <button class="btn" data-act="import">📂 Tourenplan von Hand laden (Datei)</button>
       <button class="btn" data-act="notif">🔔 Benachrichtigungen: ${notifState}</button>
     </div>
-    <label>Dein Name (für Nachrichten an Kunden)</label>
-    <input id="set-tech" value="${esc(SET.tech || techName())}">
+    ${team().length > 1 ? `<label>Wer bist du?</label><div class="stack">${team().map(t => `<button class="btn${t.id === ich() ? ' pr' : ''}" data-act="ich" data-k="${esc(t.id)}">${t.id === ich() ? '✓ ' : ''}${esc(t.name)}</button>`).join('')}</div>` : ''}
+    <div ${team().length > 1 ? 'hidden' : ''}><label>Dein Name (für Nachrichten an Kunden)</label>
+    <input id="set-tech" value="${esc(SET.tech || techName())}"></div>
     <label>Standard-Erinnerung „vorher anrufen“ (wenn im Termin nichts steht)</label>
     <select id="set-def">${[[0, 'aus'], [15, '15 min vorher'], [30, '30 min vorher'], [45, '45 min vorher'], [60, '1 Stunde vorher']].map(([v, t]) => `<option value="${v}" ${+SET.defCall === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
     <label>Text „Bin unterwegs“ ({name} = dein Name, {zeit} = Ankunftszeit)</label>
@@ -502,13 +509,13 @@ function importTP(text, opts = {}) {
   let d; try { d = JSON.parse(text); } catch (e) { return fail('Das ist keine gültige Datei.'); }
   if (!d || !Array.isArray(d.appointments)) return fail('Das ist nicht die Datei tourenplaner.json.');
   const first = !TP, before = TP && TP.savedAt;
-  TP = { savedAt: d.savedAt || Date.now(), techName: d.techName || '', startLocation: d.startLocation || '', appointments: d.appointments.map(a => ({ ...a, id: String(a.id) })) };
+  TP = { savedAt: d.savedAt || Date.now(), techName: d.techName || '', startLocation: d.startLocation || '', ...(Array.isArray(d.team) ? { team: d.team } : {}), appointments: d.appointments.map(a => ({ ...a, id: String(a.id) })) };
   store('hxu_tp', TP);
-  if (!SET.tech && TP.techName) { SET.tech = TP.techName; store('hxu_set', SET); }
-  const n = TP.appointments.filter(a => a.date >= todayStr() && isCustomer(a)).length;
+  if (!SET.tech && TP.techName && team().length < 2) { SET.tech = TP.techName; store('hxu_set', SET); }
+  const n = apps().filter(a => a.date >= todayStr() && isCustomer(a)).length;
   if (opts.auto && !first) { if (before !== TP.savedAt) { render(); toast('Tourenplan aktualisiert'); } return true; }
   $('#sheet').innerHTML = '';
-  if (!dayList(DAY).length) { const nd = TP.appointments.map(a => a.date).filter(x => x >= todayStr()).sort()[0]; if (nd) DAY = nd; }
+  if (!dayList(DAY).length) { const nd = apps().map(a => a.date).filter(x => x >= todayStr()).sort()[0]; if (nd) DAY = nd; }
   render(); toast('Tourenplan geladen · ' + n + ' kommende Kundentermine');
   return true;
 }
@@ -519,6 +526,7 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, a = el.dataset.id ? findA(el.dataset.id) : null;
   switch (act) {
+    case 'ich': HXTeam.choose(el.dataset.k); closeSheet(); toast('Angemeldet als ' + techName()); break;
     case 'import': e.preventDefault(); $('#file').click(); break;
     case 'drive-connect': e.preventDefault(); if (drv()) { const c = $('#set-cid'); drv().connect(c ? c.value : null); } break;
     case 'drive-sync': e.preventDefault(); if (drv()) drv().sync(true); break;
@@ -566,7 +574,7 @@ $('#file').addEventListener('change', e => { const f = e.target.files[0]; if (f)
 /* Blättern springt direkt zum nächsten/vorigen Tag, an dem etwas eingetragen ist
    (leere Tage und freie Wochenenden werden übersprungen). Ohne Tourenplan: Werktage. */
 function stepDay(dir) {
-  const dates = [...new Set((TP ? TP.appointments : []).map(a => a.date).filter(Boolean))].sort();
+  const dates = [...new Set(apps().map(a => a.date).filter(Boolean))].sort();
   let nd = dir > 0 ? dates.find(d => d > DAY) : dates.filter(d => d < DAY).pop();
   if (!dates.length) { nd = DAY; do { nd = addDays(nd, dir); } while ([0, 6].includes(new Date(nd + 'T12:00').getDay())); }
   if (!nd) { toast(dir > 0 ? 'Keine weiteren Termine eingetragen' : 'Keine früheren Termine'); return; }

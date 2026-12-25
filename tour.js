@@ -163,7 +163,7 @@ window.HXTour = (() => {
       <span class="sp"></span><button class="btn sm" data-tour="pick" title="Termine, die schon im Planer stehen, mit einplanen">📅 Vorhandene dazunehmen</button><button class="btn sm" data-tour="sort" title="Kürzeste Reihenfolge suchen">🔀 Beste Reihenfolge</button>${T.manual ? '<span class="src">Reihenfolge von Hand</span>' : ''}</div>
       <div class="tr-pack all">📦 Packliste für die ganze Tour: ${tp.length ? packTxt(tp) : 'nichts Besonderes'}</div>`;
     days.forEach((d, di) => {
-      const other = ALL.filter(a => a.date === d.date && !ids.has(a.id)), dp = dayPack(d.items.map(it => it.s));
+      const other = ALL.filter(a => mine(a) && a.date === d.date && !ids.has(a.id)), dp = dayPack(d.items.map(it => it.s));
       h += `<div class="tr-day" style="border-color:${d.col}"><div class="tr-dh"><b style="color:${d.col}">Tag ${di + 1} · ${esc(fmtLong(d.date))}</b><span class="src">Abfahrt ${esc(T.dep)} Uhr in ${esc(d.label)}</span>${di ? `<span class="sp"></span><button class="btn sm" data-tour="join" data-i="${d.items[0].idx}" title="Diesen Tag an den Tag davor hängen">⤴ Mit Vortag zusammenlegen</button>` : ''}</div>
         ${days.length > 1 && dp.length ? `<div class="tr-pack">📦 ${packTxt(dp)}</div>` : ''}
         ${other.length ? `<div class="tr-w">⚠ An diesem Tag stehen schon ${other.length} Termin${other.length === 1 ? '' : 'e'} im Planer (${esc(other.map(a => a.time + ' ' + (a.bv || a.customer || a.dealer)).join(', '))}). Die Tour rechnet sie nicht mit ein.</div>` : ''}
@@ -222,7 +222,7 @@ window.HXTour = (() => {
   function drawPick() {
     const box = $('#tour-pick'); if (!box) return; if (!PICK) { box.innerHTML = ''; return; }
     const mon = addDays(T.date, -((new Date(T.date + 'T12:00').getDay() + 6) % 7)), to = addDays(mon, 13), t = todayYmd();
-    const have = new Set(T.stops.map(s => s.id)), l = ALL.filter(a => a.date >= t && a.date >= mon && a.date <= to && !a.done && !have.has(a.id)).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
+    const have = new Set(T.stops.map(s => s.id)), l = ALL.filter(a => mine(a) && a.date >= t && a.date >= mon && a.date <= to && !a.done && !have.has(a.id)).sort((x, y) => (x.date + x.time).localeCompare(y.date + y.time));
     let last = '', h = `<div class="tr-pick"><h3>📅 Vorhandene Termine dazunehmen (${esc(fmtNum(mon).slice(0, 6))} – ${esc(fmtNum(to))})</h3><div class="src">Bestätigte Termine (🔒) behalten Tag und Uhrzeit, die anderen werden neu eingeplant.</div>`;
     l.forEach(a => { if (a.date !== last) { last = a.date; h += `<div class="pd">${esc(fmtLong(a.date))}</div>`; }
       const fx = a.status === 'confirmed' || !!(a.mailSent && a.mailSent.at);
@@ -253,7 +253,7 @@ window.HXTour = (() => {
         if (!s.fixT) { const moved = a.date !== d || a.time !== hm(it.arr); a.date = d; a.time = hm(it.arr); a.dur = +s.dur || 60; if (moved) done.push(a.id); }
         ids.push(a.id); return;
       }
-      const o = { id: base + i, date: d, time: hm(it.arr), dur: +s.dur || 60, status: 'none' }; FIELDS.forEach(f => o[f] = s[f] || ''); if (Array.isArray(s.pack)) o.pack = s.pack; ALL.push(normApp(o)); ids.push(o.id); done.push(o.id);
+      const o = { id: base + i, date: d, time: hm(it.arr), dur: +s.dur || 60, status: 'none', tech: ich() }; FIELDS.forEach(f => o[f] = s[f] || ''); if (Array.isArray(s.pack)) o.pack = s.pack; ALL.push(normApp(o)); ids.push(o.id); done.push(o.id);
     }), '🧭 Tour übernommen.', () => { T = JSON.parse(tSnap); save(); DONE = []; open(); });
     T = { start: T.start, end: T.end, date: firstWork(), dep: T.dep, fin: T.fin, stops: [], hotels: {}, manual: false, breaks: [], v: 2 }; save(); PLAN = null; PICK = false;
     document.body.classList.remove('tm'); destroyMap(); clearForm(false); showForm(false); WEEK = weekKeyOfDate(items[0].d); window.render(); if (ids.length) flash(ids[0]);

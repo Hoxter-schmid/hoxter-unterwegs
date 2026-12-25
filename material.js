@@ -85,11 +85,11 @@ const HXMat = (() => {
     const i = txt.indexOf('"f":{'), j = txt.indexOf('},"art":', i); if (i < 0 || j < 0) return null;
     const f = JSON.parse(txt.slice(i + 4, j + 1)), t = /"termin":"([^"]*)"/.exec(txt.slice(0, i));
     let teile = null; const w = /"teile":(\{.*\}),$/.exec(txt.slice(0, i)); if (w) try { teile = JSON.parse(w[1]); } catch (e) {}
-    return { ...(teile ? { teile } : {}), termin: t ? t[1] : '', name: f.ek_name || '', plz: f.ek_plz || '', typ: f.typ || '', date: f.tdat || '', mat: f.mat || '', notes: f.notes || '' };
+    return { ...(teile ? { teile } : {}), termin: t ? t[1] : '', name: f.ek_name || '', plz: f.ek_plz || '', typ: f.typ || '', date: f.tdat || '', mat: f.mat || '', notes: f.notes || '', tech: f.tech || '' };
   }
 
-  const KEY = 'hxp_mat', FILES = 'https://www.googleapis.com/drive/v3/files';
-  let C = {}; try { C = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  const KEY = 'hxp_mat2', FILES = 'https://www.googleapis.com/drive/v3/files';
+  let C = {}; try { C = JSON.parse(localStorage.getItem(KEY)) || {}; localStorage.removeItem('hxp_mat'); } catch (e) {}
   const shift = (ym, d) => { const [y, m] = ym.split('-').map(Number), x = new Date(Date.UTC(y, m - 1 + d, 1)); return x.toISOString().slice(0, 7); };
   // Alle Bogen-Dateien (auch mehr als 100)
   async function inDir(G, id) {

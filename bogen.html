@@ -191,7 +191,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div id="olist" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;z-index:100;background:#fff;color:#1c1b1c;overflow:auto"><div style="max-width:860px;margin:0 auto;padding:0 16px 24px"><div style="position:sticky;top:0;background:#fff;padding:12px 0;border-bottom:1px solid #ddd;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:2"><b style="font-size:18px;flex:1;min-width:120px">Bogen öffnen</b><input type="text" id="osearch" placeholder="Suchen …" style="width:180px"><button class="btn sec2 small" id="oother" type="button">Andere Datei …</button><button class="btn" id="oclose" type="button">Schließen</button></div><div id="olistbody" style="padding-top:6px"></div></div></div>
 <script src="pdf-lib.min.js"></script>
 <script src="artikel.js"></script><script src="teile.js"></script><script src="artikelliste.js"></script>
-<script src="gdrive.js"></script><script src="auto-login.js"></script><script src="bogen-drive.js"></script>
+<script src="gdrive.js"></script><script src="team.js"></script><script src="auto-login.js"></script><script src="bogen-drive.js"></script>
 <script>
 const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
 const photos=[];
@@ -408,9 +408,13 @@ try{['iname'].forEach(k=>{const v=localStorage.getItem('hx_'+k);if(v)$(k).value=
 $('tdat').value=new Date().toISOString().slice(0,10);
 function calcStd(){const a=$('t1').value,b=$('t2').value;if(!a||!b)return;const m=x=>{const p=x.split(':');return p[0]*60+ +p[1]};let d=m(b)-m(a);if(d<0)d+=1440;$('std').value=(Math.round(d/60*100)/100).toLocaleString('de-DE')}
 $('t1').oninput=$('t2').oninput=calcStd;
-$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';
+/* Techniker an diesem Gerät (team.js); ein geladener Bogen behält seinen Namen */
+const techMe=()=>HXTeam.stored().name,notes0=()=>'Ortstermin '+techMe()+' Hoxter GmbH\n\n\n';let techWar=techMe();
+function hxTechNeu(){const n=techMe();if(n===techWar)return;if($('tech').value===techWar&&!$('ek_name').value.trim()&&!bogenFile){$('tech').value=n;if($('notes').value.trim()===('Ortstermin '+techWar+' Hoxter GmbH'))$('notes').value=notes0()}techWar=n;upMaps()}
+window.addEventListener('storage',e=>{if(e.key==='hx_me')hxTechNeu()});
+$('tech').value=techMe();$('notes').value=notes0();
 $('km1').oninput=()=>{const n=parseFloat($('km1').value.replace(',','.'));$('km').value=isNaN(n)?'':(Math.round(n*20)/10).toLocaleString('de-DE')};
-function upMaps(){const o='Haidmühlweg 5, 92665 Altenstadt an der Waldnaab',d=[$('ek_str').value,$('ek_plz').value].map(s=>s.trim()).filter(Boolean).join(', ');$('maps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(o)+(d?'&destination='+encodeURIComponent(d):'')}
+function upMaps(){const o=HXTeam.stored().km,d=[$('ek_str').value,$('ek_plz').value].map(s=>s.trim()).filter(Boolean).join(', ');$('maps').href='https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(o)+(d?'&destination='+encodeURIComponent(d):'')}
 ['ek_str','ek_plz'].forEach(k=>$(k).addEventListener('input',upMaps));upMaps();
 let ortEd=false;$('ort').addEventListener('input',()=>{ortEd=!!$('ort').value});
 function upOrt(){if(ortEd)return;const o=$('ek_plz').value.replace(/^\s*\d{4,5}\s*/,'').trim();$('ort').value=(o?o+', ':'')+new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'})}
@@ -455,7 +459,7 @@ function getVids(){return [...document.querySelectorAll('#vids input:checked')].
 function setVids(a){const s=[].concat(a||[]);document.querySelectorAll('#vids input').forEach(c=>{c.checked=s.includes(c.value)});}
 function vidLines(){const v=getVids();if(!v.length)return[];const o=['','Hier finden Sie '+(v.length>1?'Video-Anleitungen':'eine Video-Anleitung')+' f\u00fcr Ihr Ger\u00e4t:'];v.forEach(k=>{const[t,g]=k.split('|');o.push('','\u2022 '+VIDT[t]+' ('+g+'): '+VID[k])});return o}
 function custLines(){return['Sehr geehrte Damen und Herren,','','anbei finden Sie im Anhang unsere Abschlussmeldung.'].concat(vidLines(),['','Hiermit ist unser Servicefall abgeschlossen.','Sollten Sie R\u00fcckfragen haben sind wir gerne f\u00fcr Sie erreichbar.'])}
-const SIG=['Mit freundlichen Grüßen','','Ihr Hoxter Service-Team','Aaron Schmid','','Hoxter GmbH','Haidmühl\u200bweg\u00a05','92665\u00a0Alten\u200bstadt a.d.Waldnaab','','Homepage: www.hoxter.de','E-Mail: service@hoxter.de','','Vom 23.12.2026 bis 02.01.2027 bleibt die Firma Hoxter GmbH geschlossen.','Die letzten Auslieferungen vor Weihnachten erfolgen am 16.12.2026. Die ersten Auslieferungen im Jahr 2027 erfolgen am 07.01.2027.','','Wir verarbeiten Ihre Daten zum Zwecke gesetzlicher oder vertraglicher Pflichten oder im berechtigten Interesse. Wenn Sie auch zu den Ihnen zustehenden Rechten als Betroffener Näheres erfahren möchten, folgen Sie bitte folgendem Link: http://www.hoxter.eu/de/impressum/'];
+const SIG=['Mit freundlichen Grüßen','','Ihr Hoxter Service-Team',HXTeam.stored().name,'','Hoxter GmbH','Haidmühl\u200bweg\u00a05','92665\u00a0Alten\u200bstadt a.d.Waldnaab','','Homepage: www.hoxter.de','E-Mail: service@hoxter.de','','Vom 23.12.2026 bis 02.01.2027 bleibt die Firma Hoxter GmbH geschlossen.','Die letzten Auslieferungen vor Weihnachten erfolgen am 16.12.2026. Die ersten Auslieferungen im Jahr 2027 erfolgen am 07.01.2027.','','Wir verarbeiten Ihre Daten zum Zwecke gesetzlicher oder vertraglicher Pflichten oder im berechtigten Interesse. Wenn Sie auch zu den Ihnen zustehenden Rechten als Betroffener Näheres erfahren möchten, folgen Sie bitte folgendem Link: http://www.hoxter.eu/de/impressum/'];
 window.hxSigHtml=()=>richHtml(SIG);/* Signatur auch für den Tourenplaner */
 function b64t(t){return btoa(unescape(encodeURIComponent(t)))}
 function wrap76(x){return x.replace(/.{1,76}/g,'$&\r\n')}
@@ -683,7 +687,7 @@ $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
 $('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
 $('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
 let curCase='',faelle={};
-function blank(){TP={};DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
+function blank(){TP={};DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
 function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
 function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
 window.addEventListener('hashchange',tryHash);
@@ -784,7 +788,7 @@ mkMore(['farbe','anbau']);
 document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
- TP={};DF.forEach(k=>{$(k).value=''});$('tech').value='Aaron Schmid';$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value='Ortstermin Aaron Schmid Hoxter GmbH\n\n\n';$('anm').value='Keine';
+ TP={};DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';
  document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();uiLoaded();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);

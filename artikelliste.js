@@ -57,10 +57,17 @@ const HXArtikel = (() => {
     throw new Error('Die Überschrift „Artikelnummer“ fehlt in der Artikelliste.');
   }
 
+  // Gemeinsamer HOXTER-Ordner = Ordner über „Planer-Daten“
+  async function home(G) {
+    let r = localStorage.getItem('hxb_root');
+    if (!r) try { const p = (JSON.parse(localStorage.getItem('hxp_cache')).meta || {}).parentId; r = p && ((await G.meta(p, 'parents')).parents || [])[0]; if (r) localStorage.setItem('hxb_root', r); } catch (e) { if (e.auth) throw e; }
+    return r || '?';
+  }
   /* Nachsehen, ob es eine neue Fassung gibt. Fehler halten die Bestellliste nie auf: dann gilt die letzte Fassung. */
   async function sync(G) {
     try {
-      const f = (await G.list(`name contains '${NAME}' and 'me' in owners and trashed=false`, 'files(id,name,modifiedTime,mimeType,webViewLink)'))
+      const all = await G.list(`name contains '${NAME}' and trashed=false`, 'files(id,name,modifiedTime,mimeType,webViewLink,ownedByMe,parents)'), haus = all.some(x => x.ownedByMe === false) ? await home(G) : '';
+      const f = all.filter(x => x.ownedByMe !== false || (x.parents || []).includes(haus))   // eigene Datei oder die aus dem gemeinsamen HOXTER-Ordner
         .filter(x => new RegExp('^' + NAME + '(\\.xlsx)?$', 'i').test(x.name) && (x.mimeType === XLSX || x.mimeType === GSHEET || /\.xlsx$/i.test(x.name)))[0];
       if (!f) { try { localStorage.removeItem(KEY); } catch (e) {} use(builtin(), 'eingebaut'); return S; }
       const c = stored();
