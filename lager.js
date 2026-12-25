@@ -7,7 +7,10 @@
    ===================================================================== */
 'use strict';
 const HXLager = (() => {
-  const norm = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  const roh = s => String(s || '').toLowerCase().replace(/\s+/g, '');
+  // Im Lager nur eine Nummer führen (Wunsch 25.12.2026): Steuereinheit HOS AU nur als h03-434.01
+  const EINS = { 'h03-434.02': 'h03-434.01' };
+  const norm = s => EINS[roh(s)] || roh(s);
   const seil = bez => /seil/i.test(bez || '');
   const dicht = r => /dicht/i.test(r.gr || '') || /dichtung/i.test(r.bez || '');
   // Gleicher Artikel in anderer Ausführung: h03-434.01 / h03-434.02, h75-1500.00 / h75-1500.v00
@@ -30,7 +33,7 @@ const HXLager = (() => {
         rows.slice(h + 1).forEach(r => {
           const nr = (r.c[c0] || '').trim(), bez = (cb < 0 ? '' : r.c[cb] || '').replace(/\s+/g, ' ').trim(), men = (r.c[cn] || '').trim();
           if (!nr) return; if (!bez && !men) { gr = nr; return; }
-          const m = menge(men), a = { nr: nr.replace(/\s*\/\s*/g, '/'), bez, gr, n: m.n == null ? null : m.n * (seil(bez) ? 2 : 1), ...(m.txt ? { txt: m.txt } : {}) }, k = norm(nr);
+          const m = menge(men), a = { nr: nr.replace(/\s*\/\s*/g, '/'), bez, gr, n: m.n == null ? null : m.n * (seil(bez) ? 2 : 1), ...(m.txt ? { txt: m.txt } : {}) }, k = roh(nr);
           if (da.has(k)) { doppelt.push(a.nr); return; } da.set(k, a); art.push(a);
         });
       });
@@ -68,8 +71,8 @@ const HXLager = (() => {
   }
   /* Bestand ausrechnen. Lieferungen und Entnahmen der Reihe nach; fehlt die genaue Ausführung, wird von der anderen genommen. */
   function bestand(L, ent) {
-    const R = [], K = new Map(), neu = (nr, bez, x) => { const r = Object.assign({ nr, bez: bez || '', gr: 'Neu dazugekommen', n: 0, start: 0, gel: 0, kor: 0, weg: 0, v: 0, log: [] }, x); R.push(r); K.set(norm(nr), r); return r; };
-    (L.art || []).forEach(a => neu(a.nr, a.bez, { gr: a.gr || 'Lager', txt: a.txt, start: a.n, offen: a.n == null, v: a.n || 0 }));
+    const R = [], K = new Map(), neu = (nr, bez, x) => { const r = Object.assign({ nr: EINS[roh(nr)] || nr, bez: bez || '', gr: 'Neu dazugekommen', n: 0, start: 0, gel: 0, kor: 0, weg: 0, v: 0, log: [] }, x); R.push(r); K.set(norm(nr), r); return r; };
+    (L.art || []).forEach(a => { const d = K.get(norm(a.nr)); if (d) { if (a.n != null) { d.start = (d.start || 0) + a.n; d.v += a.n; d.offen = false; } return; } neu(a.nr, a.bez, { gr: a.gr || 'Lager', txt: a.txt, start: a.n, offen: a.n == null, v: a.n || 0 }); });
     const ev = (L.bu || []).map(b => ({ ...b, z: b.d + (b.art === 'L' ? 'a' : 'c') })).concat(ent.map(e => ({ ...e, art: 'V', z: e.d + 'b' }))).sort((a, b) => a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
     ev.forEach(e => {
       const r = K.get(norm(e.nr));
