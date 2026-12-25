@@ -813,18 +813,14 @@ function hosBar(){const v=$('typ').value,m=/\bHOS\s*-?\s*(AWU|AW|AU|A|U)\b/i.exe
  if(k===hosKey)return;hosKey=k;$('hosbar').hidden=!any;$('hosmsg').hidden=true;const box=$('hosbtns');box.textContent='';if(!any)return;
  const b=document.createElement('b');b.textContent=m?'⚡ HOS '+m[1].toUpperCase()+' getauscht:':'⚡ HOS-Tausch: Bitte oben den Typ ergänzen (A, AU, AW, AWU oder U).';box.append(b);if(!m)return;
  const x=btn('mit Funkdisplay');x.classList.remove('sec2');x.onclick=()=>hosFill('HOS '+m[1].toUpperCase());box.append(x)}
-function hosUndo(){const l=hosLast;hosLast=null;if(!l||l.doc!==hosDoc())return;Object.keys(l.set).forEach(k=>{if($(k).value===l.set[k][1])$(k).value=l.set[k][0]});if(l.art&&getArts().join()==='Garantie')setArts([])}
+function hosUndo(){const l=hosLast;hosLast=null;if(!l||l.doc!==hosDoc())return;Object.keys(l.set).forEach(k=>{if($(k).value===l.set[k][1])$(k).value=l.set[k][0]})}
 function hosFill(T){hosUndo();
- const line=T+': Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel',set={},done=[],kept=[];let art=false;
+ const line=T+': Steuereinheit, Klappenmotor, Funkdisplay, Netzteil und Kabel',set={},done=[],kept=[];/* Art des Einsatzes, Uhrzeit und Arbeitszeit fasst der Knopf nie an */
  const put=(id,v,label)=>{set[id]=[$(id).value,v];$(id).value=v;done.push(label)};
  if($('grund').value.trim())kept.push('Grund');else put('grund','knackende Luftklappe','Grund');
- if(getArts().length)kept.push('Service-Fall ('+getArts().join(', ')+')');else{setArts(['Garantie']);art=true;done.push('Garantie')}
  if(/^\s*HOS\s*-?\s*(AWU|AW|AU|A|U)\b.*(steuer|motor)/im.test($('notes').value))kept.push('Notizen');else put('notes',noteFmt(($('notes').value.trim()?$('notes').value.trim()+'\n':'')+line),'Notizen');
  if($('mat').value.trim())kept.push('Material');else put('mat',line,'Material');
- const t1=$('t1').value,t2=$('t2').value;
- if(t1&&!t2){const p=t1.split(':'),e=(p[0]*60+ +p[1]+30)%1440;put('t2',String(Math.floor(e/60)).padStart(2,'0')+':'+String(e%60).padStart(2,'0'),'Uhrzeit bis')}
- if($('std').value.trim())kept.push('Arbeitszeit');else put('std','0,5','Arbeitszeit 0,5 Stunden');
- hosLast={doc:hosDoc(),set,art};queueSave();refreshMore();
+ hosLast={doc:hosDoc(),set};queueSave();refreshMore();
  const m=$('hosmsg');m.hidden=false;m.textContent=(done.length?'✓ Eingetragen: '+done.join(', ')+'.':'Es war schon alles ausgefüllt.')+(kept.length?' Nicht geändert: '+kept.join(', ')+'.':'')+($('t1').value&&$('t2').value?'':' Die Uhrzeit von/bis fehlt noch.')+' ';
  if(done.length){const u=btn('Rückgängig');u.onclick=()=>{hosUndo();queueSave();refreshMore();m.textContent='Rückgängig gemacht.'};m.append(u)}}
 function grow(t){t.style.height='auto';t.style.height=Math.max(40,t.scrollHeight+2)+'px'}
