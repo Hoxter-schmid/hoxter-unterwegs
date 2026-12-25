@@ -33,17 +33,26 @@ const HXArtikel = (() => {
   const txt = n => kids(n, 't').filter(t => t.parentNode.localName !== 'rPh').map(t => t.textContent).join('');
   const col = ref => [...ref.replace(/\d/g, '')].reduce((t, c) => t * 26 + c.charCodeAt(0) - 64, 0) - 1;
   const clean = s => String(s == null ? '' : s).normalize('NFC').replace(/\u00a0/g, ' ').trim();
-  async function parse(buf) {
+  // Alle Tabellenblätter als Text: [[{ no: Zeile, c: [Zellen] }, …], …]
+  async function zellen(buf) {
     const z = await unzip(buf), xml = s => new DOMParser().parseFromString(s, 'application/xml');
     const ssx = [...z.keys()].find(k => /sharedStrings/i.test(k)), ss = ssx ? kids(xml(z.get(ssx)), 'si').map(txt) : [];
-    for (const k of [...z.keys()].filter(k => /worksheets\//i.test(k)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))) {
-      let H = null; const rows = [], warn = []; let last = 0;
-      for (const r of kids(xml(z.get(k)), 'row')) {
+    return [...z.keys()].filter(k => /worksheets\//i.test(k)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(k => {
+      let last = 0;
+      return kids(xml(z.get(k)), 'row').map(r => {
         const no = +r.getAttribute('r') || last + 1, c = []; last = no; let next = 0;
         kids(r, 'c').forEach(x => {
           const ref = x.getAttribute('r'), i = ref ? col(ref) : next, t = x.getAttribute('t'), y = kids(x, 'v')[0]; next = i + 1;
           c[i] = clean(t === 's' ? ss[+(y || {}).textContent] : t === 'inlineStr' ? txt(x) : t === 'e' ? '' : y ? y.textContent : '');
         });
+        return { no, c };
+      });
+    });
+  }
+  async function parse(buf) {
+    for (const blatt of await zellen(buf)) {
+      let H = null; const rows = [], warn = [];
+      for (const { no, c } of blatt) {
         if (!H) {
           const find = re => c.findIndex(x => re.test(x || '')), nr = find(/^artikel-?\s?(nummer|nr\.?)$/i); if (nr < 0) { if (no > 15) break; continue; }
           H = [nr, find(/^bezeichnung$/i), find(/^teil$/i), find(/^ger(ä|ae)te?$/i), find(/^suchw(ö|oe)rter$/i)]; continue;
@@ -81,5 +90,5 @@ const HXArtikel = (() => {
     return S;
   }
   start();
-  return { sync, parse, state: S };
+  return { sync, parse, zellen, state: S };
 })();

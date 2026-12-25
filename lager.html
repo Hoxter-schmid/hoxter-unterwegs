@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#181c22">
+<link rel="manifest" href="hoxter.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>HOXTER Lager</title>
+<style>
+:root{--bg:#121519;--bar:#181c22;--card:#1b2027;--bd:#2f3742;--tx:#eef1f4;--mut:#9aa5b1;--pr:#d64538;--warn:#f0a73a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 'Segoe UI',system-ui,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--bd);padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+h1{font-size:22px;margin:0 8px}
+h2{font-size:22px;margin:0 0 10px}
+h3{font-size:18px;margin:26px 0 8px;color:var(--mut);font-weight:600}
+main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
+.btn{display:inline-block;font:inherit;font-weight:600;color:var(--tx);background:#262d37;border:1px solid #3b4552;border-radius:9px;padding:9px 15px;cursor:pointer;text-decoration:none}
+.btn:hover{background:#303946}.btn.on{background:#eef1f4;color:#15181d}.btn.pr{background:var(--pr);border-color:var(--pr);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.sp{flex:1}.mut{color:var(--mut)}#stand{color:var(--mut);font-size:15px}
+input,textarea,select{font:inherit;color:var(--tx);background:#12161b;border:1px solid #3b4552;border-radius:9px;padding:9px 12px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.bar input{flex:1 1 260px;min-width:0}
+.info{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:0 0 14px}.info.warn{border-color:#7a5a22;background:#2b2415}
+.r{border:1px solid var(--bd);background:var(--card);border-radius:10px;margin-bottom:6px}
+.r>button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:14px;align-items:center;padding:10px 14px;cursor:pointer}
+.r>button:focus-visible{outline:2px solid #fff;border-radius:10px}
+.r .m{flex:1;min-width:0;overflow-wrap:anywhere}.r small{display:block;color:var(--mut);font-size:15px}
+.r .n{min-width:96px;text-align:right;font-size:21px;font-weight:700}.r .n.z{color:var(--mut)}.r .n.neg{color:var(--bad)}.r .n.q{font-size:15px;font-weight:400;color:var(--warn)}
+.d{border-top:1px solid var(--bd);padding:12px 14px}.d p{margin:0 0 8px}
+.sheet{position:fixed;inset:0;background:#000a;z-index:20;overflow:auto;padding:24px 12px}.in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px}
+.in textarea{width:100%;min-height:170px}
+.pos{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.pos .m{flex:1;min-width:0;overflow-wrap:anywhere}.pos input{width:90px;text-align:right}.pos input.miss{border-color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#eef1f4;color:#15181d;padding:11px 18px;border-radius:10px;font-weight:600;z-index:30;max-width:92vw}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <a class="btn" href="app.html" title="Zur Auswahl">🏠</a><a class="btn" href="planer.html">🗓 Planer</a><a class="btn" href="bogen.html">📋 Bogen</a>
+  <h1>📦 Lager</h1><span id="stand"></span><span class="sp"></span>
+  <button class="btn" data-act="lief" id="b-lief" hidden>+ Lieferschein</button><button class="btn" data-act="inv" id="b-inv" hidden>Inventur einlesen</button>
+</header>
+<main><div id="msg"></div><div id="list"></div></main>
+<div id="sheet"></div><div id="toast" hidden></div><input type="file" id="file" accept=".xlsx" hidden>
+<script src="gdrive.js"></script>
+<script src="team.js"></script>
+<script src="auftrag.js"></script>
+<script src="auto-login.js"></script>
+<script src="artikel.js"></script>
+<script src="teile.js"></script>
+<script src="artikelliste.js"></script>
+<script src="material.js"></script>
+<script src="lager.js"></script>
+<script>
+'use strict';
+const G = GDrive({ clientId: '1065318840704-e5j0ad5588q7ue59cj1k45p5uq72r2ot.apps.googleusercontent.com', scope: 'https://www.googleapis.com/auth/drive', key: 'hxp_drive' });
+const $ = s => document.querySelector(s), esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const heute = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const tag = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '';
+const KEY = 'hxl_cache';
+let DIR = '', TEAM = [], ICH = '', WER = '', L = null, R = [], OFFEN = [], BAD = 0, AUF = '', FILT = 'alle', SUCH = '', LADE = 0, INV = null, POS = null, BUSY = false;
+const eigen = () => !!ICH && WER === ICH;
+
+let tT = 0; function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; }, 4500); }
+const login = '<div class="info warn">Bitte bei Google anmelden, damit das Lager geladen wird. <button class="btn" data-act="login">🔗 Anmelden</button></div>';
+function meldung(h) { $('#msg').innerHTML = h; }
+
+async function laden() {
+  const nr = ++LADE;
+  if (!G.tokenOk()) { alt(); meldung(login); return; }
+  $('#stand').textContent = '… lädt';
+  try {
+    const f = (await G.list("name='tourenplaner.json' and trashed=false"))[0]; if (!f || !f.parents) throw new Error('tourenplaner.json wurde in deinem Google Drive nicht gefunden.');
+    const plan = JSON.parse(await G.readText(f.id)); DIR = f.parents[0]; TEAM = HXTeam.list(plan); ICH = HXTeam.me(TEAM); WER = WER || ICH || HXTeam.T1;
+    const wer = WER, l = await HXLager.laden(G, DIR, wer); let ent = [], offen = [], bad = 0;
+    if (l && l.start) {
+      const [m] = await Promise.all([HXMat.load(G, l.start.date.slice(0, 7), heute().slice(0, 7)), HXArtikel.sync(G)]), apps = new Map((plan.appointments || []).map(a => [String(a.id), a]));
+      const wem = r => { const a = r.termin && apps.get(String(r.termin)), n = String(r.tech || '').trim().toLowerCase(), t = TEAM.find(x => x.name.trim().toLowerCase() === n); return a ? HXTeam.owner(a) : t ? t.id : HXTeam.T1; };
+      // Nur Bögen nach dem Tag der Inventur: alles davor ist schon mitgezählt
+      const v = HXLager.verbrauch(HXMat.sum(m.recs.filter(r => r.date > l.start.date && r.date <= heute() && wem(r) === wer))); ent = v.ent; offen = v.offen; bad = m.bad;
+    }
+    if (nr !== LADE) return;
+    L = l; OFFEN = offen; BAD = bad; R = l && l.start ? HXLager.bestand(l, ent) : [];
+    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), wer, start: l && l.start, R: R.map(({ log, ...x }) => ({ ...x, log: [] })) })); } catch (e) {}
+    $('#stand').textContent = '✓ Stand ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); meldung(''); zeigen();
+  } catch (e) { if (nr !== LADE) return; if (!L) alt(); meldung(e.auth ? login : `<div class="info warn">Das Lager konnte nicht geladen werden: ${esc(e.message)} <button class="btn" data-act="neu">Nochmal</button></div>`); }
+}
+// Ohne Anmeldung oder Netz: letzter Stand zum Nachsehen
+function alt() {
+  let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!c || !c.start) { $('#stand').textContent = ''; return; }
+  R = c.R; L = { start: c.start, bu: [], alt: true }; WER = WER || c.wer; $('#stand').textContent = 'Letzter Stand vom ' + new Date(c.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); zeigen();
+}
+
+const info = r => HXTeile.info(r.nr) || {};
+const suchtext = r => { const i = info(r); return [r.nr, r.bez, r.gr, i.bez, i.ger, i.such].join(' ').toLowerCase(); };
+function zeile(r) {
+  const i = info(r), k = HXLager.norm(r.nr), cls = r.offen ? 'q' : r.n < 0 ? 'neg' : r.n === 0 ? 'z' : '', men = r.offen ? esc(r.dicht ? r.txt : 'nicht gezählt' + (/^(unklar|leer)$/i.test(r.txt || '') ? '' : ' (' + r.txt + ')')) : HXLager.text(r, r.n);
+  const nm = i.bez && (/^zinn$/i.test(r.bez) || !r.bez) ? i.bez : r.bez, zus = [r.nr, i.ger].filter(Boolean).join(' · ');
+  return `<div class="r"><button data-act="auf" data-k="${esc(k)}" aria-expanded="${AUF === k}"><span class="m">${esc(nm)}<small>${esc(zus)}</small></span><span class="n ${cls}">${men}</span></button>${AUF === k ? detail(r) : ''}</div>`;
+}
+function detail(r) {
+  const st = n => HXLager.text(r, n), l = [`Inventur ${tag(L.start.date)}: ${r.start == null ? esc(r.txt || 'nicht gezählt') : st(r.start) + (r.txt ? ' (' + esc(r.txt) + ')' : '')}`];
+  r.log.forEach(e => l.push(e.art === 'L' ? `${tag(e.d)}: +${st(e.n)} geliefert${e.ls ? ' (Lieferschein ' + esc(e.ls) + ')' : ''}` : e.art === 'K' ? `${tag(e.d)}: von Hand geändert (${e.n > 0 ? '+' : ''}${st(e.n)})` : `${tag(e.d)}: −${st(e.n)} ${esc(e.wer || 'Bogen')}`));
+  return `<div class="d">${l.map(x => `<p>${x}</p>`).join('')}${eigen() && !L.alt ? `<div class="bar" style="margin:12px 0 0"><label for="kn">Richtig ist${r.seil ? ' (Paar)' : ''}:</label><input id="kn" inputmode="decimal" style="flex:0 0 110px" value="${r.offen ? '' : r.seil ? String(r.n / 2).replace('.', ',') : r.n}"><button class="btn" data-act="kor" data-k="${esc(HXLager.norm(r.nr))}">Speichern</button></div>` : ''}</div>`;
+}
+function zeigen() {
+  const ok = !!(L && L.start), a = document.activeElement, fo = a && a.id === 'such' ? a.selectionStart : -1; $('#b-lief').hidden = !ok || L.alt || !eigen(); $('#b-inv').hidden = !eigen() || !!(L && L.alt) || !DIR;
+  const tw = TEAM.length > 1 ? `<select id="wer" aria-label="Lager von">${TEAM.map(t => `<option value="${esc(t.id)}" ${t.id === WER ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : '';
+  if (!ok) { $('#list').innerHTML = (tw ? `<div class="bar">${tw}</div>` : '') + (eigen() ? '<div class="info"><h2>Noch kein Lager angelegt</h2><p>Lies zuerst deine Inventur ein. Die Excel-Datei braucht die Spalten „Artikel-Nr.“, „Bezeichnung“ und „Bestand“.</p><button class="btn pr" data-act="inv">Inventur einlesen</button></div>' : `<div class="info">${ICH ? 'Für diesen Techniker ist noch kein Lager angelegt.' : 'Bitte zuerst im Planer unter „Einstellungen“ wählen, wer an diesem Gerät arbeitet.'}</div>`); return; }
+  const leer = r => !r.offen && r.n <= 0, unk = r => r.offen && !r.dicht, W = SUCH.toLowerCase().split(/\s+/).filter(Boolean);
+  const S = R.filter(r => (FILT === 'leer' ? leer(r) : FILT === 'unk' ? unk(r) : true) && W.every(w => suchtext(r).includes(w))), gr = [...new Set(S.map(r => r.gr))];
+  const fb = (k, t, n) => `<button class="btn ${FILT === k ? 'on' : ''}" data-act="filt" data-f="${k}">${t} (${n})</button>`, lie = [...new Map((L.bu || []).filter(b => b.art === 'L').map(b => [b.g, b])).values()].reverse();
+  $('#list').innerHTML = `<div class="bar"><input id="such" placeholder="Suchen: Teil, Nummer oder Gerät …" value="${esc(SUCH)}" autocomplete="off">${tw}${fb('alle', 'Alle', R.length)}${fb('leer', 'Leer', R.filter(leer).length)}${R.some(unk) ? fb('unk', 'Nicht gezählt', R.filter(unk).length) : ''}</div>
+    <p class="mut">Inventur vom ${tag(L.start.date)}. Material aus Bögen nach diesem Tag wird automatisch abgezogen, Dichtungen nicht.</p>`
+    + (BAD ? `<div class="info warn">${BAD === 1 ? 'Ein Bogen konnte' : BAD + ' Bögen konnten'} nicht gelesen werden und ${BAD === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '')
+    + (L.start.date < heute().replace(/^\d+/, y => y - 1) ? '<div class="info warn">Die Inventur ist über ein Jahr alt. Bitte neu zählen und einlesen.</div>' : '')
+    + (OFFEN.length && FILT === 'alle' && !W.length ? `<div class="info warn"><b>Nicht abgezogen, bitte prüfen:</b> Zu diesem Material aus den Bögen steht keine eindeutige Artikelnummer fest.${OFFEN.map(e => `<div>${e.n}× ${esc(e.name)} – ${esc(e.who.map(w => tag(w.date) + ' ' + (w.name || 'ohne Namen')).join(', '))}</div>`).join('')}</div>` : '')
+    + (gr.map(g => `<h3>${esc(g)}</h3>${S.filter(r => r.gr === g).map(zeile).join('')}`).join('') || '<div class="info">Nichts gefunden.</div>')
+    + (lie.length && FILT === 'alle' && !W.length ? `<h3>Eingebuchte Lieferungen</h3>${lie.map(b => { const p = L.bu.filter(x => x.g === b.g); return `<div class="info">${tag(b.d)}${b.ls ? ' · Lieferschein ' + esc(b.ls) : ''} · ${p.length} Artikel, ${p.reduce((t, x) => t + x.n, 0)} Stück ${eigen() ? `<button class="btn" data-act="weg" data-g="${esc(b.g)}">Zurücknehmen</button>` : ''}</div>`; }).join('')}` : '');
+  if (fo >= 0) { $('#such').focus(); $('#such').setSelectionRange(fo, fo); }
+}
+
+/* ---- Fenster ---- */
+const zu = () => { $('#sheet').innerHTML = ''; INV = POS = null; };
+const fenster = h => { $('#sheet').innerHTML = `<div class="sheet"><div class="in">${h}</div></div>`; };
+async function speichern(fn, gut) {
+  if (BUSY) return; if (!G.tokenOk()) { toast('Bitte zuerst bei Google anmelden.'); return; }
+  BUSY = true; $('#stand').textContent = '… speichert';
+  try { await HXLager.aendern(G, DIR, ICH, fn); zu(); toast(gut); await laden(); }
+  catch (e) { $('#stand').textContent = '✗ Nicht gespeichert'; toast('Nicht gespeichert: ' + e.message); }
+  finally { BUSY = false; }
+}
+const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+async function dateiGewaehlt(f) {
+  try { INV = Object.assign(HXLager.inventur(await HXArtikel.zellen(await f.arrayBuffer())), { datei: f.name }); } catch (e) { toast('Die Datei konnte nicht gelesen werden: ' + e.message); return; }
+  const o = INV.art.filter(a => a.n == null && !/dicht/i.test(a.gr)), sl = INV.art.filter(a => HXLager.seil(a.bez) && a.n).length;
+  fenster(`<h2>Inventur einlesen</h2><p><b>${INV.art.filter(a => a.n != null).length} Artikel mit Bestand</b> gefunden in „${esc(f.name)}“.</p>
+    ${sl ? `<p>${sl} Zugseile sind in Paaren gezählt: 1 bedeutet 2 Seile.</p>` : ''}${o.length ? `<div class="info warn"><b>${o.length} Artikel ohne Zahl.</b> Du kannst sie später im Lager nachtragen: ${esc(o.map(a => a.nr + ' (' + a.txt + ')').join(', '))}</div>` : ''}
+    ${INV.doppelt.length ? `<div class="info warn">Doppelt in der Datei, es gilt die erste Zeile: ${esc(INV.doppelt.join(', '))}</div>` : ''}${L && L.start ? `<div class="info warn">Die Inventur vom ${tag(L.start.date)} wird ersetzt, auch die Lieferungen und Änderungen dazu. Vorher wird eine Sicherung angelegt.</div>` : ''}
+    <p><label for="idat">Der Bestand gilt am Ende von diesem Tag:</label> <input type="date" id="idat" value="${heute()}" max="${heute()}"></p><p class="mut">Bögen bis zu diesem Tag werden nicht abgezogen, spätere schon.</p>
+    <div class="bar"><button class="btn pr" data-act="inv-ok">Übernehmen</button><button class="btn" data-act="zu">Abbrechen</button></div>`);
+}
+function invOk() {
+  const d = $('#idat').value, I = INV; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > heute()) { toast('Bitte ein gültiges Datum wählen.'); return; }
+  speichern(async (alt, f) => { await HXLager.sichern(G, DIR, f, HXLager.datei(ICH) + '_' + heute() + '_' + Date.now() + '.json'); return { v: 1, start: { date: d, at: Date.now(), datei: I.datei }, art: I.art, bu: [] }; }, '✓ Inventur übernommen');
+}
+function lief() { fenster('<h2>Lieferschein einbuchen</h2><p>Öffne das PDF, drücke Strg+A und Strg+C und füge den Text hier mit Strg+V ein. Buche nur ein, was nach der Inventur angekommen ist.</p><textarea id="ltxt" placeholder="Text vom Lieferschein …"></textarea><div class="bar" style="margin-top:12px"><button class="btn pr" data-act="lief-les">Prüfen</button><button class="btn" data-act="zu">Abbrechen</button></div>'); $('#ltxt').focus(); }
+function liefLesen() {
+  const x = HXLager.lieferschein($('#ltxt').value); if (!x.pos.length) { toast('Keine Artikelnummer gefunden. Ist das PDF nur ein Scan, dann schick es Claude.'); return; }
+  POS = x; const da = new Map(R.map(r => [HXLager.norm(r.nr), r])), schon = x.ls && (L.bu || []).some(b => b.ls === x.ls);
+  fenster(`<h2>Lieferschein${x.ls ? ' ' + esc(x.ls) : ''}</h2>${schon ? '<div class="info warn"><b>Dieser Lieferschein ist schon eingebucht.</b> Beim Einbuchen zählt er doppelt.</div>' : ''}<p>Stimmen die Mengen? 0 bedeutet: nicht einbuchen.</p>
+    ${x.pos.map((p, i) => { const r = da.get(HXLager.norm(p.nr)), bz = (r && r.bez) || (HXTeile.info(p.nr) || {}).bez || p.bez; return `<div class="pos"><span class="m">${esc(bz)}<br><small class="mut">${esc(p.nr)}${r ? '' : ' · neu im Lager'}${HXLager.seil(bz) ? ' · in Stück, 2 Stück = 1 Paar' : ''}</small></span><input inputmode="numeric" data-i="${i}" class="${p.n == null ? 'miss' : ''}" value="${p.n == null ? '' : p.n}" aria-label="Menge ${esc(p.nr)}"></div>`; }).join('')}
+    <div class="bar" style="margin-top:16px"><button class="btn pr" data-act="lief-ok">Einbuchen</button><button class="btn" data-act="zu">Abbrechen</button></div>`);
+}
+function liefOk() {
+  const l = [], fehlt = []; document.querySelectorAll('#sheet input[data-i]').forEach(e => { const v = e.value.trim().replace(',', '.'), p = POS.pos[+e.dataset.i]; e.classList.remove('miss'); if (!/^\d+(\.\d+)?$/.test(v)) { e.classList.add('miss'); fehlt.push(p.nr); } else if (+v) l.push({ ...p, n: +v }); });
+  if (fehlt.length) { toast('Bitte noch die Menge eintragen: ' + fehlt.join(', ')); return; } if (!l.length) { toast('Es gibt nichts einzubuchen.'); return; }
+  const g = neueId(), ls = POS.ls, da = new Map(R.map(r => [HXLager.norm(r.nr), r]));
+  speichern(alt => { l.forEach((p, i) => { const r = da.get(HXLager.norm(p.nr)); alt.bu.push({ id: g + i, g, at: Date.now(), d: heute(), art: 'L', nr: r ? r.nr : p.nr, bez: (r && r.bez) || (HXTeile.info(p.nr) || {}).bez || p.bez, n: p.n, ls }); }); return alt; }, `✓ ${l.length} Artikel eingebucht`);
+}
+function korrektur(k) {
+  const r = R.find(x => HXLager.norm(x.nr) === k), v = $('#kn').value.trim().replace(',', '.').replace('−', '-'); if (!r) return; if (!/^-?\d+(\.\d+)?$/.test(v)) { toast('Bitte eine Zahl eintragen.'); return; }
+  const n = +v * (r.seil ? 2 : 1) - ((r.start || 0) + r.gel + r.kor - r.weg); if (!n && !r.offen) { toast('Der Bestand ist schon so eingetragen.'); return; }
+  speichern(alt => { const g = neueId(); alt.bu.push({ id: g, g, at: Date.now(), d: heute(), art: 'K', nr: r.nr, bez: r.bez, n }); return alt; }, '✓ Bestand geändert');
+}
+
+document.addEventListener('click', async e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
+  if (a === 'login') { try { await G.login(); laden(); } catch (x) { toast(x.message); } }
+  else if (a === 'neu') laden();
+  else if (a === 'auf') { AUF = AUF === el.dataset.k ? '' : el.dataset.k; zeigen(); const b = [...document.querySelectorAll('.r>button')].find(x => x.dataset.k === el.dataset.k); if (b) b.focus({ preventScroll: true }); }
+  else if (a === 'filt') { FILT = el.dataset.f; zeigen(); }
+  else if (a === 'inv') { $('#file').value = ''; $('#file').click(); }
+  else if (a === 'inv-ok') invOk();
+  else if (a === 'lief') lief();
+  else if (a === 'lief-les') liefLesen();
+  else if (a === 'lief-ok') liefOk();
+  else if (a === 'kor') korrektur(el.dataset.k);
+  else if (a === 'weg') { const g = el.dataset.g; if (confirm('Diese Lieferung wieder aus dem Lager nehmen?')) speichern(alt => { alt.bu = alt.bu.filter(b => b.g !== g); return alt; }, '✓ Lieferung zurückgenommen'); }
+  else if (a === 'zu') zu();
+});
+document.addEventListener('input', e => { if (e.target.id === 'such') { SUCH = e.target.value; zeigen(); } });
+document.addEventListener('change', e => { if (e.target.id === 'wer') { WER = e.target.value; L = null; R = []; OFFEN = []; AUF = ''; laden(); } else if (e.target.id === 'file' && e.target.files[0]) dateiGewaehlt(e.target.files[0]); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !BUSY) zu(); else if (e.key === 'Enter' && e.target.id === 'kn') e.target.parentNode.querySelector('button').click(); });
+window.addEventListener('hx-login', laden);
+HXAutoLogin({ ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2), exp: () => G.exp, login: () => G.login(), allow: t => !t.closest('[data-act=login],[data-act=inv]'), done: was => { if (was) laden(); } });
+if (G.on) G.loadGis().catch(() => {});
+laden();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>

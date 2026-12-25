@@ -37,7 +37,7 @@ const HXTeile = (() => {
         g.ok.forEach(d => { if (D[k][d] && D[k][d][0] !== nr) hint(r, `„${teil}“ für ${k === 'hos' ? 'HOS ' + d : d} steht schon mit ${D[k][d][0]} in der Liste, die erste Zeile gilt`); else D[k][d] = [nr, bez]; });
       }
       const ph = String(such || '').split(/[;\n]+/).map(woerter).filter(x => x.length);
-      ALLE.push({ nr, bez: bez || nr, dev: k ? [] : g.ok, frei: !k, k, such: String(such || ''), ph: ph.length ? ph : [woerter(bez)].filter(x => x.length) });
+      ALLE.push({ nr, ger: String(ger || ''), bez: bez || nr, dev: k ? [] : g.ok, frei: !k, k, such: String(such || ''), ph: ph.length ? ph : [woerter(bez)].filter(x => x.length) });
     });
     return w;
   }
@@ -176,5 +176,5 @@ const HXTeile = (() => {
     const best = L.slice().sort((x, y) => d(x) - d(y))[0];
     return { msg: `${m.T} ${m.key} gibt es nicht`, fix: s.slice(0, m.at) + m.T + ' ' + best + s.slice(m.at + m.len) };
   }
-  return { find, line, kind, strip, named, fix, check, setList, artikel, wahl, DSATZ, matListe, nummer, zeile, geraet: s => { const h = hosType(s), m = model(s); return h ? 'HOS ' + h : m && m.key ? m.T + ' ' + m.key : ''; } };
+  return { find, line, kind, strip, named, fix, check, setList, artikel, info: nr => { const k = String(nr || '').toLowerCase().replace(/\s+/g, ''); return ALLE.find(a => a.nr.toLowerCase().replace(/\s+/g, '') === k) || null; }, wahl, DSATZ, matListe, nummer, zeile, geraet: s => { const h = hosType(s), m = model(s); return h ? 'HOS ' + h : m && m.key ? m.T + ' ' + m.key : ''; } };
 })();
