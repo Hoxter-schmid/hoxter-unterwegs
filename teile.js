@@ -37,10 +37,26 @@ const HXTeile = (() => {
         g.ok.forEach(d => { if (D[k][d] && D[k][d][0] !== nr) hint(r, `„${teil}“ für ${k === 'hos' ? 'HOS ' + d : d} steht schon mit ${D[k][d][0]} in der Liste, die erste Zeile gilt`); else D[k][d] = [nr, bez]; });
       }
       const ph = String(such || '').split(/[;\n]+/).map(woerter).filter(x => x.length);
-      ALLE.push({ nr, bez: bez || nr, dev: k ? [] : g.ok, frei: !k, ph: ph.length ? ph : [woerter(bez)].filter(x => x.length) });
+      ALLE.push({ nr, bez: bez || nr, dev: k ? [] : g.ok, frei: !k, k, such: String(such || ''), ph: ph.length ? ph : [woerter(bez)].filter(x => x.length) });
     });
     return w;
   }
+  /* Auswahl im Bogen: [{ t: Text für die Materialzeile, dev: Gerät, s: Suchtext, nr }].
+     Teile je Gerät brauchen keine feste Nummer (der Text ist eindeutig), alle anderen Artikel bringen ihre Nummer mit. */
+  function wahl() {
+    const l = [], je = [['seil', 'Zugseil-Satz '], ['ga', 'Außenscheibe '], ['gi', 'Innenscheibe '], ['u', 'Innere U-Schiene '], ['l1', 'Schutzleiste 1 '], ['l2', 'Schutzleiste 2 ']];
+    Object.keys(D.hos).forEach(k => l.push({ t: `HOS ${k} komplett`, dev: 'HOS ' + k, s: 'steuereinheit klappenmotor', nr: '' }));
+    je.forEach(([k, n]) => Object.keys(D[k]).forEach(d => l.push({ t: n + d, dev: d, s: D[k][d].join(' '), nr: '' })));
+    const X = ALLE.filter(a => a.frei || EINZELN.includes(a.k)), n = {}; X.forEach(a => { const k = a.bez.toLowerCase(); n[k] = (n[k] || 0) + 1; });
+    X.forEach(a => l.push({ t: a.bez + (n[a.bez.toLowerCase()] > 1 ? ` (${a.nr})` : ''), dev: a.dev.join(';'), s: a.nr + ' ' + a.such, nr: a.nr }));
+    return l;
+  }
+  // Im Bogen ausgewählter Artikel: Nummer → Eintrag für die Bestellliste
+  function nummer(nr, name) {
+    const a = ALLE.find(x => x.nr === nr);
+    return [[nr, a ? a.bez : name, 1].concat(a && ['disp', 'netz', 'kabel'].includes(a.k) ? ['hos'] : [])];
+  }
+  const zeile = s => String(s || '').replace(/^[\s•*\-–]+/, '').replace(/^\d{1,3}\s*[x×]\s+/i, '').trim().toLowerCase();   // Materialzeile ohne Menge
   const FUELL = new Set(['für', 'mit', 'und', 'der', 'die', 'das', 'von']);
   function woerter(s) {
     return String(s || '').toLowerCase().replace(/ß/g, 'ss').replace(/(\d)\s*[x×]\s*(?=\d)/g, '$1x').replace(/(\d)(mm|cm|kg|m|g)(?![a-zäöü0-9])/g, '$1 $2').split(/[^a-z0-9äöü]+/).filter(x => x && !FUELL.has(x));
@@ -153,5 +169,5 @@ const HXTeile = (() => {
     const best = L.slice().sort((x, y) => d(x) - d(y))[0];
     return { msg: `${m.T} ${m.key} gibt es nicht`, fix: s.slice(0, m.at) + m.T + ' ' + best + s.slice(m.at + m.len) };
   }
-  return { find, line, kind, strip, named, fix, check, setList, artikel };
+  return { find, line, kind, strip, named, fix, check, setList, artikel, wahl, nummer, zeile, geraet: s => { const h = hosType(s), m = model(s); return h ? 'HOS ' + h : m && m.key ? m.T + ' ' + m.key : ''; } };
 })();

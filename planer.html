@@ -973,7 +973,7 @@ const whoTxt = e => e.who.map(w => matWho(w) + (w.n > 1 ? ' (' + w.n + '×)' : '
 function orderOf(s) {
   const m = new Map(), chk = [], none = [];
   s.known.concat(s.other).forEach(e => {
-    if (e.p && e.p.length && !e.chk) e.p.forEach(([nr, t, q, g]) => { const o = m.get(nr) || { nr, t, g: g || '', n: 0, who: new Set() }; o.n += q * e.n; e.who.forEach(w => o.who.add(matWho(w))); m.set(nr, o); });
+    if (e.p && e.p.length && !e.chk) e.p.forEach(([nr, t, q, g]) => { const o = m.get(nr) || { nr, t, g: g || '', n: 0, who: new Set() }; if (!o.g && g) o.g = g; o.n += q * e.n; e.who.forEach(w => o.who.add(matWho(w))); m.set(nr, o); });
     else if (e.art) chk.push(e); else none.push(e);
   });
   const all = [...m.values()].sort((a, b) => a.nr.localeCompare(b.nr, 'de', { numeric: true })), pos = (x, l) => l.findIndex(w => x.t.includes(w)), hp = x => /display/i.test(x.t) ? 0 : /^netzteil/i.test(x.t) ? 1 : 2;

@@ -16,6 +16,7 @@ const HXMat = (() => {
   const SEIL = /(zugseil|seilzug|seilzüge|umlenkrolle|laufrolle|karabiner|schiebetechnik)/i, SEILNAME = 'Zugseil-Satz (Zugseile, Umlenkrollen, Laufrollen, Karabiner)';
   const seilSets = t => {
     const m = /(\d{1,2})\s*(?:x|×|mal\b|st(?:ü|k|\.))/i.exec(t) || /[x×]\s*(\d{1,2})\b/i.exec(t) || /^(\d{1,2})\s/.exec(t);
+    if (/zugseil-?\s?s[aä]tze?\b/i.test(t)) return m ? Math.max(1, +m[1]) : 1;   // „2x Zugseil-Satz“ sind zwei Sätze
     return m ? Math.max(1, Math.round(+m[1] / (/laufrolle/i.test(t) ? 8 : /umlenkrolle/i.test(t) ? 4 : 2))) : 1;
   };
   const lines = s => String(s || '').split(/\r?\n/).map(x => x.replace(/^[\s•*\-–]+/, '').trim()).filter(Boolean);
@@ -71,7 +72,9 @@ const HXMat = (() => {
     s[0].n = Math.max(...s.map(x => x.n)); return a.filter(x => x.base !== SEILNAME || x === s[0]);
   }
   function parse(rec) {
-    const ml = lines(rec.mat).map(HXTeile.strip), m = oneSet(ml.flatMap(l => parseLine(l, rec, true)));
+    const T = rec.teile || {};   // im Bogen aus der Artikelliste gewählt: Nummer steht fest
+    const fest = l => { const nr = T[HXTeile.zeile(l)]; if (!nr) return null; const q = qty(l); return [{ name: q.t, n: q.n, known: true, art: 'Art.-Nr. ' + nr, p: HXTeile.nummer(nr, q.t) }]; };
+    const ml = lines(rec.mat).map(HXTeile.strip), m = oneSet(ml.flatMap(l => fest(l) || parseLine(l, rec, true)));
     if (ml.length && ml.every(isNone)) return { items: [], none: true };
     if (m.some(x => x.known)) return { items: m };
     const b = oneSet(lines(rec.notes).flatMap(l => parseLine(l, rec, false))).filter(x => !m.some(y => y.name.toLowerCase() === x.name.toLowerCase()));
@@ -81,7 +84,8 @@ const HXMat = (() => {
   function head(txt) {
     const i = txt.indexOf('"f":{'), j = txt.indexOf('},"art":', i); if (i < 0 || j < 0) return null;
     const f = JSON.parse(txt.slice(i + 4, j + 1)), t = /"termin":"([^"]*)"/.exec(txt.slice(0, i));
-    return { termin: t ? t[1] : '', name: f.ek_name || '', plz: f.ek_plz || '', typ: f.typ || '', date: f.tdat || '', mat: f.mat || '', notes: f.notes || '' };
+    let teile = null; const w = /"teile":(\{.*\}),$/.exec(txt.slice(0, i)); if (w) try { teile = JSON.parse(w[1]); } catch (e) {}
+    return { ...(teile ? { teile } : {}), termin: t ? t[1] : '', name: f.ek_name || '', plz: f.ek_plz || '', typ: f.typ || '', date: f.tdat || '', mat: f.mat || '', notes: f.notes || '' };
   }
 
   const KEY = 'hxp_mat', FILES = 'https://www.googleapis.com/drive/v3/files';
