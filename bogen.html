@@ -525,13 +525,13 @@ function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.get
  const f=$(id),blk=f.closest('.row').classList.contains('blk'),host=document.createElement('div'),sel=document.createElement('select'),add=btn('+ Text speichern'),del=btn('Gewählten löschen');
  host.className='ml';host.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;margin-bottom:6px';sel.setAttribute('aria-label','Auswahl '+id);sel.style.cssText='flex:1;min-width:140px;width:auto';
  const dl=document.createElement('datalist');dl.id='dl_'+id;document.body.append(dl);if(!multi)f.setAttribute('list',dl.id);
- const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?(blk?'+ '+(id==='mat'?'Material':'Grund')+' aus der Liste hinzufügen …':'Auswahl …'):'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);arr.forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
+ const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?(blk?'+ '+(id==='mat'?'Material':'Grund')+' aus der Liste hinzufügen …':'Auswahl …'):'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);(id==='mat'?HXTeile.matListe(arr):arr).forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
  const sv=()=>{push(key,arr);try{localStorage.setItem(key,JSON.stringify(arr))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}};
  sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}));
   /* Auswahl wieder frei machen, sonst lässt sich derselbe Eintrag nicht noch einmal wählen. Beim Bearbeiten der Liste (Stift) bleibt sie für „Gewählten löschen“ stehen. */
   if(del.classList.contains('hid')||host.classList.contains('hid'))sel.value=''};
  add.onclick=()=>{let v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(id==='mat')v=HXTeile.strip(v);if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
- del.onclick=()=>{const i=sel.selectedIndex-1;if(i<0)return;arr.splice(i,1);sv();draw()};
+ del.onclick=()=>{const i=sel.value?arr.indexOf(sel.value):-1;if(i<0){if(sel.value)st('Dieser Eintrag ist fest eingebaut.');return}arr.splice(i,1);sv();draw()};
  host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
 /* Anderer oder neuer Bogen: keine Auswahl vom letzten Bogen stehen lassen */
 function clearPicks(){Object.keys(reg).forEach(k=>{if(reg[k].clr)reg[k].clr()});$('obsel').value='';$('tplsel').value=''}
@@ -565,7 +565,7 @@ function suggest(ta,src){const box=document.createElement('div');box.style.cssTe
    b.onmousedown=ev=>ev.preventDefault();
    b.onclick=()=>{const{s,e,pre}=li();ta.value=ta.value.slice(0,s)+pre+x+ta.value.slice(e);ta.focus();const c=s+pre.length+x.length;ta.setSelectionRange(c,c);box.style.display='none';ta.dispatchEvent(new Event('input',{bubbles:true}))};box.append(b)});box.style.display='block'};
  ta.addEventListener('input',upd);ta.addEventListener('blur',()=>setTimeout(()=>{box.style.display='none'},200))}
-suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>reg.hx_mats.get());suggest($('notes'),()=>reg.hx_tpls.get());
+suggest($('grund'),()=>reg.hx_l_grund.get());suggest($('mat'),()=>HXTeile.matListe(reg.hx_mats.get()));suggest($('notes'),()=>reg.hx_tpls.get());
 let dbDoc=null,wq=Promise.resolve(),cur={};
 function allLists(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
 function push(key,arr){queueLists();if(!dbDoc)return;cur[key]=arr;const sn=JSON.stringify(cur);wq=wq.then(()=>dbDoc.set(JSON.parse(sn))).catch(()=>st('Die Synchronisierung ist fehlgeschlagen. Die Liste ist nur auf diesem Gerät gespeichert.'))}
@@ -615,7 +615,7 @@ function teilAdd(x){const m=$('mat'),L=m.value.split('\n').filter(l=>l.trim()),k
  if(x.nr)TP[k]=x.nr;m.value=L.join('\n');m.dispatchEvent(new Event('input',{bubbles:true}));m.classList.remove('miss');return L[i<0?L.length-1:i]}
 (function(){const f=$('tsuch'),b=$('tliste'),norm=s=>s.toLowerCase().replace(/ß/g,'ss');let msg='';
  function draw(){const w=norm(f.value).split(/\s+/).filter(Boolean),g=HXTeile.geraet($('typ').value);b.textContent='';
-  const p=x=>!!g&&x.dev.split(';').includes(g),l=HXTeile.wahl().filter(x=>w.length?w.every(y=>norm(x.t+' '+x.s).includes(y)):p(x)).map(x=>({x,p:p(x),a:w.length&&norm(x.t).startsWith(w[0])})).sort((a,c)=>c.p-a.p||c.a-a.a).slice(0,40);
+  const p=x=>!!g&&(x.dev==='*'?!/^HOS/.test(g):x.dev.split(';').includes(g)),l=HXTeile.wahl().filter(x=>w.length?w.every(y=>norm(x.t+' '+x.s).includes(y)):p(x)).map(x=>({x,p:p(x),a:w.length&&norm(x.t).startsWith(w[0])})).sort((a,c)=>c.p-a.p||c.a-a.a).slice(0,40);
   if(msg||(w.length&&!l.length)){const h=document.createElement('p');h.textContent=msg||'Nichts gefunden. Du kannst das Teil unten frei eintippen.';b.append(h)}
   l.forEach(({x,p})=>{const e=document.createElement('button'),t=document.createElement('span');e.type='button';t.textContent=x.t;e.append(t);if(p){const s=document.createElement('small');s.textContent='passt zum Gerät';e.append(s)}
    e.onmousedown=ev=>ev.preventDefault();e.onclick=()=>{msg='✓ Eingetragen: '+teilAdd(x);f.value='';draw();b.scrollTop=0};b.append(e)});

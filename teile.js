@@ -43,13 +43,18 @@ const HXTeile = (() => {
   }
   /* Auswahl im Bogen: [{ t: Text für die Materialzeile, dev: Gerät, s: Suchtext, nr }].
      Teile je Gerät brauchen keine feste Nummer (der Text ist eindeutig), alle anderen Artikel bringen ihre Nummer mit. */
+  // Dichtungen nur als Satz, einzelne Dichtungen stehen nicht zur Auswahl (Wunsch 25.12.2026)
+  const DSATZ = ['Scheibendichtungen komplett mit Hauptdichtung', 'Scheibendichtungen komplett ohne Hauptdichtung'];
+  // Eigene Materialliste im Bogen: statt der alten Dichtungszeilen die zwei Sätze (die gespeicherte Liste bleibt, wie sie ist)
+  const matListe = l => DSATZ.concat(l.filter(x => !DSATZ.includes(x) && !/^(alle\s+scheibendichtungen?|(scheiben|haupt)dichtung(en)?(\s+(und|\+)\s+dichtungskleber)?)$/i.test(x.trim())));
   // Nicht zur Auswahl anbieten (Wunsch 25.12.2026); in der Bestellliste gelten die Nummern weiter
   const NICHT = new Set(['h1001642', 'h1001568', 'h03-399a.02', 'dopl-344.01', 'dopl-343.01', 'h03-434.01']);
   function wahl() {
     const l = [], je = [['seil', 'Zugseil-Satz '], ['ga', 'Außenscheibe '], ['gi', 'Innenscheibe '], ['u', 'Innere U-Schiene '], ['l1', 'Schutzleiste 1 '], ['l2', 'Schutzleiste 2 ']];
     Object.keys(D.hos).forEach(k => l.push({ t: `HOS ${k} komplett`, dev: 'HOS ' + k, s: 'steuereinheit klappenmotor', nr: '' }));
     je.forEach(([k, n]) => Object.keys(D[k]).forEach(d => l.push({ t: n + d, dev: d, s: D[k][d].join(' '), nr: '' })));
-    const X = ALLE.filter(a => (a.frei || EINZELN.includes(a.k)) && !NICHT.has(a.nr.toLowerCase())), n = {}; X.forEach(a => { const k = a.bez.toLowerCase(); n[k] = (n[k] || 0) + 1; });
+    DSATZ.forEach(t => l.push({ t, dev: '*', s: 'dichtungsset dichtungssatz satz set', nr: '' }));   // '*' = passt zu jedem Ofen
+    const X = ALLE.filter(a => (a.frei || EINZELN.includes(a.k)) && !NICHT.has(a.nr.toLowerCase()) && !/dichtung/i.test(a.bez)), n = {}; X.forEach(a => { const k = a.bez.toLowerCase(); n[k] = (n[k] || 0) + 1; });
     X.forEach(a => l.push({ t: a.bez + (n[a.bez.toLowerCase()] > 1 ? ` (${a.nr})` : ''), dev: a.dev.join(';'), s: a.nr + ' ' + a.such, nr: a.nr }));
     return l;
   }
@@ -171,5 +176,5 @@ const HXTeile = (() => {
     const best = L.slice().sort((x, y) => d(x) - d(y))[0];
     return { msg: `${m.T} ${m.key} gibt es nicht`, fix: s.slice(0, m.at) + m.T + ' ' + best + s.slice(m.at + m.len) };
   }
-  return { find, line, kind, strip, named, fix, check, setList, artikel, wahl, nummer, zeile, geraet: s => { const h = hosType(s), m = model(s); return h ? 'HOS ' + h : m && m.key ? m.T + ' ' + m.key : ''; } };
+  return { find, line, kind, strip, named, fix, check, setList, artikel, wahl, DSATZ, matListe, nummer, zeile, geraet: s => { const h = hosType(s), m = model(s); return h ? 'HOS ' + h : m && m.key ? m.T + ' ' + m.key : ''; } };
 })();

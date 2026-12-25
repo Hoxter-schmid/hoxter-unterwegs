@@ -49,12 +49,13 @@ const HXMat = (() => {
       if (neu || (inMat ? !/gerissen|geprüft|geschmiert|gefettet|gereinigt|eingestellt|gespannt/i.test(t) : !q.none)) part(SEILNAME, seilSets(line));
       return out;
     }
-    const g = /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
+    const dset = /dichtungs?-?\s?(set|satz)/i.test(t);   // „Dichtungsset Scheibe“ ist keine Scheibe
+    const g = !dset && /(au(?:ß|ss)en|innen|seiten|front)?scheiben?(?!\S*(dichtung|bruch|reinig))/i.exec(t);
     if (g) {
       const a = SIZE.exec(HXTeile.fix(t)), b = SIZE.exec(HXTeile.fix(rec.typ)), s = a && a[2] ? a : b, art = !g[1] ? 'Scheibe' : g[1][0].toUpperCase() + g[1].slice(1).toLowerCase().replace('ss', 'ß') + 'scheibe';
       add(art + (s ? ' ' + s[1].toUpperCase() + (s[2] ? ' ' + s[2].trim().replace(/\s*[\/x ]\s*/gi, '/') : '') : '') + (/keramik/i.test(t) ? ' Keramik' : ''));
     }
-    if (/scheibendichtung/i.test(t)) add('Scheibendichtungen (Satz)', true, g ? 1 : q.n);
+    if (dset || /scheibendichtung/i.test(t)) add(HXTeile.DSATZ[/hauptdichtung/i.test(t) && !/ohne\s+(die\s+)?hauptdichtung/i.test(t) ? 0 : 1], true, g ? 1 : q.n);
     if (out.length) return out;
     if (HXTeile.kind(t) === 'u') part('Innere U-Schiene');
     else if (HXTeile.kind(t) === 'leiste') { const o = /leiste\s*([12])(?![\dx×])/i.exec(t); part(o ? 'Schutzleiste ' + o[1] : 'Schutzleisten'); }
