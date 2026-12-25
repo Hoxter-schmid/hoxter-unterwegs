@@ -135,7 +135,7 @@ const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(
 
 async function dateiGewaehlt(f) {
   try { INV = Object.assign(HXLager.inventur(await HXArtikel.zellen(await f.arrayBuffer())), { datei: f.name }); } catch (e) { toast('Die Datei konnte nicht gelesen werden: ' + e.message); return; }
-  const o = INV.art.filter(a => a.n == null && !/dicht/i.test(a.gr)), sl = INV.art.filter(a => HXLager.seil(a.bez) && a.n).length;
+  const o = INV.art.filter(a => HXLager.ohneZahl(a) && !/dicht/i.test(a.gr)), sl = INV.art.filter(a => HXLager.seil(a.bez) && a.n).length;
   fenster(`<h2>Inventur einlesen</h2><p><b>${INV.art.filter(a => a.n != null).length} Artikel mit Bestand</b> gefunden in „${esc(f.name)}“.</p>
     ${sl ? `<p>${sl} Zugseile sind in Paaren gezählt: 1 bedeutet 2 Seile.</p>` : ''}${o.length ? `<div class="info warn"><b>${o.length} Artikel ohne Zahl.</b> Du kannst sie später im Lager nachtragen: ${esc(o.map(a => a.nr + ' (' + a.txt + ')').join(', '))}</div>` : ''}
     ${INV.doppelt.length ? `<div class="info warn">Doppelt in der Datei, es gilt die erste Zeile: ${esc(INV.doppelt.join(', '))}</div>` : ''}${L && L.start ? `<div class="info warn">Die Inventur vom ${tag(L.start.date)} wird ersetzt, auch die Lieferungen und Änderungen dazu. Vorher wird eine Sicherung angelegt.</div>` : ''}

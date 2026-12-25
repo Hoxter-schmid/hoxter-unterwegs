@@ -11,8 +11,13 @@ const HXLager = (() => {
   // Im Lager nur eine Nummer führen (Wunsch 25.12.2026): Steuereinheit HOS AU nur als h03-434.01
   const EINS = { 'h03-434.02': 'h03-434.01' };
   const norm = s => EINS[roh(s)] || roh(s);
-  // Nicht in der Lagerliste zeigen, solange nichts davon da ist (Wunsch 25.12.2026): HOS U Set
-  const WEG = new Set(['h1001642']);
+  /* Nicht im Lager führen (Wunsch 25.12.2026): HOS U Set, drei „Leiste“, Isolierungspapier, T-Shirt, Sweatshirt, Sicherheitsspange,
+     Gewichte und alle inneren U-Schienen. Ihr Verbrauch zählt nicht; erst eine eingebuchte Lieferung bringt sie zurück. */
+  const WEG = new Set(['h1001642', 'h74-1401.00', 'h74-1402.00', 'h73-760.v00', 'dopl-534.00', 'm1000165', 'm1000276', 'h28-092.01', 'h19-215.00', 'h19-427.00', 'h39-049.00', 'h28-395.00', 'h59-1400.00']);
+  const weg = r => WEG.has(norm(r.nr)) || /innere\s+u-?\s?schiene/i.test(r.bez || '');
+  // Ohne Zahl in der Inventur, zählt als 0: obere Aufhängung
+  const NULL0 = new Set(['h25-054.02', 'h25-254.02']);
+  const ohneZahl = a => a.n == null && !weg(a) && !NULL0.has(norm(a.nr));
   const seil = bez => /seil/i.test(bez || '');
   const dicht = r => /dicht/i.test(r.gr || '') || /dichtung/i.test(r.bez || '');
   // Gleicher Artikel in anderer Ausführung: h03-434.01 / h03-434.02, h75-1500.00 / h75-1500.v00
@@ -74,7 +79,7 @@ const HXLager = (() => {
   /* Bestand ausrechnen. Lieferungen und Entnahmen der Reihe nach; fehlt die genaue Ausführung, wird von der anderen genommen. */
   function bestand(L, ent) {
     const R = [], K = new Map(), neu = (nr, bez, x) => { const r = Object.assign({ nr: EINS[roh(nr)] || nr, bez: bez || '', gr: 'Neu dazugekommen', n: 0, start: 0, gel: 0, kor: 0, weg: 0, v: 0, log: [] }, x); R.push(r); K.set(norm(nr), r); return r; };
-    (L.art || []).forEach(a => { const d = K.get(norm(a.nr)); if (d) { if (a.n != null) { d.start = (d.start || 0) + a.n; d.v += a.n; d.offen = false; } return; } neu(a.nr, a.bez, { gr: a.gr || 'Lager', txt: a.txt, start: a.n, offen: a.n == null, v: a.n || 0 }); });
+    (L.art || []).filter(a => !weg(a)).map(a => a.n == null && NULL0.has(norm(a.nr)) ? { ...a, n: 0, txt: '' } : a).forEach(a => { const d = K.get(norm(a.nr)); if (d) { if (a.n != null) { d.start = (d.start || 0) + a.n; d.v += a.n; d.offen = false; } return; } neu(a.nr, a.bez, { gr: a.gr || 'Lager', txt: a.txt, start: a.n, offen: a.n == null, v: a.n || 0 }); });
     const ev = (L.bu || []).map(b => ({ ...b, z: b.d + (b.art === 'L' ? 'a' : 'c') })).concat(ent.map(e => ({ ...e, art: 'V', z: e.d + 'b' }))).sort((a, b) => a.z < b.z ? -1 : a.z > b.z ? 1 : 0);
     ev.forEach(e => {
       const r = K.get(norm(e.nr));
@@ -85,7 +90,7 @@ const HXLager = (() => {
       if (rest > 0) nimm(r || sib[0] || neu(e.nr, e.bez, { gr: 'Verbraucht, aber nicht in der Lagerliste' }), rest);
     });
     R.forEach(r => { r.n = r.offen ? null : (r.start || 0) + r.gel + r.kor - r.weg; r.seil = seil(r.bez); r.dicht = dicht(r); });
-    return R.filter(r => !WEG.has(norm(r.nr)) || r.start || r.log.length);
+    return R.filter(r => !weg(r) || r.log.some(e => e.art !== 'V'));
   }
   const paar = n => { const h = Math.abs(n) % 2, g = Math.floor(Math.abs(n) / 2); return (n < 0 ? '−' : '') + (h ? (g || '') + '½' : g) + ' Paar'; };
   const text = (r, n) => r.seil ? paar(n) : String(n).replace('-', '−').replace('.', ',');
@@ -101,5 +106,5 @@ const HXLager = (() => {
     Q = p.catch(() => {}); return p;
   }
   async function sichern(G, dir, f, name) { if (f) await G.copy(f.id, name, (await G.folder(dir, 'Sicherung', true)).id); }
-  return { norm, seil, inventur, lieferschein, verbrauch, bestand, text, laden, aendern, sichern, datei };
+  return { norm, ohneZahl, seil, inventur, lieferschein, verbrauch, bestand, text, laden, aendern, sichern, datei };
 })();
