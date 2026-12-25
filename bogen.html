@@ -89,7 +89,9 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 .mailchk{margin-top:6px;font-size:16px;color:var(--wtx);background:var(--wbg);border:1px solid var(--wbd);border-radius:8px;padding:8px 10px}:root .mailchk button{margin-left:8px;font-size:15px;padding:5px 10px}
 .lead{font-size:16px;margin:2px 0 4px}.hint4{font-size:13px;color:var(--mut);margin-top:8px}.gutt{display:block;font-weight:700;color:var(--gtx);margin-bottom:8px}#sigbox{max-width:420px}#sigbox .sig{pointer-events:none}.foot4{padding:0 20px 18px}
 @media(max-width:620px){.tabs,.part{margin-left:8px;margin-right:8px}.tabs{gap:6px}.part{padding:4px 12px 20px}:root .tabs .tab{padding:10px;gap:9px}.tab b{font-size:16px}.tab small{font-size:12px}.sn{width:32px;height:32px;font-size:16px}.art4{grid-template-columns:1fr 1fr}.kd{flex-wrap:wrap}.nav4{padding:10px 8px;gap:8px}.ein{grid-template-columns:1fr}.foot4{padding:0 8px 16px}.hd{padding:14px}}
-.part .paar .row>span{display:flex!important;align-items:center;gap:8px;min-height:37px}#tsuch,#nsuch{margin-bottom:10px}.tl{border:1.5px solid var(--ln);border-radius:8px;max-height:340px;overflow:auto;margin:-4px 0 12px;background:var(--card)}
+.part .paar .row>span{display:flex!important;align-items:center;gap:8px;min-height:37px}/* Uhrzeit: das Symbol des Browsers hält die Tab-Taste auf, darum ein eigenes ohne Tab */
+.uz{position:relative;flex:1;min-width:0}.uz input::-webkit-calendar-picker-indicator{display:none}.part .uz input{padding-right:48px}:root .part .uz button{position:absolute;right:4px;top:4px;width:40px;height:40px;padding:0;background:none;border:0;font-size:20px;line-height:1;filter:grayscale(1)}
+#tsuch,#nsuch{margin-bottom:10px}.tl{border:1.5px solid var(--ln);border-radius:8px;max-height:340px;overflow:auto;margin:-4px 0 12px;background:var(--card)}
 :root .tl button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-bottom:1px solid #8884;border-radius:0;padding:12px 14px;font-weight:400;font-size:17px}:root .tl button:hover,:root .tl button:focus-visible{background:#8883}.part .tl button span{color:var(--ink);font-size:17px;padding:0}.tl small{flex:none;font-size:14px;color:var(--mut)}.tl p{margin:0;padding:10px 14px;font-size:15px;color:var(--mut)}
 </style></head><body>
 <div class="sheet">
@@ -133,7 +135,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="art4" id="art"><label><input type="checkbox" value="Garantie"><span>Garantie</span></label><label><input type="checkbox" value="Kulanz"><span>Kulanz</span></label><label><input type="checkbox" value="bezahlter Service"><span>bezahlter Service</span></label><label><input type="checkbox" value="Transportschaden"><span>Transportschaden</span></label></div>
 <div id="hosbar" hidden style="margin:16px 0 4px;padding:12px 14px;border:2px solid #f0a73a;border-radius:8px"><div id="hosbtns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><div id="hosmsg" role="status" style="font-size:14px;margin-top:8px" hidden></div></div>
 <div class="sec">Uhrzeit von / bis</div>
-<div style="display:flex;gap:10px"><input type="time" id="t1" aria-label="von"><input type="time" id="t2" aria-label="bis"></div>
+<div style="display:flex;gap:10px"><span class="uz"><input type="time" id="t1" aria-label="von"><button type="button" tabindex="-1" data-uz="t1" title="Uhrzeit auswählen" aria-label="Uhrzeit von auswählen">🕐</button></span><span class="uz"><input type="time" id="t2" aria-label="bis"><button type="button" tabindex="-1" data-uz="t2" title="Uhrzeit auswählen" aria-label="Uhrzeit bis auswählen">🕐</button></span></div>
 <div class="sec">Was wurde gemacht? <button type="button" class="pen" id="tplpen" title="Textbausteine bearbeiten" aria-label="Textbausteine bearbeiten">Bearbeiten</button></div>
 <div id="tpledit" hidden style="margin-bottom:12px"><div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px"><input type="text" id="tplnew" aria-label="Neuer Textbaustein" placeholder="Neuen Textbaustein eintippen" style="flex:1;min-width:160px;width:auto"><button class="btn sec2 small" id="tplsave" type="button">+ Zur Liste</button></div><div style="display:flex;gap:8px;flex-wrap:wrap"><select id="tplsel" aria-label="Textbaustein wählen" style="flex:1;min-width:160px;width:auto"></select><button class="btn sec2 small" id="tpldel" type="button">Gewählten löschen</button></div></div>
 <div id="nbox"><input type="text" id="nsuch" aria-label="Textbaustein suchen" autocomplete="off" placeholder="Textbaustein suchen und antippen, z. B. Dichtung"><div class="tl" id="nliste" hidden></div></div>
@@ -452,6 +454,11 @@ function drawTpl(sel){const s=$('tplsel');s.textContent='';const o0=document.cre
 function saveTpl(){push('hx_tpls',tpls);try{localStorage.setItem('hx_tpls',JSON.stringify(tpls))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}}
 drawTpl();
 function tplAdd(m){const t=$('notes');t.value=noteFmt((t.value.trim()?t.value.replace(/\s+$/,'')+'\n':'')+m);queueSave();matSync(true)}
+document.querySelectorAll('[data-uz]').forEach(b=>{const f=$(b.dataset.uz);b.onclick=()=>{f.focus();try{f.showPicker()}catch(e){}};
+ /* „12 Tab 00 Tab“: nach fertigen Stunden steht der Browser schon bei den Minuten, dieses eine Tab darf das Feld nicht verlassen. k = Tasten seit dem Betreten, M = nicht (mehr) in den Stunden */
+ let k='';f.addEventListener('focus',()=>{k=''});
+ f.addEventListener('mouseup',e=>{const l=f.value?36:29;k=e.offsetX>l&&e.offsetX<l+26?'M':''});
+ f.addEventListener('keydown',e=>{if(/^\d$/.test(e.key))k+=e.key;else if(e.key==='Tab'){if(!e.shiftKey&&/^([01]\d|2[0-3]|[3-9])$/.test(k))e.preventDefault();k='M'}else if(/^Arrow/.test(e.key))k='M'})});
 $('tplpen').onclick=()=>{$('tpledit').hidden=!$('tpledit').hidden;$('tplsel').value=''};
 /* Textbausteine suchen und antippen, wie beim Material. Ohne Suchwort stehen alle da. */
 (function(){const f=$('nsuch'),b=$('nliste'),norm=s=>s.toLowerCase().replace(/ß/g,'ss');let msg='';
