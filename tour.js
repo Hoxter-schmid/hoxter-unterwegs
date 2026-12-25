@@ -267,7 +267,7 @@ window.HXTour = (() => {
     $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide tdone"><h2>✓ Tour übernommen – Terminbestätigungen</h2>
       <p class="hint">${l.length} neue oder verschobene Termine. ${n ? n + ' davon schon bestätigt.' : 'Am besten gleich der Reihe nach bestätigen.'}</p>
       ${l.map(a => { const to = mailTarget(a).mail; return `<div class="mi"><div class="t"><b>${esc(fmtLong(a.date))} · ${esc(a.time)} Uhr</b><br>${esc([a.dealer, a.bv || a.customer].filter(Boolean).join(' – '))}<br><span class="src">${to ? 'an ' + esc(to) : 'keine Mail-Adresse bekannt – Empfänger in Outlook eintragen'}</span></div>
-        ${sent(a) ? '<span class="ok">✓ erstellt</span>' : ''}<button class="btn${sent(a) ? '' : ' pr'}" data-act="mail" data-id="${a.id}">✉️ Terminbestätigung</button><button class="btn" data-act="wa" data-id="${a.id}" title="WhatsApp-Text kopieren">💬 WhatsApp</button></div>`; }).join('')}
+        ${sent(a) ? '<span class="ok">✓ erstellt</span>' : ''}<button class="btn${sent(a) ? '' : ' pr'}" data-act="mail" data-id="${a.id}">✉️ Bestätigung mailen</button><button class="btn" data-act="wa" data-id="${a.id}" title="WhatsApp-Text kopieren">💬 WhatsApp</button></div>`; }).join('')}
       <div style="display:flex;gap:8px;margin-top:14px"><button class="btn" data-act="close" style="flex:1">Fertig</button></div></div></div>`;
   }
   document.addEventListener('click', e => { if (e.target.closest('.tdone [data-act=mail]')) setTimeout(drawDone, 150); });

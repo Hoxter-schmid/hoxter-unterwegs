@@ -221,11 +221,11 @@ html,body{font-size:17px;line-height:1.45}
 .wpack .wpi{border-top-color:var(--bd)}
 .dpack{background:none;border:0;border-left:4px solid #f0a73a;border-radius:0;padding:2px 10px}
 .pack .chip{border-width:1px}
-/* Kachelofenbauer/BV sowie „Bogen“ und „Von Termin“ heben sich ab */
+/* Kachelofenbauer/BV sowie „Bogen ausfüllen“ und „Route hierher“ heben sich ab */
 .ap .ttl{color:#ff6b5c}
 .acts .btn[data-act=bogen],.acts .btn[data-act=route-prev]{filter:none;background:#1b4a70;border-color:#3f86bd;color:#d6edff}
 .acts .btn[data-act=bogen]:hover,.acts .btn[data-act=route-prev]:hover{filter:brightness(1.2)}
-/* ===== Ruhige Ansicht: das Wichtige auf der Karte, der Rest hinter „Mehr“ ===== */
+/* ===== Ruhige Ansicht: das Wichtige auf der Karte, der Rest hinter „Details“ ===== */
 .wrap{grid-template-columns:minmax(0,1fr);max-width:1320px}.form{display:none}
 .fo .wrap{grid-template-columns:420px minmax(0,1fr);max-width:1560px}.fo .form{display:block}
 #week{container-type:inline-size;min-width:0}
@@ -236,7 +236,7 @@ html,body{font-size:17px;line-height:1.45}
 .mn.open .ml{display:block}.ml .btn{display:flex;width:100%;justify-content:flex-start;border:0;background:none;font-size:16px;min-height:44px}.ml .btn:hover{background:#2c3540}
 .fhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.fhead h2{margin:0}
 .day{margin-bottom:34px}.dh{gap:12px;border-bottom-width:1px}.dh .plz{display:none}
-.dh .dp{flex:1;min-width:200px;font-size:16px;color:#ffd27a;font-weight:600}.dh .dp span{display:block;border-left:4px solid #f0a73a;padding-left:10px}
+.dh .dp{flex:1;min-width:200px;font-size:16px;color:#ffd27a;font-weight:600}.dh .dp>span{display:block;border-left:4px solid #f0a73a;padding-left:10px}
 .ap{padding:16px 20px}
 .k1{display:flex;align-items:flex-start;gap:18px}.zt{font-size:27px;font-weight:800;min-width:82px;line-height:1.1;cursor:pointer}.zt small{display:block;font-size:14px;font-weight:500;color:var(--mut);margin-top:3px}
 .k1 .mi2{flex:1;min-width:0}.k1 .ttl{margin:0}.ort{font-size:17px;color:#dbe2ea;margin-top:3px}.ort span{color:var(--mut)}
@@ -246,29 +246,27 @@ html,body{font-size:17px;line-height:1.45}
 .k2 .mt{flex:1;min-width:200px;font-size:17px;font-weight:700;color:#ffc766}.k2 .mt i{display:block;font-style:normal;font-weight:400;font-size:15px;color:#cbd5e1;margin-top:2px}.k2 .mt i.w{color:#c9b48c}
 .det{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff1c;display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px 16px;align-items:center}
 .det>span{color:var(--mut);font-size:15px}.det>div{margin:0}.det .pack>b,.det .mrow>b{display:none}
-@container (max-width:1040px){.k1{flex-wrap:wrap}.k1 .mi2{flex:1 1 60%}.k1 .sts{flex-wrap:wrap;margin:0 0 0 100px}}
-@container (max-width:620px){.k1 .sts,.k2{margin-left:0}.det{grid-template-columns:minmax(0,1fr);gap:6px}.det>div{margin-bottom:8px}}
+@container (max-width:1040px){.k1{flex-wrap:wrap}.k1 .mi2{flex:1 1 60%}.k1 .sts{flex-wrap:wrap}.k1 .stw{margin:0 0 0 100px}}
+@container (max-width:620px){.k1 .stw,.k2{margin-left:0}.det{grid-template-columns:minmax(0,1fr);gap:6px}.det>div{margin-bottom:8px}}
 @media(max-width:980px){.wrap,.fo .wrap{grid-template-columns:minmax(0,1fr)}.form{position:static}}
 /* Techniker: Meine / Kollege / Alle */
 .flt{display:inline-flex;gap:0}.flt .btn{border-radius:0;margin-left:-1px}.flt .btn:first-child{border-radius:8px 0 0 8px;margin-left:0}.flt .btn:last-child{border-radius:0 8px 8px 0}.flt .btn.on{background:#3a4350;border-color:#cbd5e1;color:#fff;position:relative}
 .wem{font-size:15px;color:#cbd5e1;border:1px solid #4a5464;border-radius:8px;padding:5px 12px;white-space:nowrap}
 .tmrow{border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-top:10px}
+/* Beschriftungen auf der Karte */
+.stw{margin-left:auto}.stw .sts{margin-left:0}
+.lb{font-size:15px;font-weight:400;color:#b4bec9}.stw .lb{display:block;margin-bottom:5px}
+/* Kopfzeile: oben die Seiten und die Suche, darunter links die Woche, rechts die Aufgaben */
+.top .zl{flex-basis:100%;height:0;margin:-5px 0}.top .mn{margin-left:auto}
+.pg{display:inline-flex;gap:6px;flex-wrap:wrap}.pg .on{background:#3a4350;border-color:#cbd5e1;color:#fff;cursor:default}
+.wkg,.tsk{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tsk{margin-left:auto}
+@media(max-width:620px){.top .search{flex-basis:100%;max-width:none;order:1}.top .zl{order:2}.wkg{order:3;width:100%}.wkg .wk{flex:1;min-width:0}.tsk{order:4;margin-left:0}}
 </style>
 </head>
 <body>
 <header class="top">
-  <a class="btn sm" data-go href="app.html" title="Zur Auswahl: Tourenplaner oder Bogen">🏠</a><a class="btn sm" data-go href="bogen.html" style="text-decoration:none" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Zum Bogen</a>
-  <button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
-  <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
-  <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
-  <button class="btn sm" id="wtoday">Heute</button>
-  <span class="flt" id="flt" hidden></span>
+  <nav class="pg"><a class="btn sm" data-go href="app.html" title="Zur Startseite" aria-label="Zur Startseite">🏠</a><span class="btn sm on" aria-current="page">🗓 Planer</span><a class="btn sm" data-go href="bogen.html" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Bogen</a><a class="btn sm" data-go href="lager.html" title="Was ist im Lager? Bestand und Lieferungen">📦 Lager</a></nav>
   <div class="search"><input id="q" placeholder="Suchen … (Strg+F)" title="Sucht in allen Wochen (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
-  <button class="btn sm neu" data-act="neu" title="Termin aus einem Ticket-Text oder von Hand erfassen">+ Neuer Termin</button>
-  <button class="btn sm" data-act="tour" title="Mehrere Termine sammeln – die App sucht die Reihenfolge, verteilt auf Tage und zeigt die Karte">🧭 Tour planen</button>
-  <a class="btn sm" data-go href="lager.html" style="text-decoration:none" title="Was ist im Lager? Bestand und Lieferungen">📦 Lager</a>
-  <button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Offen <span class="cnt zero" id="ocnt">0</span></button>
-  <span class="sp"></span>
   <span class="save" id="save"></span>
   <div class="mn"><button class="btn sm" data-act="menu">Mehr ▾</button><div class="ml">
     <button class="btn" data-act="weeklist" title="Wochenliste für Outlook kopieren">📋 Wochenliste</button>
@@ -277,6 +275,15 @@ html,body{font-size:17px;line-height:1.45}
     <a class="btn" href="./">📱 Handy-Ansicht</a>
     <button class="btn" id="set">⚙ Einstellungen</button>
   </div></div>
+  <span class="zl"></span>
+  <div class="wkg"><button class="nb" id="wprev" title="Vorherige Woche (Alt+←)">‹</button>
+  <div class="wk" id="wk"><b id="wkT"></b><span id="wkS"></span></div>
+  <button class="nb" id="wnext" title="Nächste Woche (Alt+→)">›</button>
+  <button class="btn sm" id="wtoday">Heute</button>
+  <span class="flt" id="flt" hidden></span></div>
+  <div class="tsk"><button class="btn sm" data-act="offen" title="Vergangene Termine ohne Schlussbericht">📌 Bericht fehlt <span class="cnt zero" id="ocnt">0</span></button>
+  <button class="btn sm" data-act="tour" title="Mehrere Termine sammeln – die App sucht die Reihenfolge, verteilt auf Tage und zeigt die Karte">🧭 Tour planen</button>
+  <button class="btn sm neu" data-act="neu" title="Termin aus einem Ticket-Text oder von Hand erfassen">+ Neuer Termin</button></div>
 </header>
 <div id="banner"></div>
 <div class="wrap">
@@ -1073,7 +1080,7 @@ function offenApps() {
 }
 function updateOffen() { const c = $('#ocnt'), n = offenApps().length; c.textContent = n; c.classList.toggle('zero', !n); if ($('#ol-list')) renderOffen(); }
 function openOffen() {
-  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>📌 Offen – vergangene Termine ohne Schlussbericht</h2>
+  $('#sheet').innerHTML = `<div class="sheet" data-act="close-bg"><div class="in wide"><h2>📌 Bericht fehlt – vergangene Termine ohne Schlussbericht</h2>
     <p class="hint">Letzte 8 Wochen. Ein Termin verschwindet, sobald der Bogen als erledigt gespeichert ist oder du ihn abhakst.</p>
     <div id="ol-list"></div><div style="text-align:right;margin-top:12px"><button class="btn" data-act="close">Schließen</button></div></div></div>`;
   renderOffen(); loadSide(true).then(updateOffen);
@@ -1084,7 +1091,7 @@ function renderOffen() {
     const wk = weekKeyOfDate(a.date), w = parseWeekKey(wk), head = wk !== lw ? `<div class="ow">KW ${w.kw} / ${w.year}</div>` : ''; lw = wk;
     const b = BOGEN[a.id];
     return head + `<div class="orow"><div class="t"><span class="src">${esc(fmtLong(a.date))}, ${esc(a.time)}</span><br><b>${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</b>${a.address ? ' · ' + esc(a.address) : ''}<br><span class="src">${b ? (b.sig ? 'Unterschrieben' : 'Bogen angefangen') + ' – Schlussbericht fehlt' : 'noch kein Bogen'}</span></div>
-      <button class="btn sm" data-act="bogen" data-id="${a.id}">📋 Bogen</button><button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
+      <button class="btn sm" data-act="bogen" data-id="${a.id}">📋 Bogen ausfüllen</button><button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
   }).join('');
 }
 
@@ -1204,8 +1211,8 @@ function devCheck() {
 setInterval(() => { const i = $('#f-device'); if (i && i.value !== DEVLAST) devCheck(); }, 400);
 
 /* ---------------- Reklamationsbogen öffnen (mit den Termindaten, vorhandener Bogen wird geladen) ---------------- */
-function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : s.sig ? '📋 Bogen unterschrieben' : '📋 Bogen offen'; }
-// Zeile „Bogen“ unter „Mehr“: was beim Kunden passiert ist
+function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen ausfüllen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : s.sig ? '📋 Bogen unterschrieben' : '📋 Bogen offen'; }
+// Zeile „Bogen“ unter „Details“: was beim Kunden passiert ist
 function bogenZeile(id) {
   const s = BOGEN[id]; if (!s) return '';
   return `<span>Bogen</span><div class="meta">${s.status === 'erledigt' ? '✓ erledigt, Schlussbericht ist raus' : s.sig ? 'Unterschrieben, Schlussbericht fehlt noch' : 'Angefangen, Unterschrift fehlt noch'}${s.mat ? '<br>Verbraucht: ' + esc(s.mat.split('\n').map(x => x.trim()).filter(Boolean).join(' · ')) : ''}</div>`;
@@ -1264,7 +1271,7 @@ function render() {
     const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
     html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
       <span class="plz">${esc(plzLine)}</span>
-      <div class="dp">${(dp => dp.length ? `<span title="Material für diesen Tag">${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</span>` : '')(dayPack(apps.filter(vonSicht)))}</div>
+      <div class="dp">${(dp => dp.length ? `<span title="Material für diesen Tag"><span class="lb">Mitnehmen:</span> ${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</span>` : '')(dayPack(apps.filter(vonSicht)))}</div>
       <div class="mn"><button class="btn sm" data-act="menu">Tag ▾</button><div class="ml">
         <button class="btn" data-act="day-route" data-d="${d}">🗺 Tagesroute</button>
         ${apps.some(mine) ? `<button class="btn" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>` : ''}
@@ -1275,7 +1282,8 @@ function render() {
   $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
   renderBanner(); updateOffen();
 }
-const OPEN = new Set();                    // Termine, bei denen „Mehr“ aufgeklappt ist
+const OPEN = new Set();                    // Termine, bei denen „Details“ aufgeklappt ist
+const MITN = l => l.length ? '<span class="lb">Mitnehmen:</span> ' + l.map(esc).join(' · ') : '';
 const ortOf = a => { const p = String(a.address || '').split(',').map(s => s.trim()).filter(Boolean); return p[plzPartIndex(p)] || p[p.length - 1] || ''; };
 /* Termin des Kollegen: nur ansehen */
 const ST_TXT = { confirmed: 'Bestätigt', unreached: 'Nicht erreicht', callback: 'Rückruf', whatsapp: 'WhatsApp', mailbox: 'Mailbox', none: 'Offen' };
@@ -1286,9 +1294,9 @@ function cardFremd(a) {
       <div class="mi2"><div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}</div>
         <div class="ort">${[a.address ? esc(ortOf(a)) : 'Keine Adresse', a.phone ? telHtml(a.phone) : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
       <span class="wem">${esc(person(HXTeam.owner(a)).name)} · ${ST_TXT[a.status] || 'Offen'}</span></div>
-    <div class="k2"><div class="mt">${packOf(a).map(esc).join(' · ')}</div><div class="acts">
+    <div class="k2"><div class="mt">${MITN(packOf(a))}</div><div class="acts">
       ${BOGEN[a.id] ? `<button class="btn sm" data-act="bogen" data-id="${a.id}">${bogenLabel(a.id).replace('📋 ', '')}</button>` : ''}
-      <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Mehr ▾'}</button></div></div>
+      <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button></div></div>
     ${o ? `<div class="det"><span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? telHtml(a.phone) : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
       ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
@@ -1301,15 +1309,15 @@ function card(a) {
       <div class="zt" data-act="more" data-id="${a.id}" title="${a.dur ? `Geplant bis ${hm(toMin(a.time) + a.dur)} Uhr. ` : ''}Klicken: Uhrzeit und Datum ändern">${esc(a.time)}${a.dur ? `<small>${durTxt(a.dur)}</small>` : ''}</div>
       <div class="mi2"><div class="ttl">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}${a.done ? '<span class="tag">✓ abgehakt</span>' : ''}${mailSentBadge(a)}</div>
         <div class="ort">${[a.address ? esc(ortOf(a)) : '<b style="color:var(--warn)">Keine Adresse hinterlegt</b>', a.phone ? telHtml(a.phone) : '', dev ? `<span>${esc(dev)}</span>` : ''].filter(Boolean).join(' <span>·</span> ')}</div></div>
-      <div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l.replace(/^\S+\s/, '')}</button>`).join('')}</div>
+      <div class="stw"><span class="lb">Kunde angerufen:</span><div class="sts">${ST_BTNS.map(([k, l]) => `<button class="${k}${a.status === k ? ' on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${l.replace(/^\S+\s/, '')}</button>`).join('')}</div></div>
     </div>
     ${far ? `<div class="info warn">📏 ${esc(farText(far))}</div>` : ''}
-    <div class="k2"><div class="mt">${packOf(a).map(esc).join(' · ')}${devHint(a)}${a.note && !o ? `<i>Notiz: ${esc(a.note)}</i>` : ''}${!to && !o && KTX.length && !a.mailSent ? '<i class="w">Mailadresse des Kachelofenbauers fehlt – unter „Mehr“ eintragen</i>' : ''}</div>
+    <div class="k2"><div class="mt">${MITN(packOf(a))}${devHint(a)}${a.note && !o ? `<i>Notiz: ${esc(a.note)}</i>` : ''}${!to && !o && KTX.length && !a.mailSent ? '<i class="w">Mailadresse des Kachelofenbauers fehlt – unter „Details“ eintragen</i>' : ''}</div>
       <div class="acts">
         <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id).replace('📋 ', '')}</button>
-        ${a.address ? `<button class="btn sm" data-act="route-prev" data-id="${a.id}" title="Route vom vorherigen Termin hierher">Von Termin</button>` : ''}
-        <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="${to ? 'Geht an ' + esc(to) + '. ' : ''}Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">Terminbestätigung</button>
-        <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Mehr ▾'}</button>
+        ${a.address ? `<button class="btn sm" data-act="route-prev" data-id="${a.id}" title="Route vom vorherigen Termin hierher">Route hierher</button>` : ''}
+        <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="${to ? 'Geht an ' + esc(to) + '. ' : ''}Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">Bestätigung mailen</button>
+        <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button>
       </div></div>
     ${o ? `<div class="det">
       <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
