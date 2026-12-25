@@ -89,7 +89,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 .mailchk{margin-top:6px;font-size:16px;color:var(--wtx);background:var(--wbg);border:1px solid var(--wbd);border-radius:8px;padding:8px 10px}:root .mailchk button{margin-left:8px;font-size:15px;padding:5px 10px}
 .lead{font-size:16px;margin:2px 0 4px}.hint4{font-size:13px;color:var(--mut);margin-top:8px}.gutt{display:block;font-weight:700;color:var(--gtx);margin-bottom:8px}#sigbox{max-width:420px}#sigbox .sig{pointer-events:none}.foot4{padding:0 20px 18px}
 @media(max-width:620px){.tabs,.part{margin-left:8px;margin-right:8px}.tabs{gap:6px}.part{padding:4px 12px 20px}:root .tabs .tab{padding:10px;gap:9px}.tab b{font-size:16px}.tab small{font-size:12px}.sn{width:32px;height:32px;font-size:16px}.art4{grid-template-columns:1fr 1fr}.kd{flex-wrap:wrap}.nav4{padding:10px 8px;gap:8px}.ein{grid-template-columns:1fr}.foot4{padding:0 8px 16px}.hd{padding:14px}}
-.part .paar .row>span{display:flex!important;align-items:center;gap:8px;min-height:37px}/* Uhrzeit: das Symbol des Browsers hält die Tab-Taste auf, darum ein eigenes ohne Tab */
+.part .row.ger{margin-top:26px!important}.part .row.ger>span{display:flex!important;align-items:center;gap:12px;font-size:18px!important;font-weight:700;color:var(--ink);padding-bottom:10px!important}/* Uhrzeit: das Symbol des Browsers hält die Tab-Taste auf, darum ein eigenes ohne Tab */
 .uz{position:relative;flex:1;min-width:0}.uz input::-webkit-calendar-picker-indicator{display:none}.part .uz input{padding-right:48px}:root .part .uz button{position:absolute;right:4px;top:4px;width:40px;height:40px;padding:0;background:none;border:0;font-size:20px;line-height:1;filter:grayscale(1)}
 #tsuch,#nsuch{margin-bottom:10px}.tl{border:1.5px solid var(--ln);border-radius:8px;max-height:340px;overflow:auto;margin:-4px 0 12px;background:var(--card)}
 :root .tl button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-bottom:1px solid #8884;border-radius:0;padding:12px 14px;font-weight:400;font-size:17px}:root .tl button:hover,:root .tl button:focus-visible{background:#8883}.part .tl button span{color:var(--ink);font-size:17px;padding:0}.tl small{flex:none;font-size:14px;color:var(--mut)}.tl p{margin:0;padding:10px 14px;font-size:15px;color:var(--mut)}
@@ -109,10 +109,9 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="tabs" role="tablist"><button type="button" class="tab on" id="tab1" role="tab"><span class="sn">1</span><span><b>Beim Kunden</b><small></small></span></button><button type="button" class="tab" id="tab2" role="tab"><span class="sn">2</span><span><b>Für den Innendienst</b><small></small></span></button></div>
 <section class="part" id="part1">
 <div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
-<div class="sec">Kunde und Gerät</div>
+<div class="sec">Kunde</div>
 <div class="kd"><div><small id="kd0" hidden></small><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn" title="Adresse, Ofenbaubetrieb und Ausführung ändern">✎ Bearbeiten</button></div>
-<div class="cols paar" style="margin-top:14px"><div><div class="row"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"><div id="mailchk" class="mailchk" role="status" hidden></div></div></div>
-<div><div class="row"><span>Gerät (Typbezeichnung)</span><input type="text" id="typ" placeholder="z. B. UKA 37/75/37/57"></div></div></div>
+<div class="row" style="margin-top:14px"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"><div id="mailchk" class="mailchk" role="status" hidden></div></div>
 <div id="kfields" hidden>
 <div class="cols">
 <div><div class="sec">Endkundenadresse</div>
@@ -133,6 +132,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 </div>
 <div class="sec">Art des Einsatzes</div>
 <div class="art4" id="art"><label><input type="checkbox" value="Garantie"><span>Garantie</span></label><label><input type="checkbox" value="Kulanz"><span>Kulanz</span></label><label><input type="checkbox" value="bezahlter Service"><span>bezahlter Service</span></label><label><input type="checkbox" value="Transportschaden"><span>Transportschaden</span></label></div>
+<div class="row ger"><span>Gerät (Typbezeichnung)</span><input type="text" id="typ" aria-label="Gerät (Typbezeichnung)" placeholder="z. B. UKA 37/75/37/57"></div>
 <div id="hosbar" hidden style="margin:16px 0 4px;padding:12px 14px;border:2px solid #f0a73a;border-radius:8px"><div id="hosbtns" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div><div id="hosmsg" role="status" style="font-size:14px;margin-top:8px" hidden></div></div>
 <div class="sec">Uhrzeit von / bis</div>
 <div style="display:flex;gap:10px"><span class="uz"><input type="time" id="t1" aria-label="von"><button type="button" tabindex="-1" data-uz="t1" title="Uhrzeit auswählen" aria-label="Uhrzeit von auswählen">🕐</button></span><span class="uz"><input type="time" id="t2" aria-label="bis"><button type="button" tabindex="-1" data-uz="t2" title="Uhrzeit auswählen" aria-label="Uhrzeit bis auswählen">🕐</button></span></div>
