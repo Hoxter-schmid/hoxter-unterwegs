@@ -202,7 +202,7 @@
     const doAfter = async () => {
       updDir(); dirH = ROOT; whoAmI();
       try { await linkFolder(); } catch (e) {}
-      try { await autoFile(true); } catch (e) {}
+      try { await auftragZu(); await autoFile(true); } catch (e) {}
       HXArtikel.sync(G);   // Artikelliste für die Teile-Auswahl
       try { window.hxFotoRefresh(true); } catch (e) {}
       setTimeout(() => { if (G.tokenOk() && navigator.onLine) listBoegen().catch(() => {}); }, 8000);   // Liste „Bogen öffnen“ still vorbereiten
@@ -228,7 +228,7 @@
     G.loadGis().catch(() => {});
     if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
     updDir();
-    if (G.tokenOk() && navigator.onLine) { HXArtikel.sync(G); whoAmI(); }
+    if (G.tokenOk() && navigator.onLine) { HXArtikel.sync(G); whoAmI(); setTimeout(() => auftragZu(), 400); }
     if (G.tokenOk()) setTimeout(() => { if (G.tokenOk() && navigator.onLine && dirH) listBoegen().catch(() => {}); }, 8000);
     if (!G.tokenOk()) st(G.on ? 'Die Google-Anmeldung ist abgelaufen. Oben „Mit Google Drive verbinden“ tippen – bis dahin bleibt alles auf diesem Gerät.' : 'Einmal oben „Mit Google Drive verbinden“ tippen, dann speichert der Bogen automatisch.');
   };

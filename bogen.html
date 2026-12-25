@@ -108,7 +108,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <section class="part" id="part1">
 <div id="fallbox" hidden><div class="sec">Fall aus der Liste einfügen</div><div class="lead">Zeile aus deiner Liste mit Typ, Grund, Service-Fall, Name, Straße, PLZ Ort, Tel.</div><textarea id="fallin" aria-label="Fall einfügen" style="min-height:80px"></textarea><div style="display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn small" id="fallok" type="button">Fall übernehmen</button><span id="fallst" style="font-size:15px"></span></div></div>
 <div class="sec">Kunde und Gerät</div>
-<div class="kd"><div><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn" title="Adresse, Ofenbaubetrieb und Gerät ändern">✎ Bearbeiten</button></div>
+<div class="kd"><div><small id="kd0" hidden></small><b id="kd1"></b><small id="kd2"></small><small id="kd3"></small></div><button type="button" class="btn sec2" id="kbtn" title="Adresse, Ofenbaubetrieb und Gerät ändern">✎ Bearbeiten</button></div>
 <div class="row" style="margin-top:14px"><span>E-Mail Kunde (für das PDF)</span><input type="email" id="ek_mail" autocomplete="email" inputmode="email" placeholder="beim Kunden erfragen"><div id="mailchk" class="mailchk" role="status" hidden></div></div>
 <div id="kfields" hidden>
 <div class="cols">
@@ -195,6 +195,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <script>
 const $=id=>document.getElementById(id), st=m=>{const e=$('st');e.textContent=m;e.style.color='';e.style.fontWeight=''};
 const photos=[];
+var AB={},AT=null;/* Auftrag: letzter gemeinsamer Stand der Kundendaten mit dem Termin, dazu Datum und Uhrzeit */
 /* ---- Zwei Teile (beim Kunden / Innendienst), „Mehr“-Menü und Hinweise, was noch fehlt ---- */
 var UI={tab:1,k:false,rev:0,sr:-1,at:0,ready:false};
 function uiTab(n){UI.tab=n;[1,2].forEach(i=>{$('part'+i).hidden=i!==n;$('tab'+i).classList.toggle('on',i===n);$('tab'+i).setAttribute('aria-selected',String(i===n))});
@@ -215,6 +216,8 @@ function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData
  const seen=new Set(),all=(done?l1:l1.concat(l2)).filter(x=>!seen.has(x[0])&&seen.add(x[0]));
  uiNeed($('todo'),all,done?'✓ Erledigt – Schlussbericht ist raus':'✓ Alles ausgefüllt');if(all.length)$('todo').firstChild.textContent='Noch offen: ';
  uiNeed($('need1'),form,sg?'✓ Alles ausgefüllt':'✓ Alles ausgefüllt, der Kunde kann unterschreiben');uiNeed($('need2'),l2,'✓ Alles da, der Schlussbericht kann raus');
+ {const p=$('planbtn'),z=bogenTermin?'🗓 Zum Termin':'🗓 Zum Planer',k=$('kd0');if(!/^Speichert/.test(p.textContent)){if(p.textContent!==z)p.textContent=z;p.href='planer.html'+(bogenTermin?'#auftrag='+bogenTermin:'')}
+  k.hidden=!(bogenTermin&&AT&&AT.date);if(!k.hidden)k.textContent='Termin: '+new Date(AT.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+(AT.time?', '+AT.time+' Uhr':'')}
  $('kd1').textContent=V('ek_name')||'Noch kein Kunde eingetragen';$('kd2').textContent=[[V('ek_str'),V('ek_plz')].filter(Boolean).join(', '),V('ek_tel')].filter(Boolean).join(' · ');
  const a=getArts(),k3=$('kd3');k3.textContent=[V('typ'),a.join(', '),V('ob_name')].filter(Boolean).join(' · ');if(!a.length&&V('ek_name')){const f=document.createElement('span');f.className='f';f.textContent=(k3.textContent?' · ':'')+'Garantie, Kulanz …?';k3.append(f)}
  $('tok').textContent=V('ek_mail')||'noch keine E-Mail-Adresse';$('tokbtn').textContent=V('ek_mail')?'Ändern':'Eintragen';$('toi').textContent=[V('iname'),V('imail')].filter(Boolean).join(', ');
@@ -362,13 +365,33 @@ async function dropOld(){if(pendingOld&&dirH&&pendingOld!==bogenFile){try{const 
 function adopt(name,fid){pin={n:fid?name:'',id:fid||''};moved=null;sigCleared='';bogenFile=name;bogenLocked=true;const m=/^(\d{4}-\d{2}-\d{2})/.exec(name);bogenDate=m?m[1]:'';lastJson='';lastNameWritten=name;pendingOld=''}
 function pdfBase(){return (bogenFile||computeName()).replace(/\.json$/i,'')}
 async function autoFile(force,lock){if(!dirH)return;if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))return;
- try{const nm=await reserveName(!!lock);if(nm!==bogenFile)return;const rv=UI.rev,j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force){UI.sr=rv;uiSaved();return}
-  if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;UI.sr=rv;uiSaved();await dropOld();termStatus()}}catch(e){}}
+ try{const nm=await reserveName(!!lock);if(nm!==bogenFile)return;const rv=UI.rev,j=JSON.stringify(snapshot());if(j===lastJson&&nm===lastNameWritten&&!force){UI.sr=rv;uiSaved();if(aufOffen)termP=termStatus();return}
+  if(await writeFile('Bogen-Dateien',nm,new Blob([j],{type:'application/json'}),false)){lastJson=j;lastNameWritten=nm;UI.sr=rv;uiSaved();await dropOld();termP=termStatus()}}catch(e){}}
 /* Stand des Bogens auch in die Datei des Auftrags schreiben, nur wenn sich etwas geändert hat */
-let aufLast='';
-async function aufRec(tid,rec){const {at,...r}=rec,k=tid+JSON.stringify(r);if(k===aufLast||!window.HXG||!HXG.tokenOk())return;
- try{if(await HXAuftrag.aendern(HXG,String(tid),d=>{if(d.bogen&&(d.bogen.at||0)>at)return false;d.bogen=rec}))aufLast=k}catch(e){console.warn('Auftrag',e)}}
-async function termStatus(){if(!bogenTermin)return;return termRec(bogenTermin,{file:bogenFile,status:bogenStatus,name:$('ek_name').value.trim(),at:Date.now()})}
+let aufLast='',aufOffen=false,termP=null;
+/* Planer und Bogen sind ein Auftrag: Name, Adresse, Telefon, E-Mail und Gerät gibt es nur einmal.
+   AB = Stand, auf dem beide zuletzt gleich waren. Wer davon abweicht, hat geändert; die andere Seite zieht nach. */
+const AFN={ek_name:'Name',ek_str:'Straße',ek_plz:'Ort',ek_tel:'Telefon',ek_mail:'E-Mail',typ:'Gerät'},AF=Object.keys(AFN);
+const abNow=()=>{const o={};AF.forEach(k=>{o[k]=$(k).value.trim()});return o};
+const abTermin=t=>{const f=fromTermin(t),o={};AF.forEach(k=>{o[k]=(f[k]||'').trim()});return o};
+/* Termin → Bogen. Nach der Unterschrift bleibt der Bogen, wie der Kunde ihn unterschrieben hat */
+function abUeber(t){if(!t)return;AT={date:t.date||'',time:t.time||''};const T=abTermin(t),N=abNow(),neu=[],fest=!!sigData()||bogenStatus==='erledigt';
+ AF.forEach(k=>{if(!T[k])return;if(N[k]===T[k]){AB[k]=T[k];return}if(AB[k]!=null&&T[k]!==AB[k]&&N[k]===AB[k]&&!fest){$(k).value=T[k];AB[k]=T[k];neu.push(AFN[k])}});
+ if(neu.length){upMaps();refreshMore();queueSave();st('Aus dem Termin übernommen: '+neu.join(', '))}uiUpd()}
+async function auftragZu(t){const id=bogenTermin;if(!id)return;if(t){abUeber(t);return}if(!window.HXG||!HXG.tokenOk())return;
+ try{const d=await HXAuftrag.holen(HXG,String(id));if(d&&d.termin&&!d.geloescht&&bogenTermin===id)abUeber(d.termin)}catch(e){console.warn('Auftrag',e)}}
+/* Bogen → Termin, zusammen mit dem Stand des Bogens. Termine des Kollegen bleiben unverändert */
+async function aufRec(tid,rec){const {at,...r}=rec,N=abNow(),hier=String(tid)===String(bogenTermin),dif=hier?AF.filter(k=>AB[k]!=null&&N[k]&&N[k]!==AB[k]):[],k=tid+JSON.stringify([r,dif.map(x=>N[x])]);
+ if(k===aufLast)return;aufOffen=true;if(!window.HXG||!HXG.tokenOk())return;const B=Object.assign({},AB),war=[];let mein=false;
+ try{await HXAuftrag.aendern(HXG,String(tid),d=>{let w=false;if(!d.bogen||(d.bogen.at||0)<=at){d.bogen=rec;w=true}
+   const t=d.termin;mein=!!t&&HXTeam.owner(t)===HXTeam.stored().id;
+   if(mein&&dif.length){const T=abTermin(t),x=dif.filter(k=>T[k]!==N[k]);x.forEach(k=>{if(T[k]&&T[k]!==B[k])war.push(AFN[k]+' „'+T[k]+'“')});
+    if(x.includes('ek_name'))t.customer=N.ek_name;if(x.includes('ek_str')||x.includes('ek_plz'))t.address=[N.ek_str,N.ek_plz].filter(Boolean).join(', ');if(x.includes('ek_tel'))t.phone=N.ek_tel;if(x.includes('ek_mail'))t.email=N.ek_mail;
+    if(x.includes('typ'))t.device=B.typ&&String(t.device||'').includes(B.typ)?t.device.replace(B.typ,()=>N.typ):N.typ;if(x.length)w=true}
+   return w?undefined:false});
+  aufLast=k;aufOffen=false;if(mein&&dif.length&&String(tid)===String(bogenTermin)){dif.forEach(k=>{AB[k]=N[k]});queueSave()}
+  if(war.length)st('Im Termin stand etwas anderes: '+war.join(', ')+'. Jetzt gilt die Angabe aus dem Bogen.')}catch(e){console.warn('Auftrag',e)}}
+async function termStatus(){if(!bogenTermin)return;const m=$('mat').value.trim().slice(0,600);return termRec(bogenTermin,{file:bogenFile,status:bogenStatus,name:$('ek_name').value.trim(),...(sigData()?{sig:1}:{}),...(m?{mat:m}:{}),at:Date.now()})}
 async function termRec(tid,rec){try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');m[tid]=rec;localStorage.setItem('hx_termin_status',JSON.stringify(m))}catch(e){}if(dirH){try{if(!(await dirPerm(dirH,false)))return;await aufRec(tid,rec);let m={};try{m=JSON.parse(await (await (await dirH.getFileHandle('bogen_status.json')).getFile()).text())||{}}catch(e){}m[tid]=rec;await writeFile(null,'bogen_status.json',new Blob([JSON.stringify(m)],{type:'application/json'}),false)}catch(e){}}}
 function queueFile(){clearTimeout(fT);fT=setTimeout(autoFile,4000)}
 function listsObj(){const o={};LK.forEach(k=>{if(reg[k])o[k]=reg[k].get()});return o}
@@ -615,15 +638,15 @@ const within=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(r,ms))]);
 async function leaveTo(a){if(goBusy)return;goBusy=true;const t=a.textContent;a.dataset.t=t;a.textContent='Speichert …';
  dPend=false;clearTimeout(dT);saveDraft();clearTimeout(fT);
  try{await within(idbSet('draft',{at:draftAt,bf:bogenFile,termin:bogenTermin,photos:photos.slice()}),3000)}catch(x){}
- try{await within(autoFile(),5000)}catch(x){}
+ try{await within(autoFile(),5000);await within(termP,3000)}catch(x){}
  saveDraft();clearTimeout(fT);
  try{sessionStorage.setItem('hx_unsync',JSON.stringify(snapshot())===lastJson?'0':'1');sessionStorage.setItem('hx_scroll',String(window.scrollY))}catch(x){}
  location.href=a.getAttribute('href')}
 document.querySelectorAll('a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();leaveTo(a)});
 window.addEventListener('pageshow',()=>{goBusy=false;document.querySelectorAll('a[data-go]').forEach(a=>{if(a.dataset.t)a.textContent=a.dataset.t})});
 document.addEventListener('input',queueSave);document.addEventListener('change',queueSave);
-function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);const tp=tpNow();return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,...(Object.keys(tp).length?{teile:tp}:{}),f,art:getArts(),sig:sigData(),photos}}
-function applyDraft(d){TP=Object.assign({},d.teile);setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';if(d.sig)sigLoad(d.sig,queueSave);ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
+function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);const tp=tpNow();return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,...(Object.keys(tp).length?{teile:tp}:{}),f,art:getArts(),sig:sigData(),photos,...(Object.keys(AB).length?{ab:AB}:{})}}
+function applyDraft(d){TP=Object.assign({},d.teile);AB=Object.assign({},d.ab);AT=null;setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';if(d.sig)sigLoad(d.sig,queueSave);ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
 async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;if(dirH&&await dirPerm(dirH,true)){try{start=await dirH.getDirectoryHandle(sub||'Bogen-Dateien')}catch(e){start=dirH}}
   const [h]=await showOpenFilePicker({types:[{description:'Bogen',accept:{'application/json':['.json']}}],...(start?{startIn:start}:{})});const f=await h.getFile();
   try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -659,12 +682,12 @@ function renderOList(){const q=$('osearch').value.trim().toLowerCase(),b=$('olis
   const l=document.createElement('div');l.style.flex='1';const t1=document.createElement('b'),t2=document.createElement('div');t1.textContent=x.name||x.n;t2.style.cssText='font-size:13px;color:#777';t2.textContent=date+(x.firma?' · '+x.firma:'')+' · '+x.n+(x.sig?' · ✍ unterschrieben':'')+(isOpen(x)?' · gerade geöffnet':'');l.append(t1,t2);
   const bd=document.createElement('span');bd.textContent=x.status==='erledigt'?'✓ erledigt':'○ offen';bd.style.cssText='font-size:13px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap;'+(x.status==='erledigt'?'background:#dff3e3;color:#1b7a2f':'background:#fdeacc;color:#8a5200');
   bd.title='Klicken: Status wechseln (offen ↔ erledigt)';bd.style.cursor='pointer';
-  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;x.keep=true;if(isOpen(x)){sigSeen='';bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
+  bd.onclick=async e=>{e.stopPropagation();try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');const ns=x.status==='erledigt'?'offen':'erledigt';d.status=ns;const w=await x.h.createWritable();await w.write(JSON.stringify(d));await w.close();x.status=ns;x.keep=true;if(isOpen(x)){sigSeen='';bogenStatus=ns;updStatus()}if(d.termin)termRec(d.termin,{file:x.n,status:ns,name:(d.f&&d.f.ek_name||'').trim(),...(d.sig?{sig:1}:{}),...(d.f&&d.f.mat?{mat:d.f.mat.trim().slice(0,600)}:{}),at:Date.now()});renderOList()}catch(err){st('Status konnte nicht geändert werden.')}};
   const armed=oDelArm===x;
   const del=oBtn(armed?'Wirklich löschen? Nochmal tippen':'🗑',armed?'background:#e03131;border:1px solid #e03131;color:#fff':'background:transparent;border:1px solid #d0d0d0;color:#c92a2a');
   del.title='Bogen löschen (kommt in den Ordner „Papierkorb“, Rückgängig möglich)';
   del.onclick=e=>{e.stopPropagation();if(oDelArm!==x){oDelArm=x;clearTimeout(oDelT);oDelT=setTimeout(()=>{oDelArm='';renderOList()},4000);renderOList();return}clearTimeout(oDelT);oDelArm='';oDelete(x)};
-  r.onclick=async()=>{t2.textContent='Wird geöffnet …';try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n,x.h._fid);oClosePanel();st('Bogen geladen: '+x.n)}catch(e){t2.textContent='Konnte nicht geöffnet werden. Bitte nochmal tippen.';st('Die Datei konnte nicht gelesen werden.')}};
+  r.onclick=async()=>{t2.textContent='Wird geöffnet …';try{const f=await x.h.getFile(),d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(x.n,x.h._fid);oClosePanel();st('Bogen geladen: '+x.n);auftragZu()}catch(e){t2.textContent='Konnte nicht geöffnet werden. Bitte nochmal tippen.';st('Die Datei konnte nicht gelesen werden.')}};
   r.append(l,bd,del);b.append(r)});more()}
 async function oUniqueName(dir,n){let nm=n,i=2;for(;;){try{await dir.getFileHandle(nm);nm=n.replace(/(\.json)?$/i,' ('+(i++)+')$1')}catch(e){return nm}}}
 async function oTermDrop(tid,file){if(!tid)return null;let old=null;try{const m=JSON.parse(localStorage.getItem('hx_termin_status')||'{}');old=m[tid]||null}catch(e){}
@@ -691,7 +714,7 @@ $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
 $('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
 $('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
 let curCase='',faelle={};
-function blank(){TP={};DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
+function blank(){TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
 function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
 function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
 window.addEventListener('hashchange',tryHash);
@@ -792,14 +815,14 @@ mkMore(['farbe','anbau']);
 document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
- TP={};DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';
+ TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';
  document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();uiLoaded();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
  /* eigener Entwurf dieses Fensters; derselbe Bogen aus einem anderen Fenster nur, wenn er neuer ist */
  const d=ds&&dl&&dl.at>ds.at&&dl.bf&&dl.bf===ds.bf&&dl.termin===ds.termin?dl:ds||dl;
  if(d&&d.np)photosBack=idbGet('draft').then(x=>{if(x&&x.photos&&(x.at===d.at||(x.bf===d.bf&&x.termin===d.termin))){photos.unshift(...x.photos);drawThumbs()}else st('Achtung: Die Fotos dieses Bogens konnten nicht wiederhergestellt werden. Bitte den Bogen über „Bogen öffnen“ neu laden.')}).catch(()=>{});
- if(d){TP=Object.assign({},d.teile);setVids(d.vid);curCase=d.case||'';bogenTermin=d.termin||'';bogenFile=d.bf||'';bogenLocked=!!d.bl;bogenDate=d.bd||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();if(d.bi&&d.bf)pin={n:d.bf,id:d.bi};if(d.sig)sigLoad(d.sig);upMaps()}}catch(e){}
+ if(d){TP=Object.assign({},d.teile);AB=Object.assign({},d.ab);AT=null;setVids(d.vid);curCase=d.case||'';bogenTermin=d.termin||'';bogenFile=d.bf||'';bogenLocked=!!d.bl;bogenDate=d.bd||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();if(d.bi&&d.bf)pin={n:d.bf,id:d.bi};if(d.sig)sigLoad(d.sig);upMaps()}}catch(e){}
 function fixDate(s){return s.replace(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g,(m,d,mo,y)=>d.padStart(2,'0')+'.'+mo.padStart(2,'0')+'.'+y)}
 $('ort').value=fixDate($('ort').value);
 refreshMore();
@@ -871,14 +894,14 @@ function startFromTermin(t){
  setArts(o.art);
  Object.keys(o).forEach(k=>{if(k!=='art'&&o[k]&&$(k)){$(k).value=o[k];$(k).dispatchEvent(new Event('input',{bubbles:true}))}});
  upMaps();upOrt();queueSave();refreshMore();
- bogenTermin=String(t.id||'');if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)){$('tdat').value=t.date}
+ bogenTermin=String(t.id||'');if(bogenTermin){AB=abTermin(t);AT={date:t.date||'',time:t.time||''}}if(t.date&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)){$('tdat').value=t.date}
  queueSave();autoFile(true);
  uiLoaded();
  st('Bogen aus Tourenplaner-Termin angelegt: '+(o.ek_name||'Kunde'));
  window.scrollTo(0,0);
 }
 async function openExisting(t,h){
- const load=async()=>{const bd=await h.getDirectoryHandle('Bogen-Dateien');const fh=await bd.getFileHandle(t.file),f=await fh.getFile();const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(t.file,fh._fid);bogenTermin=String(t.id||d.termin||'');st('Bogen geladen: '+t.file);window.scrollTo(0,0)};
+ const load=async()=>{const bd=await h.getDirectoryHandle('Bogen-Dateien');const fh=await bd.getFileHandle(t.file),f=await fh.getFile();const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(t.file,fh._fid);bogenTermin=String(t.id||d.termin||'');st('Bogen geladen: '+t.file);auftragZu(t);window.scrollTo(0,0)};
  try{if(await h.queryPermission({mode:'readwrite'})==='granted'){await load();return}}catch(e){startFromTermin(t);return}
  st('Dieser Termin hat schon einen Bogen ('+t.file+'). Bitte einmal irgendwo klicken, um ihn zu öffnen.');
  const once=async()=>{document.removeEventListener('click',once,true);try{if(await h.requestPermission({mode:'readwrite'})==='granted'){dirH=h;try{updDir()}catch(e){}await load()}else startFromTermin(t)}catch(e){startFromTermin(t)}};
@@ -890,7 +913,7 @@ async function handleHash(){
   history.replaceState(null,'',location.pathname+location.search);
   await photosBack;
   const unsync=sessionStorage.getItem('hx_unsync')==='1',filled=!!($('ek_name').value.trim()||$('ek_plz').value.trim());
-  if(filled&&t.id&&String(t.id)===bogenTermin&&(unsync||!t.file)){st('Der Bogen zu diesem Termin ist noch offen.');return}
+  if(filled&&t.id&&String(t.id)===bogenTermin&&(unsync||!t.file)){st('Der Bogen zu diesem Termin ist noch offen.');auftragZu(t);return}
   if(filled&&unsync&&t.file&&!confirm('Der offene Bogen ('+($('ek_name').value.trim()||'ohne Name')+') konnte noch nicht in Google Drive gespeichert werden.\n\nOK = trotzdem den anderen Bogen öffnen, nicht gespeicherte Eingaben gehen verloren.\nAbbrechen = beim offenen Bogen bleiben.'))return;
   if(t.file){let h=null;try{h=await (window.hxDirGet?hxDirGet():idbGet('dir'))}catch(e){}if(h){await openExisting(t,h);return}}
   startFromTermin(t);

@@ -595,7 +595,7 @@ async function pull(force) {
   busy = true;
   try {
     if (force) setSave('load');
-    const neu = await abgleich(!!force); META.err = '';
+    const neu = await abgleich(!!force); META.err = ''; if (ZIEL) setTimeout(zumZiel, 0);
     loadSide(false);
     if (spiegelAlt()) await spiegel();
     cache();
@@ -734,7 +734,7 @@ const KT_FILE = 'Kunden_Kontaktliste_vereinfacht.xlsx';
 let KT = {}; try { KT = JSON.parse(localStorage.getItem('hxp_kt')) || {}; } catch (e) {}
 /* BST = bogen_status.json, META.B = Bogen in der Auftragsdatei. Es gilt je Termin die neuere Angabe. */
 let BST = {}, BOGEN = {}; try { BST = JSON.parse(localStorage.getItem('hxp_bogen')) || {}; } catch (e) {}
-if (BST.v !== 2) BST = Object.assign({}, BST, { _mt: '', v: 2 });
+if (BST.v !== 3) BST = Object.assign({}, BST, { _mt: '', v: 3 });
 function bogenStand() {
   const m = {}, B = META.B || {};
   new Set([...Object.keys(BST), ...Object.keys(B)]).forEach(k => { if (k === '_mt' || k === 'v') return; const x = BST[k], y = B[k], n = !y || (x && (x.at || 0) > (y.at || 0)) ? x : y; if (n && !n.deleted) m[k] = n; });
@@ -819,8 +819,8 @@ async function loadSide(force) {
   try {   // Bogen-Status (vom Reklamationsbogen geschrieben): erledigte Termine fallen aus der Offen-Liste
     const b = (await G.list("name='bogen_status.json' and trashed=false"))[0];
     if (b && b.modifiedTime !== BST._mt) {
-      const d = JSON.parse(await G.readText(b.id)), m = { _mt: b.modifiedTime, v: 2 };
-      Object.keys(d || {}).forEach(k => { if (d[k]) m[k] = { status: d[k].status, file: d[k].file || '', at: d[k].at || 1, ...(d[k].deleted ? { deleted: true } : {}) }; });
+      const d = JSON.parse(await G.readText(b.id)), m = { _mt: b.modifiedTime, v: 3 };
+      Object.keys(d || {}).forEach(k => { if (d[k]) m[k] = { status: d[k].status, file: d[k].file || '', at: d[k].at || 1, ...(d[k].sig ? { sig: 1 } : {}), ...(d[k].mat ? { mat: d[k].mat } : {}), ...(d[k].deleted ? { deleted: true } : {}) }; });
       BST = m; bogenStand(); localStorage.setItem('hxp_bogen', JSON.stringify(BST)); updateOffen();
     }
   } catch (e) { console.warn('Bogen-Status', e); }
@@ -1082,7 +1082,7 @@ function renderOffen() {
   $('#ol-list').innerHTML = !list.length ? '<div class="info">✓ Alles erledigt – zu allen vergangenen Terminen gibt es einen Schlussbericht.</div>' : list.map(a => {
     const wk = weekKeyOfDate(a.date), w = parseWeekKey(wk), head = wk !== lw ? `<div class="ow">KW ${w.kw} / ${w.year}</div>` : ''; lw = wk;
     const b = BOGEN[a.id];
-    return head + `<div class="orow"><div class="t"><span class="src">${esc(fmtLong(a.date))}, ${esc(a.time)}</span><br><b>${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</b>${a.address ? ' · ' + esc(a.address) : ''}<br><span class="src">${b ? 'Bogen angefangen – Schlussbericht fehlt' : 'noch kein Bogen'}</span></div>
+    return head + `<div class="orow"><div class="t"><span class="src">${esc(fmtLong(a.date))}, ${esc(a.time)}</span><br><b>${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</b>${a.address ? ' · ' + esc(a.address) : ''}<br><span class="src">${b ? (b.sig ? 'Unterschrieben' : 'Bogen angefangen') + ' – Schlussbericht fehlt' : 'noch kein Bogen'}</span></div>
       <button class="btn sm" data-act="bogen" data-id="${a.id}">📋 Bogen</button><button class="btn sm" data-act="jump" data-id="${a.id}">Ansehen</button><button class="btn sm" data-act="abhaken" data-id="${a.id}" title="Kein Bogen nötig – aus der Liste nehmen">✓ Abhaken</button></div>`;
   }).join('');
 }
@@ -1203,16 +1203,17 @@ function devCheck() {
 setInterval(() => { const i = $('#f-device'); if (i && i.value !== DEVLAST) devCheck(); }, 400);
 
 /* ---------------- Reklamationsbogen öffnen (mit den Termindaten, vorhandener Bogen wird geladen) ---------------- */
-function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : '📋 Bogen offen'; }
+function bogenLabel(id) { const s = BOGEN[id]; return !s ? '📋 Bogen' : s.status === 'erledigt' ? '📋 Bogen ✓ erledigt' : s.sig ? '📋 Bogen unterschrieben' : '📋 Bogen offen'; }
+// Zeile „Bogen“ unter „Mehr“: was beim Kunden passiert ist
+function bogenZeile(id) {
+  const s = BOGEN[id]; if (!s) return '';
+  return `<span>Bogen</span><div class="meta">${s.status === 'erledigt' ? '✓ erledigt, Schlussbericht ist raus' : s.sig ? 'Unterschrieben, Schlussbericht fehlt noch' : 'Angefangen, Unterschrift fehlt noch'}${s.mat ? '<br>Verbraucht: ' + esc(s.mat.split('\n').map(x => x.trim()).filter(Boolean).join(' · ')) : ''}</div>`;
+}
 function openBogen(a) {
   let loc = {}; try { loc = (JSON.parse(localStorage.getItem('hx_termin_status')) || {})[a.id] || {}; } catch (e) {}   // gerade erst angelegter Bogen
   const p = { file: (BOGEN[a.id] || {}).file || (loc.deleted ? '' : loc.file) || '', id: a.id, dealer: a.dealer || '', bv: a.bv || '', customer: a.customer || '', address: a.address || '', phone: a.phone || '', email: a.email || mailFromText(a.desc), device: a.device || '', issue: a.issue || '', date: a.date || '', time: a.time || '' };
   const b64 = btoa(unescape(encodeURIComponent(JSON.stringify(p)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  // In der installierten App im selben Fenster (ohne URL-Leiste), im Browser als eigener Tab
-  const inApp = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
-  if (inApp || window.name === 'hoxter_bogen') { leaveTo('bogen.html#termin=' + b64); return; }
-  const w = window.open('bogen.html#termin=' + b64, 'hoxter_bogen');
-  if (!w) toast('Das Fenster wurde blockiert. Bitte Pop-ups für diese Seite erlauben.'); else try { w.focus(); } catch (e) {}
+  leaveTo('bogen.html#termin=' + b64);   // Planer und Bogen sind ein Programm: immer im selben Fenster, zurück mit „Zum Termin“
 }
 /* Wechsel zu Start oder Bogen: vorher speichern (höchstens 5 s). Was nicht hochgeladen werden konnte, bleibt auf diesem Gerät und wird nachgeholt */
 let LEAVE = false;
@@ -1290,7 +1291,7 @@ function cardFremd(a) {
     ${o ? `<div class="det"><span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? telHtml(a.phone) : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
       ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
-      ${a.note ? `<span>Interne Notiz</span><div class="meta">${esc(a.note)}</div>` : ''}</div>` : ''}</div>`;
+      ${a.note ? `<span>Interne Notiz</span><div class="meta">${esc(a.note)}</div>` : ''}${bogenZeile(a.id)}</div>` : ''}</div>`;
 }
 function card(a) {
   const o = OPEN.has(a.id), far = farCheck(a.dealer, a.address, mailTarget(a).mail), to = mailTarget(a).mail, dev = [a.device, a.issue].filter(Boolean).join(' · ') || a.desc;
@@ -1316,6 +1317,7 @@ function card(a) {
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
       <span>Interne Notiz</span><div class="note"><input value="${esc(a.note)}" data-f="note" data-id="${a.id}" placeholder="z. B. Hund, Rückrufzeit, Ersatzteil …"></div>
       <span>Material</span>${packHtml(a)}
+      ${bogenZeile(a.id)}
       <span>Mail geht an</span>${mailRowHtml(a)}
       <span>Weiteres</span><div class="acts">
         <button class="btn sm" data-act="edit" data-id="${a.id}">✏️ Bearbeiten</button>
@@ -1732,6 +1734,11 @@ prepKT();
 restoreDraft();
 render();
 calcForm();
+/* Aus dem Bogen mit „Zum Termin“: genau diesen Termin zeigen */
+let ZIEL = 0;
+function zumZiel() { if (ZIEL && ALL.some(a => a.id === ZIEL)) { const z = ZIEL; ZIEL = 0; jumpTo(z); } }
+function zielLesen() { const m = /^#auftrag=(\d+)/.exec(location.hash); if (!m) return; ZIEL = +m[1]; history.replaceState(null, '', location.pathname + location.search); sessionStorage.removeItem('hxp_scroll'); zumZiel(); }
+window.addEventListener('hashchange', zielLesen); zielLesen();
 { const y = +sessionStorage.getItem('hxp_scroll'); sessionStorage.removeItem('hxp_scroll'); if (y) setTimeout(() => window.scrollTo(0, y), 60); if (/(bogen|app).html/.test(document.referrer)) KT.checked = 0; }   // Bogen-Status gleich neu holen
 if (G.on) G.loadGis().catch(() => {});
 // Google-Anmeldung kurz vor Ablauf beim nächsten harmlosen Klick erneuern
