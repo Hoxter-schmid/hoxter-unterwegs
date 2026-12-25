@@ -11,6 +11,8 @@ const HXLager = (() => {
   // Im Lager nur eine Nummer führen (Wunsch 25.12.2026): Steuereinheit HOS AU nur als h03-434.01
   const EINS = { 'h03-434.02': 'h03-434.01' };
   const norm = s => EINS[roh(s)] || roh(s);
+  // Nicht in der Lagerliste zeigen, solange nichts davon da ist (Wunsch 25.12.2026): HOS U Set
+  const WEG = new Set(['h1001642']);
   const seil = bez => /seil/i.test(bez || '');
   const dicht = r => /dicht/i.test(r.gr || '') || /dichtung/i.test(r.bez || '');
   // Gleicher Artikel in anderer Ausführung: h03-434.01 / h03-434.02, h75-1500.00 / h75-1500.v00
@@ -83,7 +85,7 @@ const HXLager = (() => {
       if (rest > 0) nimm(r || sib[0] || neu(e.nr, e.bez, { gr: 'Verbraucht, aber nicht in der Lagerliste' }), rest);
     });
     R.forEach(r => { r.n = r.offen ? null : (r.start || 0) + r.gel + r.kor - r.weg; r.seil = seil(r.bez); r.dicht = dicht(r); });
-    return R;
+    return R.filter(r => !WEG.has(norm(r.nr)) || r.start || r.log.length);
   }
   const paar = n => { const h = Math.abs(n) % 2, g = Math.floor(Math.abs(n) / 2); return (n < 0 ? '−' : '') + (h ? (g || '') + '½' : g) + ' Paar'; };
   const text = (r, n) => r.seil ? paar(n) : String(n).replace('-', '−').replace('.', ',');
