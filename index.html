@@ -77,9 +77,6 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 .sheet h2{margin:0 0 10px;font-size:18px}
 .sheet label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
 .sheet textarea,.sheet input,.sheet select{width:100%;background:#10141a;color:var(--tx);border:1px solid #3b4452;border-radius:10px;padding:10px;font:inherit}
-.mins{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
-.mins button{min-height:42px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-weight:600}
-.mins button.on{background:var(--pr);border-color:var(--pr);color:#fff}
 .stack{display:grid;gap:8px;margin-top:12px}
 .hint{font-size:13px;color:var(--mut);margin-top:8px}
 .info{font-size:13px;color:var(--mut);text-align:center;margin:4px 0 12px}
@@ -154,7 +151,7 @@ const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } ca
 
 let TP  = load('hxu_tp', null);           // Kopie des Tourenplans
 let OV  = load('hxu_ov', {});             // eigene Änderungen je Termin: {status, done, log:[]}
-let SET = load('hxu_set', { tech: '', defCall: 0, msg: '' });
+let SET = load('hxu_set', { tech: '', defCall: 0 });
 let REM = load('hxu_rem', {});            // bereits gezeigte Erinnerungen
 let DAY = todayStr();
 let PACK_OPEN = false, PACK_RANGE = 'tag';   // Packliste: aufgeklappt? Tag oder Woche?
@@ -164,7 +161,6 @@ const STATUS = {
 };
 const RESULT_BTNS = [['confirmed', '✓ Erreicht'], ['mailbox', 'Mailbox'], ['unreached', 'Nicht erreicht'], ['callback', 'Rückruf']];
 const drv = () => (typeof HXD !== 'undefined' ? HXD : null);   // Google-Drive-Teil (drive.js)
-const DEFAULT_MSG ='Guten Tag, hier ist {name} vom HOXTER Service. Ich bin auf dem Weg zu Ihnen und voraussichtlich gegen {zeit} Uhr da. Viele Grüße';
 
 /* ---------------- Auswerten der Termindaten ---------------- */
 const PHONE_G = /(?:\+\d{2,3}[\s\-\/]?(?:\(0\))?\s?\d[\d\s\-\/]{5,}\d|\b0\d{2,5}[\s\-\/]*\d[\d\s\-\/]{3,}\d)/g;
@@ -211,13 +207,6 @@ function callAtOf(a) {
   return { ts: tsAt(a.date, a.time) - cb * 60000, mins: cb };
 }
 function mapsUrl(addr) { return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(addr); }
-function intl(num) {
-  let d = num.replace(/[^\d+]/g, '');
-  if (d.startsWith('+')) return d.slice(1);
-  if (d.startsWith('00')) return d.slice(2);
-  if (d.startsWith('0')) return '49' + d.slice(1);
-  return d;
-}
 /* Techniker: am Handy nur die eigenen Termine (team.js) */
 const team = () => HXTeam.list(TP || {}), ich = () => HXTeam.me(team());
 const apps = () => { if (!TP) return []; const m = ich(); return team().length < 2 ? TP.appointments : TP.appointments.filter(a => HXTeam.owner(a) === m); };
@@ -313,8 +302,7 @@ function card(a, isNext) {
       ${RESULT_BTNS.map(([k, t]) => `<button class="${k} ${st === k ? 'on' : ''}" data-act="status" data-id="${a.id}" data-s="${k}">${t}</button>`).join('')}
     </div>${lastLog ? `<div class="log">${lastLog}</div>` : ''}</div>
     <div class="row2">
-      <button class="btn" data-act="msg" data-id="${a.id}" ${phones.length ? '' : 'disabled'}>💬 Bin unterwegs</button>
-      <button class="btn" data-act="done" data-id="${a.id}">${done ? '↺ Doch offen' : '✓ Erledigt'}</button>
+      <button class="btn" style="grid-column:1/-1" data-act="done" data-id="${a.id}">${done ? '↺ Doch offen' : '✓ Erledigt'}</button>
     </div>
     ${drv() ? (() => { const n = drv().fotoCount(a.id), p = drv().fotoPending(a.id); return `<div class="row2">
       <button class="btn" data-act="foto" data-id="${a.id}">📷 Fotos für den Bogen${n ? ` <small style="opacity:.8">(${n} in Drive)</small>` : ''}</button>
@@ -446,33 +434,6 @@ function findA(id) { return TP && TP.appointments.find(a => String(a.id) === Str
 let toastT;
 function toast(t) { let el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 2600); }
 
-function openMsg(a) {
-  const phones = phonesOf(a); let mins = 20;
-  const build = () => {
-    const eta = new Date(Date.now() + mins * 60000); eta.setMinutes(Math.ceil(eta.getMinutes() / 5) * 5);
-    return (SET.msg || DEFAULT_MSG).replace(/\{name\}/g, techName() || 'Ihr Techniker').replace(/\{zeit\}/g, hm(eta));
-  };
-  const draw = () => {
-    const text = $('#msg-text') ? $('#msg-text').value : build();
-    $('#sheet').innerHTML = `<div class="sheet" data-act="close"><div class="in">
-      <h2>💬 Nachricht an ${esc(a.customer)}</h2>
-      <label>Ankunft in ca. … Minuten</label>
-      <div class="mins">${[10, 15, 20, 30, 45, 60].map(m => `<button class="${m === mins ? 'on' : ''}" data-mins="${m}">${m}</button>`).join('')}</div>
-      <label>Text</label><textarea id="msg-text" rows="4">${esc(text)}</textarea>
-      <div class="stack">${phones.map(p => `
-        <a class="btn" style="background:#163222;border-color:#245a37" target="_blank" rel="noopener" href="https://wa.me/${intl(p.num)}?text=" data-wa>WhatsApp · ${esc(p.num)}</a>
-        <a class="btn" href="sms:${esc(p.num.replace(/[^\d+]/g, ''))}?body=" data-sms>SMS · ${esc(p.num)}</a>`).join('')}
-        <button class="btn" data-act="close">Abbrechen</button></div>
-      <p class="hint">Die Nachricht öffnet sich in WhatsApp bzw. der SMS-App – abschicken tust du dort selbst.</p></div></div>`;
-    $('#sheet').querySelectorAll('[data-mins]').forEach(b => b.onclick = () => { mins = +b.dataset.mins; $('#msg-text').value = build(); draw(); });
-    $('#sheet').querySelectorAll('[data-wa],[data-sms]').forEach(l => l.onclick = () => {
-      const body = encodeURIComponent($('#msg-text').value);
-      l.href = l.href.replace(/(\?text=|\?body=).*$/, '$1' + body);
-      setOV(a.id, {}, 'Unterwegs-Nachricht geöffnet'); setTimeout(closeSheet, 300);
-    });
-  };
-  $('#sheet').innerHTML = ''; draw();
-}
 function closeSheet() { $('#sheet').innerHTML = ''; render(); }
 
 function openSettings() {
@@ -486,12 +447,10 @@ function openSettings() {
       <button class="btn" data-act="notif">🔔 Benachrichtigungen: ${notifState}</button>
     </div>
     ${team().length > 1 ? `<label>Wer bist du?</label><div class="stack">${team().map(t => `<button class="btn${t.id === ich() ? ' pr' : ''}" data-act="ich" data-k="${esc(t.id)}">${t.id === ich() ? '✓ ' : ''}${esc(t.name)}</button>`).join('')}</div>` : ''}
-    <div ${team().length > 1 ? 'hidden' : ''}><label>Dein Name (für Nachrichten an Kunden)</label>
+    <div ${team().length > 1 ? 'hidden' : ''}><label>Dein Name</label>
     <input id="set-tech" value="${esc(SET.tech || techName())}"></div>
     <label>Standard-Erinnerung „vorher anrufen“ (wenn im Termin nichts steht)</label>
     <select id="set-def">${[[0, 'aus'], [15, '15 min vorher'], [30, '30 min vorher'], [45, '45 min vorher'], [60, '1 Stunde vorher']].map(([v, t]) => `<option value="${v}" ${+SET.defCall === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
-    <label>Text „Bin unterwegs“ ({name} = dein Name, {zeit} = Ankunftszeit)</label>
-    <textarea id="set-msg" rows="3">${esc(SET.msg || DEFAULT_MSG)}</textarea>
     <div class="stack">
       <button class="btn" data-act="save-set">Speichern</button>
       <button class="btn" data-act="export">Anruf-Ergebnisse sichern (Datei)</button>
@@ -533,7 +492,6 @@ document.addEventListener('click', async e => {
     case 'drive-off': if (drv() && confirm('Verbindung zu Google Drive trennen?\n\nDer Tourenplan auf dem Handy bleibt, wird aber nicht mehr automatisch aktualisiert.')) drv().disconnect(); break;
     case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
-    case 'msg': if (a) openMsg(a); break;
     case 'foto': if (a && drv()) {
       if (!drv().on) { toast('Für die Fotos zuerst unter ⚙ mit Google Drive verbinden.'); break; }
       let inp = $('#foto-in');
@@ -556,7 +514,7 @@ document.addEventListener('click', async e => {
       { const p = await Notification.requestPermission(); toast(p === 'granted' ? 'Benachrichtigungen sind an.' : 'Benachrichtigungen sind nicht erlaubt.'); openSettings(); }
       break;
     case 'save-set':
-      SET.tech = $('#set-tech').value.trim(); SET.defCall = +$('#set-def').value; SET.msg = $('#set-msg').value.trim() === DEFAULT_MSG ? '' : $('#set-msg').value.trim();
+      SET.tech = $('#set-tech').value.trim(); SET.defCall = +$('#set-def').value;
       store('hxu_set', SET); toast('Gespeichert'); closeSheet(); break;
     case 'export': {
       const b = new Blob([JSON.stringify({ app: 'HOXTER-Unterwegs', exportedAt: Date.now(), changes: OV }, null, 1)], { type: 'application/json' });
