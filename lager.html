@@ -98,10 +98,24 @@ const KURZ = [
 const HART = /^((?:Außen|Innen))(?:glas|scheibe)\s*(Teil vorne )?\s*(\d+\/\d+(?:\/\d+)*\w?)?\s*\(?\s*([\dx ]*\d)?/i;
 // „HAKA 60/50; HAKA 80/50; ECKA 50/35/45“ → „HAKA 60/50 · 80/50, ECKA 50/35/45“
 const geraete = s => { const m = new Map(); String(s || '').split(/[;,\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => { const t = /^([A-Z]+)\s+(.+)$/i.exec(x), a = t ? t[1] : ''; m.set(a, (m.get(a) || []).concat(t ? t[2] : x)); }); return [...m].map(([a, l]) => (a ? a + ' ' : '') + l.join(' · ')).join(', '); };
-const teil = r => (HXTeile.info(r.nr) || {}).k || '';
+/* Innenscheibe ohne eigene Artikelnummer: eigener Eintrag „innen-<Gerät>“, ohne Gerät „innen-zu-<Nummer der Außenscheibe>“ */
+const platz = r => /^innen-/.test(HXLager.norm(r.nr));
+const teil = r => platz(r) ? 'gi' : (HXTeile.info(r.nr) || {}).k || '';
+const innen = r => (teil(r) || (/^innen/i.test(name(r)) ? 'gi' : 'ga')) === 'gi';
+let DAZU = new Map();   // Innenscheiben mit 0, die nicht in der Inventur stehen: nur für die Anzeige, bis jemand „+“ tippt
+const finde = k => R.find(x => HXLager.norm(x.nr) === k) || DAZU.get(k);
+const zeig = r => { const k = HXLager.norm(r.nr); return k.startsWith('innen-zu-') ? k.slice(9) : platz(r) ? r.bez.replace(/^Innenscheibe /, '') : scheibe(r) || k; };   // gleiche Zeile
+function innenDazu() {
+  DAZU = new Map(); const l = R.filter(r => HART.test(name(r)) || /^g[ai]$/.test(teil(r))), da = new Set(l.filter(innen).map(zeig));
+  l.filter(r => !innen(r) && !da.has(zeig(r))).forEach(r => {
+    const g = scheibe(r), erst = String(info(r).ger || '').split(/[;,\n]/)[0].trim(), w = g && HXTeile.wahl().find(x => x.t === 'Innenscheibe ' + erst), nr = w ? w.s.split(' ')[0] : g ? 'innen-' + HXLager.norm(g) : 'innen-zu-' + HXLager.norm(r.nr);
+    DAZU.set(HXLager.norm(nr), { nr, bez: 'Innenscheibe ' + (g || 'zu ' + kurz(r)), gr: '', n: 0, start: 0, gel: 0, kor: 0, weg: 0, log: [] });
+  });
+}
 const name = r => { const b = (HXTeile.info(r.nr) || {}).bez; return b && (/^zinn$/i.test(r.bez) || !r.bez) ? b : r.bez || ''; };
 const bereich = r => BER.findIndex(([, re]) => re.test(name(r)));
 function kurz(r) {
+  if (platz(r)) return r.bez;
   const i = HXTeile.info(r.nr) || {}, g = geraete(i.ger), n = name(r); let m;
   if (r.seil) return g || 'Zugseil, Gerät unbekannt';
   if (/^l[12]$/.test(i.k) && g) return `Schutzleiste ${i.k[1]} ${g}`;
@@ -128,6 +142,9 @@ async function laden() {
       const wem = r => { const a = r.termin && apps.get(String(r.termin)), n = String(r.tech || '').trim().toLowerCase(), t = TEAM.find(x => x.name.trim().toLowerCase() === n); return a ? HXTeam.owner(a) : t ? t.id : HXTeam.T1; };
       // Nur Bögen nach dem Tag der Inventur: alles davor ist schon mitgezählt
       const v = HXLager.verbrauch(HXMat.sum(m.recs.filter(r => r.date > l.start.date && r.date <= heute() && wem(r) === wer))); ent = v.ent; offen = v.offen; bad = m.bad;
+      // Innenscheibe ohne Artikelnummer im Bogen: vom Eintrag „innen-<Gerät>“ abziehen, wenn es das Gerät im Lager gibt
+      const gl = new Map((l.art || []).filter(a => teil(a) === 'ga').flatMap(a => String(info(a).ger || '').split(/[;,\n]/).map(x => [x.trim(), scheibe(a)])));
+      offen = offen.filter(e => { const g = /^innenscheibe/i.test(e.name) && !/keramik/i.test(e.name) && gl.get(HXTeile.geraet(e.name)); if (!g) return true; e.who.forEach(w => ent.push({ nr: 'innen-' + HXLager.norm(g), bez: 'Innenscheibe ' + g, n: w.n, d: w.date, wer: w.name })); return false; });
     }
     if (nr !== LADE) return; if (okz !== OKZ) return laden();   // inzwischen wurde gespeichert: neu lesen
     L = l; ENT = ent; OFFEN = offen; BAD = bad; rechne(); merken(); standOk(); meldung(''); zeigen();
@@ -138,15 +155,15 @@ function merken() { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.no
 function rechne() {
   if (!L || !L.start) { R = []; return; }
   const da = new Set((L.bu || []).map(b => b.id)), neu = WER === ICH ? QUE.filter(b => b.n && !da.has(b.id)).map(({ los, ...b }) => b) : [];
-  R = HXLager.bestand({ ...L, bu: (L.bu || []).concat(neu) }, ENT);
+  R = HXLager.bestand({ ...L, bu: (L.bu || []).concat(neu) }, ENT).filter(r => !platz(r) || r.n); innenDazu();
 }
 /* − und + in der Zeile: Zahl sofort ändern, kurz warten und alles zusammen einmal speichern. Die Zeile bleibt beim Tippen an ihrem Platz. */
 function schritt(k, d) {
   if (!eigen() || !L || L.alt) return; if (!G.tokenOk()) { toast('Bitte zuerst bei Google anmelden.'); return; }
-  const r = R.find(x => HXLager.norm(x.nr) === k); if (!r || r.offen) return; if (d < 0 && r.n + d < 0) d = -Math.max(0, r.n); if (!d) return;
+  const r = finde(k); if (!r || r.offen) return; if (d < 0 && r.n + d < 0) d = -Math.max(0, r.n); if (!d) return;
   let q = QUE.find(b => !b.los && HXLager.norm(b.nr) === k); if (!q) { const g = neueId(); q = { id: g, g, at: Date.now(), d: heute(), art: 'K', nr: r.nr, bez: r.bez, n: 0 }; QUE.push(q); }
   q.n += d; UNDO = UNDO && UNDO.k === k ? { k, d: UNDO.d + d } : { k, d }; rechne(); malen(k); $('#stand').textContent = '… speichert';
-  const x = R.find(y => HXLager.norm(y.nr) === k); if (UNDO.d) toast(`${/^[gs]/.test(teil(r)) && r.seil ? 'Zugseil ' : ''}${kurz(r)}: ${HXLager.text(x, x.n)}`, true); else $('#toast').hidden = true;
+  const x = finde(k); if (UNDO.d) toast(`${/^[gs]/.test(teil(r)) && r.seil ? 'Zugseil ' : ''}${kurz(r)}: ${HXLager.text(x, x.n)}`, true); else $('#toast').hidden = true;
   clearTimeout(qT); qT = setTimeout(flush, 1200);
 }
 async function flush() {
@@ -163,14 +180,14 @@ async function flush() {
   return FLUSH;
 }
 function malen(k) {
-  const r = R.find(x => HXLager.norm(x.nr) === k), e = [...document.querySelectorAll('.r .n')].find(x => x.dataset.n === k); if (!r || !e) return;
+  const r = finde(k), e = [...document.querySelectorAll('.r .n')].find(x => x.dataset.n === k); if (!r || !e) return;
   const m = e.parentNode.querySelector('[data-d="-1"]'); e.outerHTML = zahl(r); if (m) m.disabled = r.n <= 0;
   const b = $('[data-f=leer]'); if (b) b.textContent = `Leer (${R.filter(leer).length})`;
 }
 // Ohne Anmeldung oder Netz: letzter Stand zum Nachsehen
 function alt() {
   let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch (e) {} if (!c || !c.start) { $('#stand').textContent = ''; return; }
-  R = c.R; L = { start: c.start, bu: [], alt: true }; WER = WER || c.wer; $('#stand').textContent = 'Letzter Stand vom ' + new Date(c.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); zeigen();
+  R = c.R; innenDazu(); L = { start: c.start, bu: [], alt: true }; WER = WER || c.wer; $('#stand').textContent = 'Letzter Stand vom ' + new Date(c.at).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); zeigen();
 }
 
 const info = r => HXTeile.info(r.nr) || {};
@@ -184,24 +201,25 @@ function menge(r, was) {
   const k = esc(HXLager.norm(r.nr)), t = esc((was ? was + ' ' : '') + kurz(r)), b = (d, z, x) => `<button class="btn" data-act="schritt" data-k="${k}" data-d="${d}" aria-label="${t} ${x}" ${d < 0 && r.n <= 0 ? 'disabled' : ''}>${z}</button>`, ja = eigen() && !L.alt && !r.offen;
   return `<span class="st">${was ? `<i>${was}</i>` : ''}${ja ? b(-1, '−', 'eins weniger') : ''}${zahl(r)}${ja ? b(1, '+', 'eins mehr') : ''}</span>`;
 }
-const fremd = r => /^(Neu dazu|Verbraucht,)/.test(r.gr) ? 'nicht in der Inventur' : '';
+const fremd = r => !platz(r) && /^(Neu dazu|Verbraucht,)/.test(r.gr) ? 'nicht in der Inventur' : '';
 function zeile(l) {
   const r = l[0], k = esc(l.map(x => HXLager.norm(x.nr)).join('|')), kopf = (t, z) => `<button data-act="auf" data-k="${k}"><span class="m"><b>${esc(t)}</b><small>${esc(z.filter(Boolean).join(' · '))}</small></span></button>`;
   if (!scheibe(r) && !HART.test(name(r))) return `<div class="r">${kopf(kurz(r), [r.seil && 'Zugseil', r.nr, fremd(r)])}${menge(r)}</div>`;
-  const t = x => l.filter(y => (teil(y) || (/^innen/i.test(name(y)) ? 'gi' : 'ga')) === x), a = t('ga'), i = t('gi');
-  return `<div class="r gl">${kopf(scheibe(r) || kurz(r), [...a, ...i].map(x => x.nr).concat(l.map(fremd).find(Boolean) || ''))}${a.map(x => menge(x, 'außen')).join('') || '<span class="st"></span>'}${i.map(x => menge(x, 'innen')).join('') || '<span class="st"></span>'}</div>`;
+  const a = l.filter(y => !innen(y)), i = l.filter(innen);
+  return `<div class="r gl">${kopf(scheibe(r) || kurz(r), [...a, ...i].filter(x => !platz(x)).map(x => x.nr).concat(l.map(fremd).find(Boolean) || ''))}${a.map(x => menge(x, 'außen')).join('') || '<span class="st"></span>'}${i.map(x => menge(x, 'innen')).join('') || '<span class="st"></span>'}</div>`;
 }
 // Außen- und Innenscheibe vom gleichen Gerät stehen in einer Zeile, leere Zeilen am Ende des Bereichs
-const scheibe = r => /^g[ai]$/.test(teil(r)) && info(r).ger ? geraete(info(r).ger) : '';
+const scheibe = r => platz(r) ? (/^innen-zu-/.test(r.nr) ? '' : r.bez.replace(/^Innenscheibe /, '')) : /^g[ai]$/.test(teil(r)) && info(r).ger ? geraete(info(r).ger) : '';
 function zeilen(l) {
-  const m = new Map(); l.forEach(r => { const k = scheibe(r) || HXLager.norm(r.nr); m.set(k, (m.get(k) || []).concat(r)); });
+  const m = new Map(); l.forEach(r => { const k = zeig(r); m.set(k, (m.get(k) || []).concat(r)); });
+  DAZU.forEach(r => { const g = m.get(zeig(r)); if (g) g.push(r); });
   const z = [...m.values()], nix = g => g.every(r => !r.offen && r.n === 0); return z.filter(g => !nix(g)).concat(z.filter(nix)).map(zeile).join('');
 }
 function detail(r, nr) {
   const st = n => HXLager.text(r, n), l = [`Inventur ${tag(L.start.date)}: ${r.start == null ? esc(r.txt || 'nicht gezählt') : st(r.start) + (r.txt ? ' (' + esc(r.txt) + ')' : '')}`];
   r.log.forEach(e => l.push(e.art === 'L' ? `${tag(e.d)}: +${st(e.n)} geliefert${e.ls ? ' (Lieferschein ' + esc(e.ls) + ')' : ''}` : e.art === 'K' ? `${tag(e.d)}: von Hand geändert (${e.n > 0 ? '+' : ''}${st(e.n)})` : `${tag(e.d)}: −${st(e.n)} ${esc(e.wer || 'Bogen')}`));
   const t = r.seil && !/^Zugseil/.test(kurz(r)) ? 'Zugseil ' + kurz(r) : scheibe(r) ? (teil(r) === 'ga' ? 'Außen' : 'Innen') + 'scheibe ' + scheibe(r) : kurz(r);
-  return `<h2 ${nr ? 'style="margin-top:26px"' : ''}>${esc(t)}</h2><p class="mut">${esc([r.nr, name(r) !== t && name(r), r.bez !== name(r) && r.bez !== t && r.bez].filter(Boolean).join(' · '))}</p><div class="d">${l.map(x => `<p>${x}</p>`).join('')}${eigen() && !L.alt ? `<div class="bar" style="margin:12px 0 0"><label for="kn${nr || ''}">Richtig ist${r.seil ? ' (Paar)' : ''}:</label><input id="kn${nr || ''}" class="kn" inputmode="decimal" style="flex:0 0 110px" value="${r.offen ? '' : r.seil ? String(r.n / 2).replace('.', ',') : r.n}"><button class="btn" data-act="kor" data-k="${esc(HXLager.norm(r.nr))}">Speichern</button></div>` : ''}</div>`;
+  return `<h2 ${nr ? 'style="margin-top:26px"' : ''}>${esc(t)}</h2><p class="mut">${esc([platz(r) ? 'ohne Artikelnummer' : r.nr, name(r) !== t && name(r), r.bez !== name(r) && r.bez !== t && r.bez].filter(Boolean).join(' · '))}</p><div class="d">${l.map(x => `<p>${x}</p>`).join('')}${eigen() && !L.alt ? `<div class="bar" style="margin:12px 0 0"><label for="kn${nr || ''}">Richtig ist${r.seil ? ' (Paar)' : ''}:</label><input id="kn${nr || ''}" class="kn" inputmode="decimal" style="flex:0 0 110px" value="${r.offen ? '' : r.seil ? String(r.n / 2).replace('.', ',') : r.n}"><button class="btn" data-act="kor" data-k="${esc(HXLager.norm(r.nr))}">Speichern</button></div>` : ''}</div>`;
 }
 function zeigen() {
   const ok = !!(L && L.start), a = document.activeElement, fo = a && a.id === 'such' ? a.selectionStart : -1; $('#b-lief').hidden = !ok || L.alt || !eigen(); $('#b-inv').hidden = !eigen() || !!(L && L.alt) || !DIR;
@@ -270,7 +288,7 @@ function liefOk() {
   speichern(alt => { l.forEach((p, i) => { const r = da.get(HXLager.norm(p.nr)); alt.bu.push({ id: g + i, g, at: Date.now(), d: heute(), art: 'L', nr: r ? r.nr : p.nr, bez: (r && r.bez) || (HXTeile.info(p.nr) || {}).bez || p.bez, n: p.n, ls }); }); return alt; }, `✓ ${l.length} Artikel eingebucht`);
 }
 function korrektur(k, el) {
-  const r = R.find(x => HXLager.norm(x.nr) === k), v = el.parentNode.querySelector('.kn').value.trim().replace(',', '.').replace('−', '-'); if (!r) return; if (!/^-?\d+(\.\d+)?$/.test(v)) { toast('Bitte eine Zahl eintragen.'); return; }
+  const r = finde(k), v = el.parentNode.querySelector('.kn').value.trim().replace(',', '.').replace('−', '-'); if (!r) return; if (!/^-?\d+(\.\d+)?$/.test(v)) { toast('Bitte eine Zahl eintragen.'); return; }
   const n = +v * (r.seil ? 2 : 1) - ((r.start || 0) + r.gel + r.kor - r.weg); if (!n && !r.offen) { toast('Der Bestand ist schon so eingetragen.'); return; }
   speichern(alt => { const g = neueId(); alt.bu.push({ id: g, g, at: Date.now(), d: heute(), art: 'K', nr: r.nr, bez: r.bez, n }); return alt; }, '✓ Bestand geändert');
 }
@@ -279,8 +297,8 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
   if (a === 'login') { try { await G.login(); laden(); } catch (x) { toast(x.message); } }
   else if (a === 'neu') laden();
-  else if (a === 'auf') { const l = el.dataset.k.split('|').map(k => R.find(x => HXLager.norm(x.nr) === k)).filter(Boolean); if (l.length) fenster(l.map(detail).join('') + '<div class="bar" style="margin:22px 0 0"><button class="btn" data-act="zu">Schließen</button></div>'); }
-  else if (a === 'schritt') { const k = el.dataset.k, r = R.find(x => HXLager.norm(x.nr) === k); if (r) schritt(k, +el.dataset.d * (r.seil ? 2 : 1)); }
+  else if (a === 'auf') { const l = el.dataset.k.split('|').map(finde).filter(Boolean); if (l.length) fenster(l.map(detail).join('') + '<div class="bar" style="margin:22px 0 0"><button class="btn" data-act="zu">Schließen</button></div>'); }
+  else if (a === 'schritt') { const k = el.dataset.k, r = finde(k); if (r) schritt(k, +el.dataset.d * (r.seil ? 2 : 1)); }
   else if (a === 'undo') { const u = UNDO; if (u) { UNDO = { k: u.k, d: u.d }; schritt(u.k, -u.d); } }
   else if (a === 'hin') { const h = $('#b' + el.dataset.i); if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - oben() - $('.sprung').offsetHeight - 12); }
   else if (a === 'filt') { FILT = el.dataset.f; zeigen(); }
