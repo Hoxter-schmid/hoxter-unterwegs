@@ -26,6 +26,9 @@ input,textarea,select{font:inherit;color:var(--tx);background:#12161b;border:1px
 .r>button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:14px;align-items:center;padding:10px 14px;cursor:pointer}
 .r>button:focus-visible{outline:2px solid #fff;border-radius:10px}
 .r .m{flex:1;min-width:0;overflow-wrap:anywhere}.r small{display:block;color:var(--mut);font-size:15px}
+.g{all:unset;box-sizing:border-box;width:100%;display:flex;gap:14px;align-items:center;padding:14px;margin-bottom:8px;cursor:pointer;background:var(--card);border:1px solid var(--bd);border-radius:10px;font-size:19px;font-weight:600}
+.g:hover{background:#222932}.g:focus-visible{outline:2px solid #fff}.g .m{flex:1;min-width:0;overflow-wrap:anywhere}.g small{color:var(--mut);font-size:16px;font-weight:400;text-align:right}.g[aria-expanded=true]{background:#2a323d;margin-top:14px}
+.gi{margin:0 0 20px 14px}
 .r .n{min-width:96px;text-align:right;font-size:21px;font-weight:700}.r .n.z{color:var(--mut)}.r .n.neg{color:var(--bad)}.r .n.q{font-size:15px;font-weight:400;color:var(--warn)}
 .d{border-top:1px solid var(--bd);padding:12px 14px}.d p{margin:0 0 8px}
 .sheet{position:fixed;inset:0;background:#000a;z-index:20;overflow:auto;padding:24px 12px}.in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px}
@@ -60,6 +63,7 @@ const heute = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const tag = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '';
 const KEY = 'hxl_cache';
 let DIR = '', TEAM = [], ICH = '', WER = '', L = null, R = [], OFFEN = [], BAD = 0, AUF = '', FILT = 'alle', SUCH = '', LADE = 0, INV = null, POS = null, BUSY = false;
+const GAUF = new Set();   // aufgeklappte Gruppen
 const eigen = () => !!ICH && WER === ICH;
 
 let tT = 0; function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; }, 4500); }
@@ -116,7 +120,8 @@ function zeigen() {
     + (BAD ? `<div class="info warn">${BAD === 1 ? 'Ein Bogen konnte' : BAD + ' Bögen konnten'} nicht gelesen werden und ${BAD === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '')
     + (L.start.date < heute().replace(/^\d+/, y => y - 1) ? '<div class="info warn">Die Inventur ist über ein Jahr alt. Bitte neu zählen und einlesen.</div>' : '')
     + (OFFEN.length && FILT === 'alle' && !W.length ? `<div class="info warn"><b>Nicht abgezogen, bitte prüfen:</b> Zu diesem Material aus den Bögen steht keine eindeutige Artikelnummer fest.${OFFEN.map(e => `<div>${e.n}× ${esc(e.name)} – ${esc(e.who.map(w => tag(w.date) + ' ' + (w.name || 'ohne Namen')).join(', '))}</div>`).join('')}</div>` : '')
-    + (gr.map(g => `<h3>${esc(g)}</h3>${S.filter(r => r.gr === g).map(zeile).join('')}`).join('') || '<div class="info">Nichts gefunden.</div>')
+    + (gr.map(g => { const l = S.filter(r => r.gr === g), n0 = l.filter(leer).length, o = GAUF.has(g); if (FILT !== 'alle' || W.length) return `<h3>${esc(g)}</h3>${l.map(zeile).join('')}`;   // Suche und Filter zeigen immer alles
+      return `<button class="g" data-act="gr" data-g="${esc(g)}" aria-expanded="${o}"><span>${o ? '▾' : '▸'}</span><span class="m">${esc(g)}</span><small>${l.length} Artikel${n0 ? ` · ${n0} leer` : ''}</small></button>${o ? `<div class="gi">${l.map(zeile).join('')}</div>` : ''}`; }).join('') || '<div class="info">Nichts gefunden.</div>')
     + (lie.length && FILT === 'alle' && !W.length ? `<h3>Eingebuchte Lieferungen</h3>${lie.map(b => { const p = L.bu.filter(x => x.g === b.g); return `<div class="info">${tag(b.d)}${b.ls ? ' · Lieferschein ' + esc(b.ls) : ''} · ${p.length} Artikel, ${p.reduce((t, x) => t + x.n, 0)} Stück ${eigen() ? `<button class="btn" data-act="weg" data-g="${esc(b.g)}">Zurücknehmen</button>` : ''}</div>`; }).join('')}` : '');
   if (fo >= 0) { $('#such').focus(); $('#such').setSelectionRange(fo, fo); }
 }
@@ -171,6 +176,7 @@ document.addEventListener('click', async e => {
   if (a === 'login') { try { await G.login(); laden(); } catch (x) { toast(x.message); } }
   else if (a === 'neu') laden();
   else if (a === 'auf') { AUF = AUF === el.dataset.k ? '' : el.dataset.k; zeigen(); const b = [...document.querySelectorAll('.r>button')].find(x => x.dataset.k === el.dataset.k); if (b) b.focus({ preventScroll: true }); }
+  else if (a === 'gr') { const g = el.dataset.g; if (!GAUF.delete(g)) GAUF.add(g); zeigen(); const b = [...document.querySelectorAll('.g')].find(x => x.dataset.g === g); if (b) b.focus({ preventScroll: true }); }
   else if (a === 'filt') { FILT = el.dataset.f; zeigen(); }
   else if (a === 'inv') { $('#file').value = ''; $('#file').click(); }
   else if (a === 'inv-ok') invOk();

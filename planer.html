@@ -260,12 +260,19 @@ html,body{font-size:17px;line-height:1.45}
 .top .zl{flex-basis:100%;height:0;margin:-5px 0}.top .mn{margin-left:auto}
 .pg{display:inline-flex;gap:6px;flex-wrap:wrap}.pg .on{background:#3a4350;border-color:#cbd5e1;color:#fff;cursor:default}
 .wkg,.tsk{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.tsk{margin-left:auto}
-@media(max-width:620px){.top .search{flex-basis:100%;max-width:none;order:1}.top .zl{order:2}.wkg{order:3;width:100%}.wkg .wk{flex:1;min-width:0}.tsk{order:4;margin-left:0}}
+/* Fertige Termine: schmale graue Zeile, Tipp klappt auf */
+.ap.fert{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#181c22;border:1px solid var(--bd);border-left:7px solid #4a5464;color:#b4bec9;padding:9px 20px;font-size:17px}
+.ap.fert:hover{background:#20262e}.ap.fert b{min-width:60px;font-weight:700}.ap.fert .fn1{flex:1;min-width:0;overflow-wrap:anywhere}.ap.fert small{color:var(--mut);font-size:15px}
+/* Schmaler Bildschirm: Suche, Filter und „Tour planen“ stehen hinter „Mehr“ */
+.pg i{font-style:normal}#wkS .fn{display:none}
+@media(max-width:620px){#wkS .fn{display:inline}.top{gap:8px;padding:8px 12px}.pg i{display:none}.pg{gap:4px}.pg .btn.sm{padding:5px 9px}.wkg{width:100%;flex-wrap:nowrap}.wkg .wk{flex:1;min-width:0}.tsk{width:100%;margin-left:0;flex-wrap:nowrap}.tsk .btn{flex:1}
+.top .ml{width:min(420px,calc(100vw - 40px))}.ml .search{width:100%;max-width:none;margin-bottom:6px}.ml .flt{display:flex;margin-bottom:6px}.ml .flt[hidden]{display:none}.ml .flt .btn{flex:1;justify-content:center;width:auto;border:1px solid var(--bd)}
+.ap.fert{padding:9px 12px;flex-wrap:wrap;gap:4px 10px}.ap.fert small{flex-basis:100%;padding-left:28px}}
 </style>
 </head>
 <body>
 <header class="top">
-  <nav class="pg"><a class="btn sm" data-go href="app.html" title="Zur Startseite" aria-label="Zur Startseite">🏠</a><span class="btn sm on" aria-current="page">🗓 Planer</span><a class="btn sm" data-go href="bogen.html" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast">📋 Bogen</a><a class="btn sm" data-go href="lager.html" title="Was ist im Lager? Bestand und Lieferungen">📦 Lager</a></nav>
+  <nav class="pg"><a class="btn sm" data-go href="app.html" title="Zur Startseite" aria-label="Zur Startseite">🏠</a><span class="btn sm on" aria-current="page"><i>🗓</i> Planer</span><a class="btn sm" data-go href="bogen.html" title="Zum Bogen wechseln – er ist noch so, wie du ihn verlassen hast"><i>📋</i> Bogen</a><a class="btn sm" data-go href="lager.html" title="Was ist im Lager? Bestand und Lieferungen"><i>📦</i> Lager</a></nav>
   <div class="search"><input id="q" placeholder="Suchen … (Strg+F)" title="Sucht in allen Wochen (Strg+F)" autocomplete="off"><div class="pop" id="pop"></div></div>
   <span class="save" id="save"></span>
   <div class="mn"><button class="btn sm" data-act="menu">Mehr ▾</button><div class="ml">
@@ -1258,6 +1265,7 @@ function render() {
   $('#wkT').textContent = 'KW ' + w.kw + ' / ' + w.year;
   const list = weekApps();
   $('#wkS').textContent = 'Mo ' + fmtNum(mon).slice(0, 6) + ' – So ' + fmtNum(addDays(mon, 6)) + ' · ' + list.length + ' Termin' + (list.length === 1 ? '' : 'e') + (WEEK === tk ? ' · diese Woche' : '');
+  if (team().length > 1 && filt() !== 'ich') $('#wkS').insertAdjacentHTML('beforeend', `<span class="fn"> · ${filt() === 'alle' ? 'Alle' : esc(person(filt()).name)}</span>`);   // schmal: Filter steckt hinter „Mehr“
   localStorage.setItem('hxp_week', WEEK);
   if (document.body.classList.contains('tm') && window.HXTour) { HXTour.render(); renderBanner(); updateOffen(); return; }
   if (!ALL.length && !META.fileId) { $('#week').innerHTML = `<div class="panel empty"><h2>Willkommen 👋</h2><p>Verbinde den Planer einmal mit deinem Google Drive.<br>Danach speichert er alles automatisch dort.</p><button class="btn pr" data-act="connect">🔗 Mit Google Drive verbinden</button></div>`; renderBanner(); return; }
@@ -1269,7 +1277,7 @@ function render() {
   days.forEach(d => {
     const apps = list.filter(a => a.date === d).sort((x, y) => (x.time || '99').localeCompare(y.time || '99'));
     const plzLine = apps.map(a => ['Fa.', String(a.dealer || '').replace(/^(Fa\.?|Firma)\s+/i, ''), String(a.bv || '').replace(/^BV\.?\s*/i, '') ? 'BV ' + String(a.bv).replace(/^BV\.?\s*/i, '') : '', plzOf(a.address)].filter(Boolean).join(' ').replace(/^Fa\.$/, 'Service')).join(', ');
-    html += `<div class="day"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
+    html += `<div class="day" data-d="${d}"><div class="dh"><b>${esc(fmtLong(d))}</b>${d === t ? '<span class="today">· Heute</span>' : ''}
       <span class="plz">${esc(plzLine)}</span>
       <div class="dp">${(dp => dp.length ? `<span title="Material für diesen Tag"><span class="lb">Mitnehmen:</span> ${dp.map(e => (e.n > 1 ? e.n + '× ' : '') + esc(e.name)).join(' · ')}</span>` : '')(dayPack(apps.filter(vonSicht)))}</div>
       <div class="mn"><button class="btn sm" data-act="menu">Tag ▾</button><div class="ml">
@@ -1277,12 +1285,25 @@ function render() {
         ${apps.some(mine) ? `<button class="btn" data-act="tp" data-d="${d}" title="Reihenfolge, Dauer und Fahrzeiten: Ankunftszeiten für den ganzen Tag ausrechnen">🕐 Zeiten planen</button>` : ''}
         <button class="btn" data-act="copy-plz" data-d="${d}" title="${esc(plzLine)}">📋 PLZ-Zeile kopieren</button>
       </div></div></div>
-      ${apps.map(a => mine(a) ? card(a) : cardFremd(a)).join('')}</div>`;
+      ${apps.map(a => fertig(a) && !AUFK.has(a.id) && !OPEN.has(a.id) && EDIT !== a.id ? fertZeile(a) : mine(a) ? card(a) : cardFremd(a)).join('')}</div>`;
   });
   $('#week').innerHTML = html + `<datalist id="matlist">${matList().map(m => `<option value="${esc(m)}">`).join('')}</datalist>`;
-  renderBanner(); updateOffen();
+  renderBanner(); updateOffen(); if (SPRUNG) zuHeute();
 }
 const OPEN = new Set();                    // Termine, bei denen „Details“ aufgeklappt ist
+/* Fertig (Schlussbericht raus oder abgehakt): nur eine schmale Zeile, bis sie angetippt wird */
+const AUFK = new Set();
+const fertig = a => a.date <= todayYmd() && (!!a.done || (BOGEN[a.id] || {}).status === 'erledigt');
+const fertZeile = a => `<button class="ap fert" id="ap-${a.id}" data-act="fert" data-id="${a.id}" aria-expanded="false" title="${a.done ? 'Abgehakt' : 'Schlussbericht ist raus'} – antippen zum Aufklappen"><span>✓</span><b>${esc(a.time)}</b><span class="fn1">${esc(a.dealer || 'Ohne Firma')} – ${esc(a.bv || a.customer)}</span><small>${[a.address ? esc(ortOf(a)) : '', mine(a) ? '' : esc(person(HXTeam.owner(a)).name)].filter(Boolean).join(' · ')}</small></button>`;
+const fertZu = a => fertig(a) ? `<button class="btn sm" data-act="fert" data-id="${a.id}" aria-expanded="true">Zuklappen ▴</button>` : '';
+/* Beim Öffnen und bei „Heute“: zum heutigen Tag, ohne Termin heute zum nächsten. Nach dem Öffnen gilt das, bis jemand blättert oder tippt */
+let SPRUNG = false;
+function zuHeute() {
+  const b = document.body.classList; if (WEEK !== weekKeyOfDate(todayYmd()) || b.contains('tm') || (b.contains('fo') && innerWidth <= 980)) return;
+  const l = [...document.querySelectorAll('#week .day')], i = l.findIndex(x => x.dataset.d >= todayYmd());
+  window.scrollTo(0, i > 0 ? l[i].getBoundingClientRect().top + window.scrollY - document.querySelector('.top').offsetHeight - 10 : 0);
+}
+['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(n => window.addEventListener(n, () => { SPRUNG = false; }, { capture: true, passive: true }));
 const MITN = l => l.length ? '<span class="lb">Mitnehmen:</span> ' + l.map(esc).join(' · ') : '';
 const ortOf = a => { const p = String(a.address || '').split(',').map(s => s.trim()).filter(Boolean); return p[plzPartIndex(p)] || p[p.length - 1] || ''; };
 /* Termin des Kollegen: nur ansehen */
@@ -1296,7 +1317,7 @@ function cardFremd(a) {
       <span class="wem">${esc(person(HXTeam.owner(a)).name)} · ${ST_TXT[a.status] || 'Offen'}</span></div>
     <div class="k2"><div class="mt">${MITN(packOf(a))}</div><div class="acts">
       ${BOGEN[a.id] ? `<button class="btn sm" data-act="bogen" data-id="${a.id}">${bogenLabel(a.id).replace('📋 ', '')}</button>` : ''}
-      <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button></div></div>
+      <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button>${fertZu(a)}</div></div>
     ${o ? `<div class="det"><span>Kunde</span><div class="meta">${[a.customer ? esc(a.customer) : '', a.phone ? telHtml(a.phone) : '', a.address ? esc(a.address) : 'keine Adresse'].filter(Boolean).join(' · ')}</div>
       ${a.device ? `<span>Gerät</span><div class="meta">${esc(a.device)}</div>` : ''}
       ${a.desc || a.issue ? `<span>Beschreibung</span><div class="case">${esc(a.desc || [a.device, a.issue].filter(Boolean).join(', '))}</div>` : ''}
@@ -1317,7 +1338,7 @@ function card(a) {
         <button class="btn sm" data-act="bogen" data-id="${a.id}" title="Reklamationsbogen mit diesem Termin öffnen">${bogenLabel(a.id).replace('📋 ', '')}</button>
         ${a.address ? `<button class="btn sm" data-act="route-prev" data-id="${a.id}" title="Route vom vorherigen Termin hierher">Route hierher</button>` : ''}
         <button class="btn sm pr" data-act="mail" data-id="${a.id}" title="${to ? 'Geht an ' + esc(to) + '. ' : ''}Fertiger Mail-Entwurf mit Betreff, Text und Signatur – im Browser-Download anklicken, dann öffnet Outlook ihn">Bestätigung mailen</button>
-        <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button>
+        <button class="btn sm" data-act="more" data-id="${a.id}" aria-expanded="${o}">${o ? 'Weniger ▴' : 'Details ▾'}</button>${fertZu(a)}
       </div></div>
     ${o ? `<div class="det">
       <span>Uhrzeit, Datum</span><div class="ar"><input type="time" value="${esc(a.time)}" data-f="time" data-id="${a.id}" title="Uhrzeit ändern"><input type="date" value="${esc(a.date)}" data-f="date" data-id="${a.id}" title="Datum ändern">${a.dur ? `<span class="tag" style="margin:0" title="Geplante Dauer vor Ort">⏱ ${durTxt(a.dur)} · bis ${hm(toMin(a.time) + a.dur)}</span>` : ''}</div>
@@ -1525,9 +1546,9 @@ function restoreDraft() {
   if (EDIT !== null || o.raw || F.some(k => k !== 'date' && k !== 'time' && o[k])) showForm(true);   // Angefangenes gleich wieder zeigen
 }
 function flash(id) { setTimeout(() => { const el = $('#ap-' + id); if (!el) return; el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2300); }, 60); }
-function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; OPEN.clear(); render(); window.scrollTo(0, 0); }
+function gotoWeek(k) { if (!parseWeekKey(k)) return; WEEK = k; OPEN.clear(); AUFK.clear(); render(); window.scrollTo(0, 0); }
 function stepWeek(n) { gotoWeek(weekKeyOfDate(addDays(weekMonday(WEEK), n * 7))); }
-function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); if (!gezeigt(a)) setFilt(mine(a) ? 'ich' : 'alle'); render(); flash(id); }
+function jumpTo(id) { const a = ALL.find(x => x.id === id); if (!a) return; SPRUNG = false; AUFK.add(id); closeMenus(); $('#sheet').innerHTML = ''; $('#pop').classList.remove('open'); $('#q').blur(); if (a.date) WEEK = weekKeyOfDate(a.date); if (!gezeigt(a)) setFilt(mine(a) ? 'ich' : 'alle'); render(); flash(id); }
 function setFilt(k) { FILT = k; localStorage.setItem('hxp_filter', k); }
 
 /* WhatsApp-Text für nicht erreichte Kunden (wie bisher) */
@@ -1591,10 +1612,10 @@ window.addEventListener('click', () => { MDOWN = false; }, true);
 ['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => setTimeout(() => { MDOWN = false; if (HOLDR && !HOLD && !typing()) { HOLDR = false; render(); } }, 60), true));
 const closeMenus = keep => document.querySelectorAll('.mn.open').forEach(m => { if (m !== keep) m.classList.remove('open'); });
 document.addEventListener('click', async e => {
-  const mb = e.target.closest('[data-act=menu]'); closeMenus(mb && mb.parentElement);
+  const mb = e.target.closest('[data-act=menu]'); closeMenus(mb ? mb.parentElement : e.target.closest('.ml .search') && e.target.closest('.mn'));
   const el = e.target.closest('[data-act]'); if (!el) { if (!e.target.closest('.search')) $('#pop').classList.remove('open'); return; }
   const act = el.dataset.act, id = el.dataset.id ? Number(el.dataset.id) : null, a = id != null ? ALL.find(x => x.id === id) : null;
-  if (a && !mine(a) && !/^(more|jump|bogen|route-prev)$/.test(act)) { toast('Dieser Termin gehört ' + person(HXTeam.owner(a)).name + '. Du kannst ihn nur ansehen.'); return; }
+  if (a && !mine(a) && !/^(more|fert|jump|bogen|route-prev)$/.test(act)) { toast('Dieser Termin gehört ' + person(HXTeam.owner(a)).name + '. Du kannst ihn nur ansehen.'); return; }
   switch (act) {
     case 'flt': setFilt(el.dataset.k); OPEN.clear(); render(); break;
     case 'ich': if (EDIT !== null) clearForm(false); if (DIRTY && ich()) { toast('Bitte warten, bis alles gespeichert ist.'); break; } HXTeam.choose(el.dataset.k); setFilt('ich'); render(); calcForm(); if ($('#tm-box')) $('#tm-box').innerHTML = teamHtml(); toast('Angemeldet als ' + person(ich()).name); break;
@@ -1614,6 +1635,7 @@ document.addEventListener('click', async e => {
     case 'status': if (a) change(() => { a.status = a.status === el.dataset.s ? 'none' : el.dataset.s; }); break;
     case 'menu': el.parentElement.classList.toggle('open'); break;
     case 'more': if (a) { if (!OPEN.delete(id)) OPEN.add(id); render(); if (el.classList.contains('zt') && OPEN.has(id)) { const i = $(`#ap-${id} input[type=time]`); if (i) i.focus(); } } break;
+    case 'fert': if (a) { if (AUFK.has(id) || OPEN.has(id)) { AUFK.delete(id); OPEN.delete(id); } else AUFK.add(id); render(); const f = $(`#ap-${id}.fert, #ap-${id} [data-act=fert]`); if (f) f.focus({ preventScroll: true }); } break;
     case 'tour': HXTour.open(); break;
     case 'neu': if (document.body.classList.contains('tm')) HXTour.close(); if (EDIT !== null) { clearForm(false); render(); } showForm(true); calcForm(); $('#formPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#raw').focus({ preventScroll: true }); break;
     case 'form-zu': showForm(false); if (EDIT !== null) { clearForm(false); render(); } break;
@@ -1709,7 +1731,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet();
   if (e.target.dataset && e.target.dataset.pack && e.key === 'Enter') { e.preventDefault(); const v = e.target.value; e.target.value = ''; addPack(Number(e.target.dataset.pack), v); return; }
   if (e.target.dataset && (e.target.dataset.f || e.target.dataset.tp === 'time') && e.key === 'Enter') e.target.blur();
-  if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); $('#q').focus(); $('#q').select(); runSearch(); }
+  if (e.ctrlKey && (e.key === 'f' || e.key === 'F')) { e.preventDefault(); const mn = $('#q').closest('.mn'); if (mn) mn.classList.add('open'); $('#q').focus(); $('#q').select(); runSearch(); }
   if (e.altKey && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { if (e.key === 'ArrowLeft') stepWeek(-1); if (e.key === 'ArrowRight') stepWeek(1); }
 });
 $('#q').addEventListener('input', runSearch);
@@ -1727,7 +1749,13 @@ $('#fclear').onclick = () => { if (EDIT !== null) showForm(false); clearForm(fal
 $('#formPanel').addEventListener('keydown', e => { if (e.key === 'Enter' && e.ctrlKey) saveReady(); });
 $('#wprev').onclick = () => stepWeek(-1);
 $('#wnext').onclick = () => stepWeek(1);
-$('#wtoday').onclick = () => gotoWeek(weekKeyOfDate(todayYmd()));
+$('#wtoday').onclick = () => { gotoWeek(weekKeyOfDate(todayYmd())); zuHeute(); };
+/* Schmaler Bildschirm: Suche, Filter und „Tour planen“ wandern in das Menü „Mehr“, am PC stehen sie in der Kopfzeile */
+{
+  const mq = matchMedia('(max-width:620px)'), s = $('.top .search'), f = $('#flt'), t = $('.top [data-act=tour]'), ml = $('.top .ml');
+  const ort = () => { if (mq.matches) ml.prepend(s, f, t); else { $('#save').before(s); $('.wkg').append(f); $('.tsk [data-act=offen]').after(t); } };
+  ort(); mq.addEventListener('change', ort);
+}
 $('#set').onclick = openSettings;
 // Neuer Stand von anderen Geräten / vom bisherigen Planer: alle 30 s und beim Zurückkehren
 setInterval(() => { if (!document.hidden && !DIRTY) pull(false); }, 30000);
@@ -1747,15 +1775,17 @@ calcForm();
 let ZIEL = 0;
 function zumZiel() { if (ZIEL && ALL.some(a => a.id === ZIEL)) { const z = ZIEL; ZIEL = 0; jumpTo(z); } }
 function zielLesen() { const m = /^#auftrag=(\d+)/.exec(location.hash); if (!m) return; ZIEL = +m[1]; history.replaceState(null, '', location.pathname + location.search); sessionStorage.removeItem('hxp_scroll'); zumZiel(); }
+const MITZIEL = /^#auftrag=/.test(location.hash);
 window.addEventListener('hashchange', zielLesen); zielLesen();
-{ const y = +sessionStorage.getItem('hxp_scroll'); sessionStorage.removeItem('hxp_scroll'); if (y) setTimeout(() => window.scrollTo(0, y), 60); if (/(bogen|app).html/.test(document.referrer)) KT.checked = 0; }   // Bogen-Status gleich neu holen
+history.scrollRestoration = 'manual';   // sonst schiebt der Browser beim Neuladen an die alte Stelle
+{ const s = sessionStorage.getItem('hxp_scroll'), y = +s; sessionStorage.removeItem('hxp_scroll'); if (s === null && !MITZIEL) { SPRUNG = true; zuHeute(); } if (y) setTimeout(() => window.scrollTo(0, y), 60); if (/(bogen|app).html/.test(document.referrer)) KT.checked = 0; }   // Bogen-Status gleich neu holen
 if (G.on) G.loadGis().catch(() => {});
 // Google-Anmeldung kurz vor Ablauf beim nächsten harmlosen Klick erneuern
 const afterLogin = async () => { renderBanner(); await pull(true); if (DIRTY) push(); };
 HXAutoLogin({
   ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2),
   exp: () => G.exp, login: () => G.login(),
-  allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|close|offen|jump|pack-del|more)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#wprev,#wnext,#wtoday'); },
+  allow: t => { const x = t.closest('[data-act]'); return x ? /^(status|close|offen|jump|pack-del|more|fert)$/.test(x.dataset.act) : !t.closest('button') || !!t.closest('#wprev,#wnext,#wtoday'); },
   done: was => { if (was) afterLogin(); else renderBanner(); }
 });
 window.addEventListener('hx-login', afterLogin);   // im Bogen-Fenster angemeldet

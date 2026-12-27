@@ -53,9 +53,9 @@ h3{margin:8px 0 2px;font-size:19px}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .acts .full{grid-column:1/-1}
 .res{margin-top:10px}
-.res .l{font-size:12px;color:var(--mut);margin-bottom:4px}
-.res .bs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.res button{min-height:42px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-size:13px;font-weight:600;padding:4px}
+.res .l{font-size:15px;color:var(--mut);margin-bottom:4px}
+.res .bs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.res button{min-height:48px;border-radius:10px;border:1px solid var(--bd);background:#20262e;font-size:16px;font-weight:600;padding:4px}
 .res button.on.confirmed{background:#163222;border-color:#2f7a45;color:#7fe39a}
 .res button.on.unreached{background:#3a1616;border-color:#8a3030;color:#ff9b9b}
 .res button.on.mailbox{background:#3d2d10;border-color:#8a6a2b;color:#ffc46b}
@@ -111,13 +111,14 @@ details summary{color:var(--mut);cursor:pointer;padding:4px 0}
 /* Am PC: Weg zurück zu Planer und Bogen (am Handy ausgeblendet) */
 .pc{display:none;gap:6px}.pc a{height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--bd);background:#20262e;display:flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}.pc a:hover{filter:brightness(1.25)}
 @media(min-width:760px),(pointer:fine){.pc{display:flex}}
-@media(max-width:759px){.pc a{padding:0 11px}.pc span{display:none}}
+.pc i{font-style:normal}
+@media(max-width:759px){.pc a{padding:0 8px;flex-direction:column;gap:0;justify-content:center;font-size:15px;line-height:1.2}.pc span{font-size:13px}.pc i{display:none}}
 .mn small.art{color:inherit;font-size:15px;font-weight:600}
 </style>
 </head>
 <body>
 <header class="top">
-  <nav class="pc"><a href="planer.html" title="Zurück zum Tourenplaner" aria-label="Zum Planer">🗓<span>Zum Planer</span></a><a href="bogen.html" title="Zum Bogen" aria-label="Zum Bogen">📋<span>Zum Bogen</span></a></nav>
+  <nav class="pc"><a href="planer.html" title="Zurück zum Tourenplaner" aria-label="Zum Planer">🗓<span><i>Zum </i>Planer</span></a><a href="bogen.html" title="Zum Bogen" aria-label="Zum Bogen">📋<span><i>Zum </i>Bogen</span></a></nav>
   <button class="nb" id="prev" aria-label="Vorheriger Tag">‹</button>
   <div class="day" id="day"><b id="dayT"></b><span id="dayS"></span></div>
   <button class="nb" id="next" aria-label="Nächster Tag">›</button>
@@ -159,7 +160,7 @@ let PACK_OPEN = false, PACK_RANGE = 'tag';   // Packliste: aufgeklappt? Tag oder
 const STATUS = {
   confirmed: 'Bestätigt', unreached: 'Nicht erreicht', mailbox: 'Mailbox', callback: 'Rückruf', none: 'Offen'
 };
-const RESULT_BTNS = [['confirmed', '✓ Erreicht'], ['mailbox', 'Mailbox'], ['unreached', 'Nicht erreicht'], ['callback', 'Rückruf']];
+const RESULT_BTNS = [['confirmed', '✓ Bestätigt'], ['mailbox', 'Mailbox'], ['unreached', 'Nicht erreicht'], ['callback', 'Rückruf']];
 const drv = () => (typeof HXD !== 'undefined' ? HXD : null);   // Google-Drive-Teil (drive.js)
 
 /* ---------------- Auswerten der Termindaten ---------------- */
@@ -490,7 +491,7 @@ document.addEventListener('click', async e => {
     case 'drive-connect': e.preventDefault(); if (drv()) { const c = $('#set-cid'); drv().connect(c ? c.value : null); } break;
     case 'drive-sync': e.preventDefault(); if (drv()) drv().sync(true); break;
     case 'drive-off': if (drv() && confirm('Verbindung zu Google Drive trennen?\n\nDer Tourenplan auf dem Handy bleibt, wird aber nicht mehr automatisch aktualisiert.')) drv().disconnect(); break;
-    case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s] === 'Bestätigt' ? 'Erreicht – bestätigt' : STATUS[s]); render(); } break;
+    case 'status': if (a) { const s = el.dataset.s; setOV(a.id, { status: s, calledAt: Date.now() }, STATUS[s]); render(); } break;
     case 'done': if (a) { const d = !doneOf(a); setOV(a.id, { done: d }, d ? 'Erledigt' : 'Wieder offen'); render(); } break;
     case 'foto': if (a && drv()) {
       if (!drv().on) { toast('Für die Fotos zuerst unter ⚙ mit Google Drive verbinden.'); break; }
