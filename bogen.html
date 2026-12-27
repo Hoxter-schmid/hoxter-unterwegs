@@ -91,7 +91,7 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 @media(max-width:620px){.tabs,.part{margin-left:8px;margin-right:8px}.tabs{gap:6px}.part{padding:4px 12px 20px}:root .tabs .tab{padding:10px;gap:9px}.tab b{font-size:16px}.tab small{font-size:12px}.sn{width:32px;height:32px;font-size:16px}.art4{grid-template-columns:1fr 1fr}.kd{flex-wrap:wrap}.nav4{padding:10px 8px;gap:8px}.ein{grid-template-columns:1fr}.foot4{padding:0 8px 16px}.hd{padding:14px}}
 .part .row.ger{margin-top:26px!important}.part .row.ger>span{display:flex!important;align-items:center;gap:12px;font-size:18px!important;font-weight:700;color:var(--ink);padding-bottom:10px!important}/* Uhrzeit: das Symbol des Browsers hält die Tab-Taste auf, darum ein eigenes ohne Tab */
 .uz{position:relative;flex:1;min-width:0}.uz input::-webkit-calendar-picker-indicator{display:none}.part .uz input{padding-right:48px}:root .part .uz button{position:absolute;right:4px;top:4px;width:40px;height:40px;padding:0;background:none;border:0;font-size:20px;line-height:1;filter:grayscale(1)}
-#tsuch,#nsuch{margin-bottom:10px}.tl{border:1.5px solid var(--ln);border-radius:8px;max-height:340px;overflow:auto;margin:-4px 0 12px;background:var(--card)}
+#tsuch,#nsuch,#gsuch{margin-bottom:10px}.kms{font-size:16px;margin-top:10px}.kms b{color:var(--gtx)}.tl{border:1.5px solid var(--ln);border-radius:8px;max-height:340px;overflow:auto;margin:-4px 0 12px;background:var(--card)}
 :root .tl button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:none;color:var(--ink);border:0;border-bottom:1px solid #8884;border-radius:0;padding:12px 14px;font-weight:400;font-size:17px}:root .tl button:hover,:root .tl button:focus-visible{background:#8883}.part .tl button span{color:var(--ink);font-size:17px;padding:0}.tl small{flex:none;font-size:14px;color:var(--mut)}.tl p{margin:0;padding:10px 14px;font-size:15px;color:var(--mut)}
 </style></head><body>
 <div class="sheet">
@@ -155,12 +155,13 @@ button,.btn{font:inherit;font-weight:700;border:0;border-radius:6px;padding:12px
 <div class="bar" style="padding:10px 14px;gap:10px 22px;border-radius:6px"><span style="min-width:150px">Kaminscheibe reinigen</span><label><input type="checkbox" value="scheibe|ECKA">ECKA</label><label><input type="checkbox" value="scheibe|HAKA">HAKA</label><label><input type="checkbox" value="scheibe|UKA">UKA</label></div>
 </div>
 <button type="button" class="btn sec2 wide" id="mail">Per E-Mail an Kunden senden</button>
+<div class="kms"><b id="kmtxt" role="status"></b> <button type="button" class="lnk" id="kmno"></button></div>
 <div id="warnk" role="alert" style="font-size:15px;margin-top:8px"></div>
 <button type="button" class="btn sec2 wide" id="next2">Weiter zu Teil 2: Für den Innendienst ▸</button>
 </section>
 <section class="part" id="part2" hidden>
 <div class="lead" style="margin-top:14px">Diesen Teil sieht der Kunde nicht.</div>
-<div class="row blk" style="margin-top:14px"><span>Grund der Reklamation</span><textarea id="grund" aria-label="Grund der Reklamation" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Punkt"></textarea></div>
+<div class="row blk" style="margin-top:14px"><span>Grund der Reklamation</span><input type="text" id="gsuch" aria-label="Grund suchen" autocomplete="off" placeholder="Grund suchen und antippen, z. B. Glasbruch"><div class="tl" id="gliste" hidden></div><textarea id="grund" aria-label="Grund der Reklamation" rows="1" style="min-height:40px;overflow:hidden" placeholder="Pro Zeile ein Punkt"></textarea></div>
 <div class="ehd">Einsatz</div>
 <div class="ein">
 <label class="ef"><span>Techniker</span><input type="text" id="tech" value="Aaron Schmid"></label>
@@ -201,6 +202,7 @@ const photos=[];
 var AB={},AT=null;/* Auftrag: letzter gemeinsamer Stand der Kundendaten mit dem Termin, dazu Datum und Uhrzeit */
 /* ---- Zwei Teile (beim Kunden / Innendienst), „Mehr“-Menü und Hinweise, was noch fehlt ---- */
 var UI={tab:1,k:false,rev:0,sr:-1,at:0,ready:false};
+var KMAIL=0;/* Mail an den Kunden: 0 = fehlt noch, Zeitpunkt = erstellt, -1 = nicht gewünscht, null = älterer Bogen, nicht bekannt */
 function uiTab(n){UI.tab=n;[1,2].forEach(i=>{$('part'+i).hidden=i!==n;$('tab'+i).classList.toggle('on',i===n);$('tab'+i).setAttribute('aria-selected',String(i===n))});
  try{sessionStorage.setItem('hx_tab',String(n))}catch(e){}refreshMore();uiUpd()}
 function uiK(o){UI.k=o;$('kfields').hidden=!o;$('kbtn').textContent=o?'Zuklappen ▴':'✎ Bearbeiten'}
@@ -212,20 +214,21 @@ function uiLoaded(first){if(!UI.ready)return;let n=sigData()?2:1;if(first){try{n
  uiK(!($('ek_name').value.trim()&&$('ek_plz').value.trim()));$('fallbox').hidden=true;$('warnk').textContent=$('warni').textContent='';clearMail('k');clearMail('i');document.querySelectorAll('.miss').forEach(e=>e.classList.remove('miss'));uiTab(n)}
 function uiNeed(box,l,good){box.textContent='';box.classList.toggle('gut',!l.length);if(!l.length){box.textContent=good;return}
  box.append('Es fehlt noch: ');l.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.className='lnk';b.textContent=x[0];b.onclick=()=>uiShow(x[1]);box.append(i?', ':'',b)})}
-function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData(),l1=missing('k',true),l2=missing('i',true);
+function uiUpd(){if(!UI.ready)return;const V=id=>$(id).value.trim(),sg=!!sigData(),l1=missing('k',true).filter(x=>!(KMAIL===-1&&x[1]==='ek_mail')),l2=missing('i',true).filter(x=>x[1]!=='prevbtn'),mf=KMAIL===0?[['PDF an den Kunden','mail']]:[];/* die Unterschrift wird nur bei Teil 1 angemahnt, die Kunden-Mail nur, bis sie erstellt ist */
  if(!V('ek_name'))l1.unshift(['Name des Kunden','ek_name']);
  const form=l1.filter(x=>x[1]!=='prevbtn'),short=l=>l.length>2?'Es fehlen noch '+l.length+' Angaben':'Es fehlt noch: '+l.map(x=>x[0].replace(/ \(.*/,'')).join(', '),done=bogenStatus==='erledigt';
- [[1,l1,'Alles fertig'],[2,done?[]:l2,done?'Erledigt':'Bereit zum Senden']].forEach(([n,l,g])=>{const t=$('tab'+n),ok=!l.length;t.classList.toggle('ok',ok);t.querySelector('.sn').textContent=ok?'✓':n;t.querySelector('small').textContent=ok?g:short(l)});
- const seen=new Set(),all=(done?l1:l1.concat(l2)).filter(x=>!seen.has(x[0])&&seen.add(x[0]));
+ [[1,l1.length?l1:mf,'Alles fertig'],[2,done?[]:l2,done?'Erledigt':sg?'Bereit zum Senden':'Alles ausgefüllt']].forEach(([n,l,g])=>{const t=$('tab'+n),ok=!l.length;t.classList.toggle('ok',ok);t.querySelector('.sn').textContent=ok?'✓':n;t.querySelector('small').textContent=ok?g:short(l)});
+ const seen=new Set(),all=(done?l1:l1.concat(l2)).concat(mf).filter(x=>!seen.has(x[0])&&seen.add(x[0]));
  uiNeed($('todo'),all,done?'✓ Erledigt – Schlussbericht ist raus':'✓ Alles ausgefüllt');if(all.length)$('todo').firstChild.textContent='Noch offen: ';
- uiNeed($('need1'),form,sg?'✓ Alles ausgefüllt':'✓ Alles ausgefüllt, der Kunde kann unterschreiben');uiNeed($('need2'),l2,'✓ Alles da, der Schlussbericht kann raus');
+ uiNeed($('need1'),form,sg?'✓ Alles ausgefüllt':'✓ Alles ausgefüllt, der Kunde kann unterschreiben');uiNeed($('need2'),l2,sg?'✓ Alles da, der Schlussbericht kann raus':'✓ Für den Innendienst ist alles ausgefüllt');
  {const p=$('planbtn'),z=bogenTermin?'🗓 Zum Termin':'🗓 Zum Planer',k=$('kd0');if(!/^Speichert/.test(p.textContent)){if(p.textContent!==z)p.textContent=z;p.href='planer.html'+(bogenTermin?'#auftrag='+bogenTermin:'')}
   k.hidden=!(bogenTermin&&AT&&AT.date);if(!k.hidden)k.textContent='Termin: '+new Date(AT.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit',year:'numeric'})+(AT.time?', '+AT.time+' Uhr':'')}
  $('kd1').textContent=V('ek_name')||'Noch kein Kunde eingetragen';$('kd2').textContent=[[V('ek_str'),V('ek_plz')].filter(Boolean).join(', '),V('ek_tel')].filter(Boolean).join(' · ');
  const a=getArts(),k3=$('kd3');k3.textContent=[a.join(', '),V('ob_name')].filter(Boolean).join(' · ');if(!a.length&&V('ek_name')){const f=document.createElement('span');f.className='f';f.textContent=(k3.textContent?' · ':'')+'Garantie, Kulanz …?';k3.append(f)}
  $('tok').textContent=V('ek_mail')||'noch keine E-Mail-Adresse';$('tokbtn').textContent=V('ek_mail')?'Ändern':'Eintragen';$('toi').textContent=[V('iname'),V('imail')].filter(Boolean).join(', ');
  mailChk();$('sigbox').hidden=!sg;const pb=$('prevbtn'),mb=$('mail');pb.textContent=sg?'Vorschau mit Unterschrift ansehen':'Kunde unterschreibt';
- [[pb,!sg],[mb,sg]].forEach(([b,g])=>{b.classList.toggle('go',g);b.classList.toggle('sec2',!g);b.classList.toggle('wide',!g)});uiSaved()}
+ mb.textContent=KMAIL>0?'Mail an den Kunden noch einmal erstellen':'Per E-Mail an Kunden senden';$('kmtxt').textContent=KMAIL>0?'✓ Mail erstellt am '+new Date(KMAIL).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr':KMAIL===-1?'✓ Der Kunde möchte keine Mail':'';$('kmno').textContent=KMAIL===-1?'Rückgängig':KMAIL===0?'Kunde möchte keine Mail':'';$('kmno').hidden=!$('kmno').textContent;
+ [[pb,!sg],[mb,sg&&!KMAIL],[$('next2'),sg&&!!KMAIL]].forEach(([b,g])=>{b.classList.toggle('go',g);b.classList.toggle('sec2',!g);b.classList.toggle('wide',!g)});uiSaved()}
 function uiSaved(){const s=$('saved'),on=/^✓/.test($('dirbtn').textContent);$('dirbtn').hidden=on;let t='',w=false;
  if(on){if(!($('ek_name').value.trim()||$('ek_plz').value.trim()))t='✓ Google Drive';else if(UI.sr===UI.rev)t='✓ Gespeichert';else if(!navigator.onLine){t='Kein Internet, wird später gespeichert';w=true}else if(Date.now()-UI.at<30000)t='Speichert …';else{t='Noch nicht gespeichert';w=true}}
  if(s.textContent!==t)s.textContent=t;s.classList.toggle('w',w)}
@@ -260,10 +263,10 @@ function drawThumbs(){queueSave();const t=$('thumbs');t.textContent='';photos.fo
 const cv=$('sig'),cx=cv.getContext('2d');let dr=false,signed=false,sigWait='';/* sigWait: Unterschrift, die gerade noch geladen wird */
 cx.lineWidth=3;cx.lineCap=cx.lineJoin='round';cx.strokeStyle='#111';
 const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
-cv.onpointerdown=e=>{dr=true;cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();signed=true};
+cv.onpointerdown=e=>{dr=true;cv.classList.remove('miss');if($('sigmsg'))$('sigmsg').textContent='';cv.setPointerCapture(e.pointerId);const[x,y]=pt(e);cx.beginPath();cx.moveTo(x,y);cx.lineTo(x+.1,y+.1);cx.stroke();signed=true};
 cv.onpointermove=e=>{if(!dr)return;const[x,y]=pt(e);cx.lineTo(x,y);cx.stroke()};
 cv.onpointerup=cv.onpointercancel=()=>{dr=false;queueSave()};
-$('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared=bogenFile||'neu';queueSave()};
+$('clr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared=bogenFile||'neu';if(KMAIL!==-1)KMAIL=0;queueSave()};
 function sigLoad(s,then){sigWait=s;const im=new Image();return new Promise(ok=>{im.onload=()=>{if(sigWait===s){cx.drawImage(im,0,0);signed=true;sigWait='';if(then)then()}ok()};im.onerror=()=>ok();im.src=s})}
 const sigData=()=>signed?cv.toDataURL('image/png'):sigWait;
 // PDF
@@ -460,15 +463,17 @@ document.querySelectorAll('[data-uz]').forEach(b=>{const f=$(b.dataset.uz);b.onc
  f.addEventListener('mouseup',e=>{const l=f.value?36:29;k=e.offsetX>l&&e.offsetX<l+26?'M':''});
  f.addEventListener('keydown',e=>{if(/^\d$/.test(e.key))k+=e.key;else if(e.key==='Tab'){if(!e.shiftKey&&/^([01]\d|2[0-3]|[3-9])$/.test(k))e.preventDefault();k='M'}else if(/^Arrow/.test(e.key))k='M'})});
 $('tplpen').onclick=()=>{$('tpledit').hidden=!$('tpledit').hidden;$('tplsel').value=''};
-/* Textbausteine suchen und antippen, wie beim Material. Ohne Suchwort stehen alle da. */
-(function(){const f=$('nsuch'),b=$('nliste'),norm=s=>s.toLowerCase().replace(/ß/g,'ss');let msg='';
- function draw(){const w=norm(f.value).split(/\s+/).filter(Boolean),l=tpls.filter(x=>w.every(y=>norm(x).includes(y)));b.textContent='';
+/* Textbausteine und Gründe suchen und antippen, wie beim Material. Ohne Suchwort stehen alle da. */
+function sucheBox(f,b,liste,add,leer){const norm=s=>s.toLowerCase().replace(/ß/g,'ss');let msg='';
+ function draw(){const w=norm(f.value).split(/\s+/).filter(Boolean),l=liste().filter(x=>w.every(y=>norm(x).includes(y)));b.textContent='';
   if(w.length)l.sort((a,c)=>norm(c).startsWith(w[0])-norm(a).startsWith(w[0]));
-  if(msg||!l.length){const h=document.createElement('p');h.textContent=msg||(w.length?'Nichts gefunden. Du kannst den Text unten frei eintippen.':'Noch keine Textbausteine. Über „Bearbeiten“ kannst du welche anlegen.');b.append(h)}
-  l.forEach(x=>{const e=document.createElement('button'),t=document.createElement('span');e.type='button';t.textContent=x;e.append(t);e.onmousedown=ev=>ev.preventDefault();e.onclick=()=>{tplAdd(x);msg='✓ Eingetragen: '+x;f.value='';draw();b.scrollTop=0};b.append(e)});b.hidden=false}
+  if(msg||!l.length){const h=document.createElement('p');h.textContent=msg||(w.length?'Nichts gefunden. Du kannst den Text unten frei eintippen.':leer);b.append(h)}
+  l.forEach(x=>{const e=document.createElement('button'),t=document.createElement('span');e.type='button';t.textContent=x;e.append(t);e.onmousedown=ev=>ev.preventDefault();e.onclick=()=>{add(x);msg='✓ Eingetragen: '+x;f.value='';draw();b.scrollTop=0};b.append(e)});b.hidden=false}
  f.addEventListener('input',e=>{e.stopPropagation();msg='';draw()});f.addEventListener('change',e=>e.stopPropagation());f.addEventListener('focus',()=>{msg='';draw()});
  f.addEventListener('keydown',e=>{if(e.key==='Escape'){f.value='';b.hidden=true}});
- $('nbox').addEventListener('focusout',()=>setTimeout(()=>{if(!$('nbox').contains(document.activeElement)){b.hidden=true;msg=''}},150))})();
+ f.parentElement.addEventListener('focusout',()=>setTimeout(()=>{if(document.activeElement!==f&&!b.contains(document.activeElement)){b.hidden=true;msg=''}},150))}
+sucheBox($('nsuch'),$('nliste'),()=>tpls,tplAdd,'Noch keine Textbausteine. Über „Bearbeiten“ kannst du welche anlegen.');
+sucheBox($('gsuch'),$('gliste'),()=>reg.hx_l_grund.get(),x=>{const g=$('grund'),L=g.value.split('\n').filter(l=>l.trim());if(!L.some(l=>l.trim()===x))L.push(x);g.value=L.join('\n');g.dispatchEvent(new Event('input',{bubbles:true}))},'Noch keine Gründe gespeichert. Über „Bearbeiten“ kannst du welche anlegen.');
 $('tplsave').onclick=()=>{const v=$('tplnew').value.trim();if(!v)return;if(!tpls.includes(v))tpls.push(v);saveTpl();drawTpl(v);$('tplnew').value=''};
 $('tpldel').onclick=()=>{const i=$('tplsel').selectedIndex-1;if(i<0)return;tpls.splice(i,1);saveTpl();drawTpl()};
 $('tplnew').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tplsave').click()}});
@@ -534,8 +539,10 @@ async function sendCustomer(){flash('k','',true);clearMail('k');
  const eml=await buildEml(to,'Abschlussbericht Hoxter GmbH',custLines().concat([''],SIG),r.blob,r.name),en=r.name.replace(/\.pdf$/i,'').replace(/[\\/:*?"<>|]+/g,' ')+' - Mail.eml';
  const opened=await giveMail('k',eml,en);
  let ok=true;try{await save(r.blob,r.name,'PDF Kunde')}catch(e){ok=false}
+ if(ok){KMAIL=Date.now();queueSave()}
  let hs='';try{hs=await saveBogen()}catch(e){}
  flash('k',ok?('Mail-Entwurf „'+en+'“ '+(opened?'ist in Outlook geöffnet: ':mailBtn('k')?'ist fertig. Unten auf „Mail-Entwurf öffnen“ tippen: ':'wurde heruntergeladen. Datei öffnen: ')+'Outlook zeigt die fertige Mail von service@hoxter.de'+(to?' an '+to:'')+' mit PDF-Anhang und Signatur. Prüfen und senden.'+(hs?' Zusätzlich ist die Bogen-Datei „'+hs+'“ zum Weiterbearbeiten gespeichert.':'')):'Die PDF wurde nicht gespeichert. Bitte erneut versuchen.',ok)}
+$('kmno').onclick=()=>{KMAIL=KMAIL===-1?0:-1;queueSave()};
 $('mail').onclick=()=>sendCustomer().catch(e=>flash('k','Fehler beim Senden: '+(e&&e.message||e),false));
 const reg={};
 function btn(t){const b=document.createElement('button');b.type='button';b.className='btn sec2 small';b.textContent=t;return b}
@@ -543,14 +550,14 @@ function mkList(id,key,multi){let arr=[];try{const s=JSON.parse(localStorage.get
  const f=$(id),blk=f.closest('.row').classList.contains('blk'),host=document.createElement('div'),sel=document.createElement('select'),add=btn('+ Text speichern'),del=btn('Gewählten löschen');
  host.className='ml';host.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;margin-bottom:6px';sel.setAttribute('aria-label','Auswahl '+id);sel.style.cssText='flex:1;min-width:140px;width:auto';
  const dl=document.createElement('datalist');dl.id='dl_'+id;document.body.append(dl);if(!multi)f.setAttribute('list',dl.id);
- const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?(blk?'+ '+(id==='mat'?'Material':'Grund')+' aus der Liste hinzufügen …':'Auswahl …'):'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);(id==='mat'?HXTeile.matListe(arr):arr).forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
+ const draw=v=>{sel.textContent='';dl.textContent='';if(!multi)arr.forEach(m=>{const q=document.createElement('option');q.value=m;dl.append(q)});const o=document.createElement('option');o.value='';o.textContent=arr.length?(blk?'Eintrag zum Löschen wählen …':'Auswahl …'):'Noch leer: Text eintippen, dann „+ Text speichern“';sel.append(o);(id==='mat'?HXTeile.matListe(arr):arr).forEach(m=>{const p=document.createElement('option');p.textContent=m;sel.append(p)});sel.value=v||''};
  const sv=()=>{push(key,arr);try{localStorage.setItem(key,JSON.stringify(arr))}catch(e){st('Speichern auf diesem Gerät ist hier nicht möglich. Die Liste gilt nur bis zum Schließen der Seite.')}};
- sel.onchange=()=>{const v=sel.value;if(!v)return;f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}));
+ sel.onchange=()=>{const v=sel.value;if(!v||blk)return;/* Material und Grund: ausgewählt wird über die Suche, diese Liste ist nur zum Pflegen da */f.value=multi?(f.value.trim()?f.value.replace(/\s+$/,'')+'\n':'')+v:v;f.dispatchEvent(new Event('input',{bubbles:true}));
   /* Auswahl wieder frei machen, sonst lässt sich derselbe Eintrag nicht noch einmal wählen. Beim Bearbeiten der Liste (Stift) bleibt sie für „Gewählten löschen“ stehen. */
   if(del.classList.contains('hid')||host.classList.contains('hid'))sel.value=''};
  add.onclick=()=>{let v=(multi?f.value.trim().split('\n').pop():f.value).trim();if(id==='mat')v=HXTeile.strip(v);if(!v)return;if(!arr.includes(v))arr.push(v);sv();draw(v)};
  del.onclick=()=>{const i=sel.value?arr.indexOf(sel.value):-1;if(i<0){if(sel.value)st('Dieser Eintrag ist fest eingebaut.');return}arr.splice(i,1);sv();draw()};
- host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=multi?[add,del]:[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
+ host.append(sel,add,del);if(blk)f.before(host);else f.closest('.row').after(host);draw();const T=[host];T.forEach(e=>e.classList.add('hid'));{const lab=f.closest('.row').firstElementChild,pen=document.createElement('button');pen.type='button';pen.className='pen';pen.textContent='Bearbeiten';pen.title='Auswahlliste bearbeiten';pen.setAttribute('aria-label','Auswahlliste bearbeiten');pen.onclick=()=>{T.forEach(e=>e.classList.toggle('hid'));sel.value=''};lab.append(' ',pen)}reg[key]={get:()=>arr,set:a=>{arr=a;draw()},clr:()=>{sel.value=''}}}
 /* Anderer oder neuer Bogen: keine Auswahl vom letzten Bogen stehen lassen */
 function clearPicks(){Object.keys(reg).forEach(k=>{if(reg[k].clr)reg[k].clr()});$('obsel').value='';$('tplsel').value=''}
 mkList('grund','hx_l_grund',true);mkList('mat','hx_mats',true);mkList('typ','hx_l_typ',false);mkList('farbe','hx_l_farbe',false);mkList('anbau','hx_l_anbau',false);
@@ -628,12 +635,16 @@ const DF=['ek_name','ek_str','ek_plz','ek_tel','ek_mail','ob_name','ob_str','ob_
 let TP={};
 function tpNow(){const o={};$('mat').value.split('\n').forEach(l=>{const k=HXTeile.zeile(l);if(k&&TP[k])o[k]=TP[k]});return o}
 function tpUpd(){const m=new Map(HXTeile.wahl().filter(x=>x.nr).map(x=>[x.t.toLowerCase(),x.nr]));$('mat').value.split('\n').forEach(l=>{const k=HXTeile.zeile(l);if(k&&m.has(k))TP[k]=m.get(k)})}
-function teilAdd(x){const m=$('mat'),L=m.value.split('\n').filter(l=>l.trim()),k=x.t.toLowerCase(),i=L.findIndex(l=>HXTeile.zeile(l)===k);
+function teilAdd(x){const m=$('mat'),L=m.value.split('\n').filter(l=>l.trim()),k=x.t.toLowerCase();
+ if(x.own&&/\d\s*[x×](?![a-z])|\bx\s*\d/i.test(x.t)){L.push(x.t);m.value=L.join('\n');m.dispatchEvent(new Event('input',{bubbles:true}));return x.t}/* eigener Eintrag mit Stückzahlen: so lassen */
+ const i=L.findIndex(l=>HXTeile.zeile(l)===k);
  if(i<0)L.push('1x '+x.t);else{const n=/^\s*(\d{1,3})\s*[x×]\s/i.exec(L[i]);L[i]=((n?+n[1]:1)+1)+'x '+x.t}
  if(x.nr)TP[k]=x.nr;m.value=L.join('\n');m.dispatchEvent(new Event('input',{bubbles:true}));m.classList.remove('miss');return L[i<0?L.length-1:i]}
 (function(){const f=$('tsuch'),b=$('tliste'),norm=s=>s.toLowerCase().replace(/ß/g,'ss');let msg='';
+ /* eingebaute Teile und dazu die eigenen Einträge, ohne Scheiben doppelt zu zeigen */
+ function alle(){const W=HXTeile.wahl(),da=new Set(W.map(x=>norm(x.t)));return W.concat(HXTeile.matListe(reg.hx_mats.get()).filter(t=>{const m=/(Außen|Innen)scheibe\s*$/i.exec(t);return !da.has(norm(t))&&!(m&&da.has(norm(m[1]+'scheibe '+HXTeile.geraet(t))))}).map(t=>({t,s:'',dev:HXTeile.geraet(t)||'-',nr:'',own:1})))}
  function draw(){const w=norm(f.value).split(/\s+/).filter(Boolean),g=HXTeile.geraet($('typ').value);b.textContent='';
-  const p=x=>!!g&&(x.dev==='*'?!/^HOS/.test(g):x.dev.split(';').includes(g)),l=HXTeile.wahl().filter(x=>w.length?w.every(y=>norm(x.t+' '+x.s).includes(y)):p(x)).map(x=>({x,p:p(x),a:w.length&&norm(x.t).startsWith(w[0])})).sort((a,c)=>c.p-a.p||c.a-a.a).slice(0,40);
+  const p=x=>!!g&&(x.dev==='*'?!/^HOS/.test(g):x.dev.split(';').includes(g)),l=alle().filter(x=>w.length?w.every(y=>norm(x.t+' '+x.s).includes(y)):p(x)).map(x=>({x,p:p(x),a:w.length&&norm(x.t).startsWith(w[0])})).sort((a,c)=>c.p-a.p||c.a-a.a).slice(0,40);
   if(msg||(w.length&&!l.length)){const h=document.createElement('p');h.textContent=msg||'Nichts gefunden. Du kannst das Teil unten frei eintippen.';b.append(h)}
   l.forEach(({x,p})=>{const e=document.createElement('button'),t=document.createElement('span');e.type='button';t.textContent=x.t;e.append(t);if(p){const s=document.createElement('small');s.textContent='passt zum Gerät';e.append(s)}
    e.onmousedown=ev=>ev.preventDefault();e.onclick=()=>{msg='✓ Eingetragen: '+teilAdd(x);f.value='';draw();b.scrollTop=0};b.append(e)});
@@ -644,7 +655,7 @@ function teilAdd(x){const m=$('mat'),L=m.value.split('\n').filter(l=>l.trim()),k
  $('mat').addEventListener('input',tpUpd)})();
 let dT=0;
 let draftAt=0;
-function saveDraft(){queueFile();draftAt=Date.now();const f={};DF.forEach(k=>f[k]=$(k).value);const d={at:draftAt,np:0,vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,teile:tpNow(),bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,bi:fidFor(bogenFile),art:getArts(),sig:sigData(),photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{sessionStorage.removeItem('hx_draft')}catch(x){}}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){idbSet('draft',{at:d.at,bf:d.bf,termin:d.termin,photos:photos.slice()}).catch(()=>{});try{d.np=photos.length;d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));}catch(x){}}}
+function saveDraft(){queueFile();draftAt=Date.now();const f={};DF.forEach(k=>f[k]=$(k).value);const d={at:draftAt,np:0,...(KMAIL===null?{}:{kmail:KMAIL}),vid:getVids(),case:curCase,termin:bogenTermin,status:bogenStatus,teile:tpNow(),bf:bogenFile,bl:bogenLocked,bd:bogenDate,f,bi:fidFor(bogenFile),art:getArts(),sig:sigData(),photos};try{sessionStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){try{sessionStorage.removeItem('hx_draft')}catch(x){}}try{localStorage.setItem('hx_draft',JSON.stringify(d))}catch(e){idbSet('draft',{at:d.at,bf:d.bf,termin:d.termin,photos:photos.slice()}).catch(()=>{});try{d.np=photos.length;d.photos=[];localStorage.setItem('hx_draft',JSON.stringify(d));}catch(x){}}}
 let dPend=false;
 function queueSave(){UI.rev++;UI.at=Date.now();uiUpd();dPend=true;clearTimeout(dT);dT=setTimeout(()=>{dPend=false;saveDraft()},700)}
 /* Beim Verlassen der Seite nichts verlieren */
@@ -663,8 +674,8 @@ async function leaveTo(a){if(goBusy)return;goBusy=true;const t=a.textContent;a.d
 document.querySelectorAll('a[data-go]').forEach(a=>a.onclick=e=>{e.preventDefault();leaveTo(a)});
 window.addEventListener('pageshow',()=>{goBusy=false;document.querySelectorAll('a[data-go]').forEach(a=>{if(a.dataset.t)a.textContent=a.dataset.t})});
 document.addEventListener('input',queueSave);document.addEventListener('change',queueSave);
-function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);const tp=tpNow();return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,...(Object.keys(tp).length?{teile:tp}:{}),f,art:getArts(),sig:sigData(),photos,...(Object.keys(AB).length?{ab:AB}:{})}}
-function applyDraft(d){TP=Object.assign({},d.teile);AB=Object.assign({},d.ab);AT=null;setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';if(d.sig)sigLoad(d.sig,queueSave);ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
+function snapshot(){const f={};DF.forEach(k=>f[k]=$(k).value);const tp=tpNow();return{v:1,vid:getVids(),termin:bogenTermin,status:bogenStatus,...(Object.keys(tp).length?{teile:tp}:{}),f,art:getArts(),sig:sigData(),photos,...(Object.keys(AB).length?{ab:AB}:{}),...(KMAIL===null?{}:{kmail:KMAIL})}}
+function applyDraft(d){KMAIL=typeof d.kmail==='number'?d.kmail:d.sig||d.status==='erledigt'?null:0;TP=Object.assign({},d.teile);AB=Object.assign({},d.ab);AT=null;setVids(d.vid);bogenTermin=d.termin||'';bogenStatus=d.status==='erledigt'?'erledigt':'offen';updStatus();DF.forEach(k=>{if(d.f&&d.f[k]!=null)$(k).value=d.f[k]});setArts(d.art);photos.length=0;(d.photos||[]).forEach(p=>photos.push(p));drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';if(d.sig)sigLoad(d.sig,queueSave);ortEd=!!$('ort').value;$('ort').value=fixDate($('ort').value);upMaps();queueSave();refreshMore();matBase()}
 async function openFilePicker(sub){if(window.showOpenFilePicker){try{let start;if(dirH&&await dirPerm(dirH,true)){try{start=await dirH.getDirectoryHandle(sub||'Bogen-Dateien')}catch(e){start=dirH}}
   const [h]=await showOpenFilePicker({types:[{description:'Bogen',accept:{'application/json':['.json']}}],...(start?{startIn:start}:{})});const f=await h.getFile();
   try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}return}catch(e){if(e&&e.name==='AbortError')return}}
@@ -732,7 +743,7 @@ $('oother').onclick=()=>{$('oclose').click();openFilePicker('Bogen-Dateien')};
 $('openf').onclick=async()=>{if(dirH){try{if(await dirPerm(dirH,true)){await openOList();return}}catch(e){}}openFilePicker('Bogen-Dateien')};
 $('loadf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(!d||!d.f)throw new Error('x');applyDraft(d);adopt(f.name);st('Bogen geladen: '+f.name)}catch(x){st('Die Datei konnte nicht gelesen werden.')}};
 let curCase='',faelle={};
-function blank(){TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
+function blank(){KMAIL=0;TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';document.querySelectorAll('#art input').forEach(c=>{c.checked=false});photos.length=0;cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';ortEd=false}
 function loadCase(id){const c=faelle[id];if(!c)return;blank();applyDraft({f:c.f||{},art:c.art||'',sig:'',photos:[]});if(!$('ort').value){ortEd=false;upOrt()}curCase=id;queueSave();st('Fall geladen: '+(c.titel||id))}
 function tryHash(){let id='';try{id=decodeURIComponent(location.hash.slice(1))}catch(e){}if(id&&id!==curCase&&faelle[id])loadCase(id)}
 window.addEventListener('hashchange',tryHash);
@@ -757,7 +768,8 @@ function bogenHtml(img){const V=id=>esc($(id).value.trim()),arts=['Garantie','Ku
  +'<div style="padding:4px 24px 20px"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 36px"><div>'+sec('Endkundenadresse')+row('Name',V('ek_name'))+row('Straße',V('ek_str'))+row('PLZ/Ort',V('ek_plz'))+row('Telefonnummer',V('ek_tel'))+row('E-Mail',V('ek_mail'))+'</div><div>'+sec('Ofenbaubetrieb')+row('Name',V('ob_name'))+row('Straße',V('ob_str'))+row('PLZ/Ort',V('ob_plz'))+row('Telefon Ansprechpartner',V('ob_tel'))+'</div></div>'
  +sec('Produktbeschreibung')+row('Typbezeichnung',V('typ'))+row('Ausführung/Farbe',V('farbe'))+row('Anbau/Blendrahmen',V('anbau'))
  +sec('Notizen')+'<div style="min-height:120px;border-bottom:1.5px solid #1c1b1c;padding:6px 0">'+esc(notesOut())+'</div>'
- +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 36px;margin-top:22px"><div>'+row('Ort, Datum',esc(fixDate($('ort').value.trim())))+'</div><div><div style="color:#555;font-size:13px;margin-bottom:4px">Unterschrift – Kunde</div>'+sig+'</div></div>'
+ +(img?'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px 36px;margin-top:22px"><div>'+row('Ort, Datum',esc(fixDate($('ort').value.trim())))+'</div><div><div style="color:#555;font-size:13px;margin-bottom:4px">Unterschrift – Kunde</div>'+sig+'</div></div>'
+ :'<div style="margin-top:22px">'+row('Ort, Datum',esc(fixDate($('ort').value.trim())))+'</div><div style="font-size:18px;font-weight:700;margin:22px 0 8px">Unterschrift Kunde: Bitte hier unterschreiben</div>'+sig+'<div id="sigmsg" role="alert" style="color:#b00020;font-size:16px;font-weight:700;margin-top:6px"></div><button type="button" class="btn" id="sigok" style="display:block;width:100%;margin:10px 0 4px;padding:16px;font-size:20px;border-radius:10px;background:#1b7a2f;border:0;color:#fff">✓ Fertig</button>')
  +'<div style="border-top:1px solid #1c1b1c;margin-top:22px;padding-top:12px;display:flex;gap:40px;flex-wrap:wrap;font-size:11px;color:#555"><div><b style="color:#1c1b1c">HOXTER GmbH</b><br>Haidmühlweg 5, 92665 Altenstadt an der Waldnaab<br>Tel.: +49(0)9602 944 7944<br>Email: service@hoxter.de<br>www.hoxter.de</div><div><b style="color:#1c1b1c">Ivo Bächer</b><br>technische Beratung<br>Zug- und Schornsteinberechnungen<br>Email: baecher@hoxter.de<br>Handy: +49(0)1737 465 814</div></div>'
  +'</div></div>'}
 async function bogenImage(){const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0;width:794px;background:#fff';host.innerHTML=bogenHtml(true);document.body.append(host);
@@ -768,8 +780,8 @@ async function bogenImage(){const host=document.createElement('div');host.style.
   return{url:c.toDataURL('image/jpeg',.85),w:c.width,h:c.height}}catch(e){return null}finally{host.remove()}}
 
 let sigAnchor=null;
-function openPrev(){autoFile(true,true);$('prevbody').innerHTML=bogenHtml(false);sigAnchor=$('sig').previousElementSibling;$('prevsig').append($('sig'),$('clr'));$('prev').style.display='block';document.body.style.overflow='hidden';$('prev').scrollTop=0}
-function closePrev(){if(sigAnchor){sigAnchor.after($('sig'));$('sig').after($('clr'))}$('prev').style.display='none';document.body.style.overflow='';$('prevbody').textContent='';queueSave()}
+function openPrev(){autoFile(true,true);$('prevbody').innerHTML=bogenHtml(false);sigAnchor=$('sig').previousElementSibling;$('prevsig').append($('sig'),$('clr'));$('sigok').onclick=()=>{if(sigData()){closePrev();return}$('sig').classList.add('miss');$('sigmsg').textContent='Es ist noch nicht unterschrieben. Ohne Unterschrift geht es oben mit „Zurück zum Formular“ weiter.'};$('prev').style.display='block';document.body.style.overflow='hidden';$('prev').scrollTop=0}
+function closePrev(){$('sig').classList.remove('miss');if(sigAnchor){sigAnchor.after($('sig'));$('sig').after($('clr'))}$('prev').style.display='none';document.body.style.overflow='';$('prevbody').textContent='';queueSave()}
 $('prevbtn').onclick=openPrev;$('prevclose').onclick=closePrev;
 function parseFall(txt){txt=txt.replace(/\[([^\]]*)\]\(mailto:[^)]*\)/gi,'$1');const L=txt.split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!/^(name|beschreibung)$/i.test(s)),cnt=s=>s.split(',').length,o={};
  const nameL=L.find(l=>/\bBV\b/i.test(l)&&cnt(l)<3);let descL=L.find(l=>l!==nameL&&cnt(l)>=3);if(!descL&&L.length===1&&cnt(L[0])>=3)descL=L[0];
@@ -829,7 +841,7 @@ mkMore(['farbe','anbau']);
 document.addEventListener('input',refreshMore);
 let nsT=0;
 $('newsheet').onclick=()=>{const b=$('newsheet');if(!nsT){b.textContent='Wirklich alles leeren? Nochmal tippen';nsT=setTimeout(()=>{nsT=0;b.textContent='Neuer Bogen'},4000);return}clearTimeout(nsT);nsT=0;b.textContent='Neuer Bogen';
- TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';
+ KMAIL=0;TP={};AB={};AT=null;DF.forEach(k=>{$(k).value=''});$('tech').value=techMe();$('tdat').value=new Date().toISOString().slice(0,10);$('notes').value=notes0();$('anm').value='Keine';
  document.querySelectorAll('#art input').forEach(c=>c.checked=false);setVids([]);photos.length=0;drawThumbs();cx.clearRect(0,0,cv.width,cv.height);signed=false;sigWait='';sigCleared='';moved=null;pin={n:'',id:''};pendFid='';ortEd=false;upMaps();upOrt();clearTimeout(dT);curCase='';bogenTermin='';bogenStatus='offen';updStatus();bogenFile='';bogenLocked=false;bogenDate='';pendingOld='';lastJson='';lastNameWritten='';try{localStorage.removeItem('hx_draft');sessionStorage.removeItem('hx_draft')}catch(e){}idbSet('draft',undefined).catch(()=>{});matBase();uiLoaded();st('Neuer Bogen ist bereit.');window.scrollTo(0,0)};
 let photosBack=Promise.resolve();
 try{const rd=s=>{try{return JSON.parse(s.getItem('hx_draft')||'null')}catch(e){return null}},ds=rd(sessionStorage),dl=rd(localStorage);
