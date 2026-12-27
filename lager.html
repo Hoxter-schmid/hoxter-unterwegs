@@ -22,17 +22,23 @@ main{max-width:1000px;margin:0 auto;padding:18px 16px 60px}
 input,textarea,select{font:inherit;color:var(--tx);background:#12161b;border:1px solid #3b4552;border-radius:9px;padding:9px 12px}
 .bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.bar input{flex:1 1 260px;min-width:0}
 .info{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;margin:0 0 14px}.info.warn{border-color:#7a5a22;background:#2b2415}
+@media(max-width:620px){header{position:static}}
 .li{border:1px solid var(--bd);background:var(--card);border-radius:12px;overflow:hidden}
+.r{display:flex;align-items:center;flex-wrap:wrap}
 .r+.r{border-top:1px solid var(--bd)}
-.r>button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:14px;align-items:center;padding:10px 14px;cursor:pointer}
+.r>button{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;padding:10px 14px;cursor:pointer}
+.st{display:flex;align-items:center;gap:4px;padding:4px 10px 4px 0}.st .btn{flex:none;width:44px;height:42px;padding:0;font-size:24px;line-height:1;touch-action:manipulation}
+.gl>button{flex:1 1 200px}.gl .st{width:216px;justify-content:flex-end}.r.gl .st .n{min-width:44px}.gl .st i{font-style:normal;color:var(--mut);font-size:16px;margin-right:auto}
+@media(max-width:759px){.gl>button{flex:1 1 100%;padding-bottom:2px}.gl .st{flex:1 1 0;width:auto;padding:4px 4px 10px 14px;gap:3px}.gl .st{justify-content:flex-start}.gl .st+.st{padding-left:8px}.gl .st i{margin-right:2px;font-size:15px}.gl .st .btn{width:38px}.r .st .n{min-width:64px}.r.gl .st .n{min-width:26px}}
 .r>button:hover{background:#222932}.r>button:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:10px}
 .r .m{flex:1;min-width:0;overflow-wrap:anywhere}.r small{display:block;color:var(--mut);font-size:15px}
-@media(min-width:760px){.r .m{display:flex;gap:16px;align-items:baseline}.r .m b{flex:1;min-width:0}.r .m small{flex:0 0 290px}}
+@media(min-width:760px){.r:not(.gl) .m{display:flex;gap:16px;align-items:baseline}.r:not(.gl) .m b{flex:1;min-width:0}.r:not(.gl) .m small{flex:0 0 250px}}
 .r .m b{font-weight:400}
-.sprung{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}.sprung .btn{font-weight:400;font-size:16px;padding:7px 12px}
-.r .n{min-width:96px;text-align:right;font-size:21px;font-weight:700}.r .n.z{color:var(--mut)}.r .n.neg{color:var(--bad)}.r .n.q{font-size:15px;font-weight:400;color:var(--warn)}
+.sprung{position:sticky;top:var(--ho,0px);z-index:4;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--bd)}.sprung::-webkit-scrollbar{display:none}.sprung .btn{flex:none;font-weight:400;font-size:16px;padding:7px 12px;white-space:nowrap}
+.r .n{min-width:84px;text-align:center;font-size:21px;font-weight:700}.r .n.z{color:var(--mut)}.r .n.neg{color:var(--bad)}.r .n.q{font-size:15px;font-weight:400;color:var(--warn)}
 .d p{margin:0 0 8px}
-.sheet{position:fixed;inset:0;background:#000a;z-index:20;overflow:auto;padding:24px 12px}.in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px}
+.sheet{position:fixed;inset:0;background:#000a;z-index:20;overflow:auto;padding:24px 12px}#toast button{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin-left:16px;padding:6px 0}#toast button:focus-visible{outline:2px solid #15181d}
+.in{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:20px}
 .in textarea{width:100%;min-height:170px}
 .pos{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}.pos .m{flex:1;min-width:0;overflow-wrap:anywhere}.pos input{width:90px;text-align:right}.pos input.miss{border-color:var(--bad)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#eef1f4;color:#15181d;padding:11px 18px;border-radius:10px;font-weight:600;z-index:30;max-width:92vw}
@@ -64,28 +70,56 @@ const heute = () => { const d = new Date(); return d.getFullYear() + '-' + Strin
 const tag = d => d ? d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4) : '';
 const KEY = 'hxl_cache';
 let DIR = '', TEAM = [], ICH = '', WER = '', L = null, R = [], OFFEN = [], BAD = 0, FILT = 'alle', SUCH = '', LADE = 0, INV = null, POS = null, BUSY = false;
+let QUE = [], ENT = [], UNDO = null, FLUSH = null, qT = 0, OKZ = 0;   // Tippen auf − und +: QUE = noch nicht in Google Drive gespeichert
 /* Bereiche der Liste (Wunsch 27.12.2026: alles offen, nichts zum Ausklappen). Der erste Treffer im Namen gilt. */
 const BER = [
-  ['HOS und Elektronik', /steuereinheit|^ste\s|\bhos\b|display|schalter|din.?leiste|kabel|netzteil|zuluftklappe|motor|fühler|sensor/i],
-  ['Glasscheiben', /(außen|innen)\s?(glas|scheibe)/i],
-  ['Zugseile und Rollen', /seil|umlenkrolle|laufrolle|bolzen \+ lager|karabiner/i],
-  ['Griffe und Lufthebel', /griff|lufthebel/i],
-  ['Türen, Rahmen und Schutzleisten', /türflügel|türzarge|blendrahmen|leiste|glashalter/i],
-  ['Servicepakete, Dichtungen und Kleber', /servicepaket|dicht|klebe|spray|reinig/i],
-  ['Rest', /^/]];
+  ['HOS und Elektronik', /steuereinheit|^ste\s|\bhos\b|display|schalter|din.?leiste|kabel|netzteil|zuluftklappe|motor|fühler|sensor/i, 'Elektronik'],
+  ['Glasscheiben', /(außen|innen)\s?(glas|scheibe)/i, 'Glasscheiben'],
+  ['Zugseile und Rollen', /seil|umlenkrolle|laufrolle|bolzen \+ lager|karabiner/i, 'Zugseile'],
+  ['Griffe und Lufthebel', /griff|lufthebel/i, 'Griffe'],
+  ['Türen, Rahmen und Schutzleisten', /türflügel|türzarge|blendrahmen|leiste|glashalter/i, 'Türen'],
+  ['Servicepakete, Dichtungen und Kleber', /servicepaket|dicht|klebe|spray|reinig/i, 'Servicepakete'],
+  ['Rest', /^/, 'Rest']];
+/* Kurze Namen für die Liste; die ganze Bezeichnung steht im Fenster und wird bei der Suche gefunden. Was hier nicht vorkommt, bleibt wie in der Inventur. */
+const KURZ = [
+  [/^STE (HOS \w+) - mit einstellbarer Temperatur/i, 'Steuereinheit $1, Temperatur einstellbar'], [/^Kabelloses Display HOS/i, 'Funkdisplay HOS'],
+  [/^DIN-Schiene-Schalter für /i, 'DIN-Schalter '], [/^(Netzstecker-Schalter) für /i, '$1 '], [/^Kabel 3-?adrig mit Netzstecker.*?([\d,]+) ?m$/i, 'Netzkabel HOS, $1 m'], [/^Netzteil 3-?adrig.*?([\d,]+) ?m$/i, 'Netzteil HOS, $1 m'],
+  [/^(HOS \w+) Verbindungskabel LA ([\d,]+) ?m$/i, 'Verbindungskabel $1 LA, $2 m'], [/^Verbindungskabel - /i, 'Verbindungskabel '],
+  [/^Zuluftklappe mit (?:der )?Regulierung [ØD]?\s?(\d+) ?mm.*/i, 'Zuluftklappe $1 mm, mit Regulierung'], [/^Zuluftklappe [ØD]\s?(\d+) ?mm.*/i, 'Zuluftklappe $1 mm'], [/^Servomotor SIEMENS.*/i, 'Servomotor Siemens'],
+  [/^Abgastemperaturfühler mit kurzer.*?Ltg\. ?(\d+) ?m.*/i, 'Abgasfühler kurz, $1 m'], [/^Abgastemperaturfühler.*?Ltg\. ?(\d+) ?m.*/i, 'Abgasfühler, $1 m'],
+  [/^Temperaturfühler PT ?1000 \(Ltg\. ?(\d+) ?m\) für (Kessel|Puffer)temperatur\s*(oben|unten)?\s*-\s*(\w)$/i, (m, l, w, o, f) => `Fühler ${w}${o ? ' ' + o : ''}, ${l} m (${f})`], [/^Kontaktloser Türsensor.*?(\d+) ?m\)$/i, 'Türsensor, $1 m'],
+  [/^Universal[ -]Glashalter( -)? /i, 'Glashalter '], [/^Umlenkrolle Schiebesystem/i, 'Umlenkrolle'], [/^Bolzen \+ Lagerung.*/i, 'Laufrolle (Bolzen + Lagerung)'], [/^DIN 5299 Karabinerhaken.*/i, 'Karabiner'],
+  [/ hochschiebbare Tür/i, ', Schiebetür'], [/ klappbare Ecktür/i, ', Eck-Klapptür'], [/ klappbare Tür/i, ', Klapptür'], [/ Anschlag (links|rechts)/i, ' $1'], [/^Abdeckkappe für /i, 'Abdeckkappe '], [/^Verschlussstopfen mit Schraube für /i, 'Verschlussstopfen '],
+  [/^(Türflügel \S+) Einfachverglasung (\w+)/i, '$1 $2, Einfachglas'], [/^(Blendrahmen \S+) 4seitig (\d+) mm.*?(\w+)$/i, '$1 $3, $2 mm'], [/^(BLOX \w+) - part /i, '$1 Teil '],
+  [/^(F[DB]\w+) Dichtungs?schnure? /i, 'Dichtungsschnur $1 '], [/^(FD\w+) Dichtung /i, 'Dichtung $1 '], [/^Klebeband - /i, 'Klebeband '],
+  [/^Servicepakete? für Luftregelung/i, 'Servicepaket Luftregelung'], [/^Servicepakete? für Heiztüren - (Front|U|ECK)-Geräte /i, (m, a) => `Servicepaket Tür ${/eck/i.test(a) ? 'Eck' : a} `], [/(Einfach|Doppel)verglasung/i, '$1glas'], [/ \((alte|neue) Prof.*$/i, ', $1s Profil'],
+  [/^Thermischer Kleber.*?(\d+) ?g$/i, 'Thermischer Kleber, $1 g'], [/^Spray Senotherm.*?(\d+) ?ml (\w+)$/i, 'Senotherm-Spray $2, $1 ml'], [/^Trockenreiniger - Schwamm.*/i, 'Trockenreiniger Schwamm'], [/^Reinigungsbürste - /i, 'Reinigungsbürste '],
+  [/^BETONTEC set /i, 'BETONTEC '], [/^Jacke - .*?(Gr\. ?\w+)$/i, 'Jacke $1'], [/^Kugelschreiber.*?\((\d+) Stk\.?\)/i, 'Kugelschreiber ($1er-Pack)'], [/\s*\(Ltg\. ?([\d,]+) ?m ?\)/i, ', $1 m'], [/(\d)(mm|m)\b/g, '$1 $2']];
+const HART = /^((?:Außen|Innen))(?:glas|scheibe)\s*(Teil vorne )?\s*(\d+\/\d+(?:\/\d+)*\w?)?\s*\(?\s*([\dx ]*\d)?/i;
+// „HAKA 60/50; HAKA 80/50; ECKA 50/35/45“ → „HAKA 60/50 · 80/50, ECKA 50/35/45“
+const geraete = s => { const m = new Map(); String(s || '').split(/[;,\n]+/).map(x => x.trim()).filter(Boolean).forEach(x => { const t = /^([A-Z]+)\s+(.+)$/i.exec(x), a = t ? t[1] : ''; m.set(a, (m.get(a) || []).concat(t ? t[2] : x)); }); return [...m].map(([a, l]) => (a ? a + ' ' : '') + l.join(' · ')).join(', '); };
+const teil = r => (HXTeile.info(r.nr) || {}).k || '';
 const name = r => { const b = (HXTeile.info(r.nr) || {}).bez; return b && (/^zinn$/i.test(r.bez) || !r.bez) ? b : r.bez || ''; };
 const bereich = r => BER.findIndex(([, re]) => re.test(name(r)));
+function kurz(r) {
+  const i = HXTeile.info(r.nr) || {}, g = geraete(i.ger), n = name(r); let m;
+  if (r.seil) return g || 'Zugseil, Gerät unbekannt';
+  if (/^l[12]$/.test(i.k) && g) return `Schutzleiste ${i.k[1]} ${g}`;
+  if ((m = HART.exec(n))) return `${m[1]}scheibe${m[2] ? ' vorne' : ''} ${g || [m[3], m[4] && '(' + m[4].replace(/\s/g, '').replace(/x4$/, '') + ')'].filter(Boolean).join(' ')}`;
+  return KURZ.reduce((s, [re, x]) => s.replace(re, x), n).replace(/\s+/g, ' ').trim();
+}
 const eigen = () => !!ICH && WER === ICH;
 
-let tT = 0; function toast(s) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => { t.hidden = true; }, 4500); }
+let tT = 0; function toast(s, rueck) { const t = $('#toast'); t.textContent = s; t.hidden = false; clearTimeout(tT); if (rueck) { const b = document.createElement('button'); b.type = 'button'; b.dataset.act = 'undo'; b.textContent = '↶ Rückgängig'; t.append(b); } else UNDO = null; tT = setTimeout(() => { t.hidden = true; UNDO = null; }, rueck ? 8000 : 4500); }
 const login = '<div class="info warn">Bitte bei Google anmelden, damit das Lager geladen wird. <button class="btn" data-act="login">🔗 Anmelden</button></div>';
 function meldung(h) { $('#msg').innerHTML = h; }
 
 async function laden() {
   const nr = ++LADE;
   if (!G.tokenOk()) { alt(); meldung(login); return; }
-  $('#stand').textContent = '… lädt';
+  $('#stand').textContent = '… lädt'; const okz = OKZ;
   try {
+    if (!(await flush())) return;
     const f = (await G.list("name='tourenplaner.json' and trashed=false"))[0]; if (!f || !f.parents) throw new Error('tourenplaner.json wurde in deinem Google Drive nicht gefunden.');
     const plan = JSON.parse(await G.readText(f.id)); DIR = f.parents[0]; TEAM = HXTeam.list(plan); ICH = HXTeam.me(TEAM); WER = WER || ICH || HXTeam.T1;
     const wer = WER, l = await HXLager.laden(G, DIR, wer); let ent = [], offen = [], bad = 0;
@@ -95,11 +129,43 @@ async function laden() {
       // Nur Bögen nach dem Tag der Inventur: alles davor ist schon mitgezählt
       const v = HXLager.verbrauch(HXMat.sum(m.recs.filter(r => r.date > l.start.date && r.date <= heute() && wem(r) === wer))); ent = v.ent; offen = v.offen; bad = m.bad;
     }
-    if (nr !== LADE) return;
-    L = l; OFFEN = offen; BAD = bad; R = l && l.start ? HXLager.bestand(l, ent) : [];
-    try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), wer, start: l && l.start, R: R.map(({ log, ...x }) => ({ ...x, log: [] })) })); } catch (e) {}
-    $('#stand').textContent = '✓ Stand ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); meldung(''); zeigen();
+    if (nr !== LADE) return; if (okz !== OKZ) return laden();   // inzwischen wurde gespeichert: neu lesen
+    L = l; ENT = ent; OFFEN = offen; BAD = bad; rechne(); merken(); standOk(); meldung(''); zeigen();
   } catch (e) { if (nr !== LADE) return; if (!L) alt(); meldung(e.auth ? login : `<div class="info warn">Das Lager konnte nicht geladen werden: ${esc(e.message)} <button class="btn" data-act="neu">Nochmal</button></div>`); }
+}
+const standOk = () => { $('#stand').textContent = '✓ Stand ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); };
+function merken() { try { localStorage.setItem(KEY, JSON.stringify({ at: Date.now(), wer: WER, start: L && L.start, R: R.map(({ log, ...x }) => ({ ...x, log: [] })) })); } catch (e) {} }
+function rechne() {
+  if (!L || !L.start) { R = []; return; }
+  const da = new Set((L.bu || []).map(b => b.id)), neu = WER === ICH ? QUE.filter(b => b.n && !da.has(b.id)).map(({ los, ...b }) => b) : [];
+  R = HXLager.bestand({ ...L, bu: (L.bu || []).concat(neu) }, ENT);
+}
+/* − und + in der Zeile: Zahl sofort ändern, kurz warten und alles zusammen einmal speichern. Die Zeile bleibt beim Tippen an ihrem Platz. */
+function schritt(k, d) {
+  if (!eigen() || !L || L.alt) return; if (!G.tokenOk()) { toast('Bitte zuerst bei Google anmelden.'); return; }
+  const r = R.find(x => HXLager.norm(x.nr) === k); if (!r || r.offen) return; if (d < 0 && r.n + d < 0) d = -Math.max(0, r.n); if (!d) return;
+  let q = QUE.find(b => !b.los && HXLager.norm(b.nr) === k); if (!q) { const g = neueId(); q = { id: g, g, at: Date.now(), d: heute(), art: 'K', nr: r.nr, bez: r.bez, n: 0 }; QUE.push(q); }
+  q.n += d; UNDO = UNDO && UNDO.k === k ? { k, d: UNDO.d + d } : { k, d }; rechne(); malen(k); $('#stand').textContent = '… speichert';
+  const x = R.find(y => HXLager.norm(y.nr) === k); if (UNDO.d) toast(`${/^[gs]/.test(teil(r)) && r.seil ? 'Zugseil ' : ''}${kurz(r)}: ${HXLager.text(x, x.n)}`, true); else $('#toast').hidden = true;
+  clearTimeout(qT); qT = setTimeout(flush, 1200);
+}
+async function flush() {
+  clearTimeout(qT); while (FLUSH) await FLUSH; QUE = QUE.filter(b => b.n); const w = QUE.slice(); if (!w.length) { if (/speichert/.test($('#stand').textContent) && !BUSY) standOk(); return true; }
+  w.forEach(b => { b.los = true; });
+  FLUSH = (async () => {
+    try {
+      const neu = await HXLager.aendern(G, DIR, ICH, alt => { if (!alt) throw new Error('Das Lager wurde nicht gefunden.'); const da = new Set(alt.bu.map(b => b.id)); w.forEach(({ los, ...b }) => { if (!da.has(b.id)) alt.bu.push(b); }); return alt; });
+      QUE = QUE.filter(b => !w.includes(b)); OKZ++; if (L && !L.alt && WER === ICH) { L = neu; rechne(); merken(); } if (!QUE.length && !BUSY) standOk(); return true;
+    } catch (e) {
+      QUE = QUE.filter(b => !w.includes(b)); rechne(); w.forEach(b => malen(HXLager.norm(b.nr))); $('#stand').textContent = '✗ Nicht gespeichert'; toast('Nicht gespeichert, die Zahl steht wieder wie vorher: ' + e.message); if (e.auth) meldung(login); return false;
+    } finally { FLUSH = null; }
+  })();
+  return FLUSH;
+}
+function malen(k) {
+  const r = R.find(x => HXLager.norm(x.nr) === k), e = [...document.querySelectorAll('.r .n')].find(x => x.dataset.n === k); if (!r || !e) return;
+  const m = e.parentNode.querySelector('[data-d="-1"]'); e.outerHTML = zahl(r); if (m) m.disabled = r.n <= 0;
+  const b = $('[data-f=leer]'); if (b) b.textContent = `Leer (${R.filter(leer).length})`;
 }
 // Ohne Anmeldung oder Netz: letzter Stand zum Nachsehen
 function alt() {
@@ -109,33 +175,60 @@ function alt() {
 
 const info = r => HXTeile.info(r.nr) || {};
 const suchtext = r => { const i = info(r); return [r.nr, r.bez, r.gr, BER[bereich(r)][0], i.bez, i.ger, i.such].join(' ').toLowerCase(); };
-function zeile(r) {
-  const i = info(r), k = HXLager.norm(r.nr), cls = r.offen ? 'q' : r.n < 0 ? 'neg' : r.n === 0 ? 'z' : '', men = r.offen ? esc(r.dicht ? r.txt : 'nicht gezählt' + (/^(unklar|leer)$/i.test(r.txt || '') ? '' : ' (' + r.txt + ')')) : HXLager.text(r, r.n);
-  const zus = [r.nr, i.ger, /^(Neu dazu|Verbraucht,)/.test(r.gr) ? 'nicht in der Inventur' : ''].filter(Boolean).join(' · ');
-  return `<div class="r"><button data-act="auf" data-k="${esc(k)}"><span class="m"><b>${esc(name(r))}</b><small>${esc(zus)}</small></span><span class="n ${cls}">${men}</span></button></div>`;
+const leer = r => !r.offen && r.n <= 0;
+function zahl(r) {
+  const cls = r.offen ? 'q' : r.n < 0 ? 'neg' : r.n === 0 ? 'z' : '', men = r.offen ? esc(r.dicht ? r.txt : 'nicht gezählt' + (/^(unklar|leer)$/i.test(r.txt || '') ? '' : ' (' + r.txt + ')')) : HXLager.text(r, r.n);
+  return `<span class="n ${cls}" data-n="${esc(HXLager.norm(r.nr))}">${men}</span>`;
 }
-function detail(r) {
+function menge(r, was) {
+  const k = esc(HXLager.norm(r.nr)), t = esc((was ? was + ' ' : '') + kurz(r)), b = (d, z, x) => `<button class="btn" data-act="schritt" data-k="${k}" data-d="${d}" aria-label="${t} ${x}" ${d < 0 && r.n <= 0 ? 'disabled' : ''}>${z}</button>`, ja = eigen() && !L.alt && !r.offen;
+  return `<span class="st">${was ? `<i>${was}</i>` : ''}${ja ? b(-1, '−', 'eins weniger') : ''}${zahl(r)}${ja ? b(1, '+', 'eins mehr') : ''}</span>`;
+}
+const fremd = r => /^(Neu dazu|Verbraucht,)/.test(r.gr) ? 'nicht in der Inventur' : '';
+function zeile(l) {
+  const r = l[0], k = esc(l.map(x => HXLager.norm(x.nr)).join('|')), kopf = (t, z) => `<button data-act="auf" data-k="${k}"><span class="m"><b>${esc(t)}</b><small>${esc(z.filter(Boolean).join(' · '))}</small></span></button>`;
+  if (!scheibe(r) && !HART.test(name(r))) return `<div class="r">${kopf(kurz(r), [r.seil && 'Zugseil', r.nr, fremd(r)])}${menge(r)}</div>`;
+  const t = x => l.filter(y => (teil(y) || (/^innen/i.test(name(y)) ? 'gi' : 'ga')) === x), a = t('ga'), i = t('gi');
+  return `<div class="r gl">${kopf(scheibe(r) || kurz(r), [...a, ...i].map(x => x.nr).concat(l.map(fremd).find(Boolean) || ''))}${a.map(x => menge(x, 'außen')).join('') || '<span class="st"></span>'}${i.map(x => menge(x, 'innen')).join('') || '<span class="st"></span>'}</div>`;
+}
+// Außen- und Innenscheibe vom gleichen Gerät stehen in einer Zeile, leere Zeilen am Ende des Bereichs
+const scheibe = r => /^g[ai]$/.test(teil(r)) && info(r).ger ? geraete(info(r).ger) : '';
+function zeilen(l) {
+  const m = new Map(); l.forEach(r => { const k = scheibe(r) || HXLager.norm(r.nr); m.set(k, (m.get(k) || []).concat(r)); });
+  const z = [...m.values()], nix = g => g.every(r => !r.offen && r.n === 0); return z.filter(g => !nix(g)).concat(z.filter(nix)).map(zeile).join('');
+}
+function detail(r, nr) {
   const st = n => HXLager.text(r, n), l = [`Inventur ${tag(L.start.date)}: ${r.start == null ? esc(r.txt || 'nicht gezählt') : st(r.start) + (r.txt ? ' (' + esc(r.txt) + ')' : '')}`];
   r.log.forEach(e => l.push(e.art === 'L' ? `${tag(e.d)}: +${st(e.n)} geliefert${e.ls ? ' (Lieferschein ' + esc(e.ls) + ')' : ''}` : e.art === 'K' ? `${tag(e.d)}: von Hand geändert (${e.n > 0 ? '+' : ''}${st(e.n)})` : `${tag(e.d)}: −${st(e.n)} ${esc(e.wer || 'Bogen')}`));
-  return `<h2>${esc(name(r))}</h2><p class="mut">${esc(r.nr)}</p><div class="d">${l.map(x => `<p>${x}</p>`).join('')}${eigen() && !L.alt ? `<div class="bar" style="margin:12px 0 0"><label for="kn">Richtig ist${r.seil ? ' (Paar)' : ''}:</label><input id="kn" inputmode="decimal" style="flex:0 0 110px" value="${r.offen ? '' : r.seil ? String(r.n / 2).replace('.', ',') : r.n}"><button class="btn" data-act="kor" data-k="${esc(HXLager.norm(r.nr))}">Speichern</button></div>` : ''}</div><div class="bar" style="margin:18px 0 0"><button class="btn" data-act="zu">Schließen</button></div>`;
+  const t = r.seil && !/^Zugseil/.test(kurz(r)) ? 'Zugseil ' + kurz(r) : scheibe(r) ? (teil(r) === 'ga' ? 'Außen' : 'Innen') + 'scheibe ' + scheibe(r) : kurz(r);
+  return `<h2 ${nr ? 'style="margin-top:26px"' : ''}>${esc(t)}</h2><p class="mut">${esc([r.nr, name(r) !== t && name(r), r.bez !== name(r) && r.bez !== t && r.bez].filter(Boolean).join(' · '))}</p><div class="d">${l.map(x => `<p>${x}</p>`).join('')}${eigen() && !L.alt ? `<div class="bar" style="margin:12px 0 0"><label for="kn${nr || ''}">Richtig ist${r.seil ? ' (Paar)' : ''}:</label><input id="kn${nr || ''}" class="kn" inputmode="decimal" style="flex:0 0 110px" value="${r.offen ? '' : r.seil ? String(r.n / 2).replace('.', ',') : r.n}"><button class="btn" data-act="kor" data-k="${esc(HXLager.norm(r.nr))}">Speichern</button></div>` : ''}</div>`;
 }
 function zeigen() {
   const ok = !!(L && L.start), a = document.activeElement, fo = a && a.id === 'such' ? a.selectionStart : -1; $('#b-lief').hidden = !ok || L.alt || !eigen(); $('#b-inv').hidden = !eigen() || !!(L && L.alt) || !DIR;
   const tw = TEAM.length > 1 ? `<select id="wer" aria-label="Lager von">${TEAM.map(t => `<option value="${esc(t.id)}" ${t.id === WER ? 'selected' : ''}>${esc(t.name)}</option>`).join('')}</select>` : '';
   if (!ok) { $('#list').innerHTML = (tw ? `<div class="bar">${tw}</div>` : '') + (eigen() ? '<div class="info"><h2>Noch kein Lager angelegt</h2><p>Lies zuerst deine Inventur ein. Die Excel-Datei braucht die Spalten „Artikel-Nr.“, „Bezeichnung“ und „Bestand“.</p><button class="btn pr" data-act="inv">Inventur einlesen</button></div>' : `<div class="info">${ICH ? 'Für diesen Techniker ist noch kein Lager angelegt.' : 'Bitte zuerst im Planer unter „Einstellungen“ wählen, wer an diesem Gerät arbeitet.'}</div>`); return; }
-  const leer = r => !r.offen && r.n <= 0, unk = r => r.offen && !r.dicht, W = SUCH.toLowerCase().split(/\s+/).filter(Boolean);
+  const spr = $('.sprung') ? $('.sprung').scrollLeft : 0, unk = r => r.offen && !r.dicht, W = SUCH.toLowerCase().split(/\s+/).filter(Boolean);
   const S = R.filter(r => (FILT === 'leer' ? leer(r) : FILT === 'unk' ? unk(r) : true) && W.every(w => suchtext(r).includes(w))), gr = BER.map(([t], i) => ({ t, i, l: S.filter(r => bereich(r) === i) })).filter(g => g.l.length);
   const fb = (k, t, n) => `<button class="btn ${FILT === k ? 'on' : ''}" data-act="filt" data-f="${k}">${t} (${n})</button>`, lie = [...new Map((L.bu || []).filter(b => b.art === 'L').map(b => [b.g, b])).values()].reverse();
   $('#list').innerHTML = `<div class="bar"><input id="such" placeholder="Suchen: Teil, Nummer oder Gerät …" value="${esc(SUCH)}" autocomplete="off">${tw}${fb('alle', 'Alle', R.length)}${fb('leer', 'Leer', R.filter(leer).length)}${R.some(unk) ? fb('unk', 'Nicht gezählt', R.filter(unk).length) : ''}</div>
-    <p class="mut">Inventur vom ${tag(L.start.date)}. Material aus Bögen nach diesem Tag wird automatisch abgezogen, Dichtungen nicht.</p>`
+    <p class="mut">Inventur vom ${tag(L.start.date)}. Material aus Bögen nach diesem Tag wird automatisch abgezogen, Dichtungen nicht.${eigen() && !L.alt ? ' „−“ nur für Teile antippen, die in keinem Bogen stehen, sonst zählen sie doppelt.' : ''}</p>`
     + (BAD ? `<div class="info warn">${BAD === 1 ? 'Ein Bogen konnte' : BAD + ' Bögen konnten'} nicht gelesen werden und ${BAD === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : '')
     + (L.start.date < heute().replace(/^\d+/, y => y - 1) ? '<div class="info warn">Die Inventur ist über ein Jahr alt. Bitte neu zählen und einlesen.</div>' : '')
     + (OFFEN.length && FILT === 'alle' && !W.length ? `<div class="info warn"><b>Nicht abgezogen, bitte prüfen:</b> Zu diesem Material aus den Bögen steht keine eindeutige Artikelnummer fest.${OFFEN.map(e => `<div>${e.n}× ${esc(e.name)} – ${esc(e.who.map(w => tag(w.date) + ' ' + (w.name || 'ohne Namen')).join(', '))}</div>`).join('')}</div>` : '')
-    + (gr.length > 1 && FILT === 'alle' && !W.length ? `<div class="sprung">${gr.map(g => `<button class="btn" data-act="hin" data-i="${g.i}">${esc(g.t)}</button>`).join('')}</div>` : '')
-    + (gr.map(g => `<h3 class="be" id="b${g.i}">${esc(g.t)}<small>${g.l.length} Artikel</small></h3><div class="li">${g.l.map(zeile).join('')}</div>`).join('') || '<div class="info">Nichts gefunden.</div>')
+    + (gr.length > 1 ? `<div class="sprung">${gr.map(g => `<button class="btn" data-act="hin" data-i="${g.i}" title="${esc(g.t)}">${esc(BER[g.i][2])}</button>`).join('')}</div>` : '')
+    + (gr.map(g => `<h3 class="be" id="b${g.i}">${esc(g.t)}<small>${g.l.length} Artikel</small></h3><div class="li">${zeilen(g.l)}</div>`).join('') || '<div class="info">Nichts gefunden.</div>')
     + (lie.length && FILT === 'alle' && !W.length ? `<h3>Eingebuchte Lieferungen</h3>${lie.map(b => { const p = L.bu.filter(x => x.g === b.g); return `<div class="info">${tag(b.d)}${b.ls ? ' · Lieferschein ' + esc(b.ls) : ''} · ${p.length} Artikel, ${p.reduce((t, x) => t + x.n, 0)} Stück ${eigen() ? `<button class="btn" data-act="weg" data-g="${esc(b.g)}">Zurücknehmen</button>` : ''}</div>`; }).join('')}` : '');
   if (fo >= 0) { $('#such').focus(); $('#such').setSelectionRange(fo, fo); }
+  if ($('.sprung')) $('.sprung').scrollLeft = spr; aktiv();
 }
+/* Bereichsknöpfe bleiben beim Rollen oben stehen; der Bereich, in dem man gerade ist, ist hell */
+const oben = () => { const h = $('header'), n = getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0; document.documentElement.style.setProperty('--ho', n + 'px'); return n; };
+let aT = 0;
+function aktiv() {
+  const s = $('.sprung'); if (!s) return; const y = oben() + s.offsetHeight + 40; let i = ''; document.querySelectorAll('h3.be').forEach(h => { if (h.getBoundingClientRect().top <= y) i = h.id.slice(1); });
+  s.querySelectorAll('.btn').forEach(b => { const an = b.dataset.i === i; if (an === b.classList.contains('on')) return; b.classList.toggle('on', an); if (an) s.scrollLeft = b.offsetLeft - s.offsetLeft - 16; });
+}
+window.addEventListener('scroll', () => { if (!aT) aT = requestAnimationFrame(() => { aT = 0; aktiv(); }); }, { passive: true }); window.addEventListener('resize', aktiv);
 
 /* ---- Fenster ---- */
 const zu = () => { $('#sheet').innerHTML = ''; INV = POS = null; };
@@ -143,7 +236,7 @@ const fenster = h => { $('#sheet').innerHTML = `<div class="sheet"><div class="i
 async function speichern(fn, gut) {
   if (BUSY) return; if (!G.tokenOk()) { toast('Bitte zuerst bei Google anmelden.'); return; }
   BUSY = true; $('#stand').textContent = '… speichert';
-  try { await HXLager.aendern(G, DIR, ICH, fn); zu(); toast(gut); await laden(); }
+  try { if (!(await flush())) return; $('#stand').textContent = '… speichert'; await HXLager.aendern(G, DIR, ICH, fn); zu(); toast(gut); await laden(); }
   catch (e) { $('#stand').textContent = '✗ Nicht gespeichert'; toast('Nicht gespeichert: ' + e.message); }
   finally { BUSY = false; }
 }
@@ -176,8 +269,8 @@ function liefOk() {
   const g = neueId(), ls = POS.ls, da = new Map(R.map(r => [HXLager.norm(r.nr), r]));
   speichern(alt => { l.forEach((p, i) => { const r = da.get(HXLager.norm(p.nr)); alt.bu.push({ id: g + i, g, at: Date.now(), d: heute(), art: 'L', nr: r ? r.nr : p.nr, bez: (r && r.bez) || (HXTeile.info(p.nr) || {}).bez || p.bez, n: p.n, ls }); }); return alt; }, `✓ ${l.length} Artikel eingebucht`);
 }
-function korrektur(k) {
-  const r = R.find(x => HXLager.norm(x.nr) === k), v = $('#kn').value.trim().replace(',', '.').replace('−', '-'); if (!r) return; if (!/^-?\d+(\.\d+)?$/.test(v)) { toast('Bitte eine Zahl eintragen.'); return; }
+function korrektur(k, el) {
+  const r = R.find(x => HXLager.norm(x.nr) === k), v = el.parentNode.querySelector('.kn').value.trim().replace(',', '.').replace('−', '-'); if (!r) return; if (!/^-?\d+(\.\d+)?$/.test(v)) { toast('Bitte eine Zahl eintragen.'); return; }
   const n = +v * (r.seil ? 2 : 1) - ((r.start || 0) + r.gel + r.kor - r.weg); if (!n && !r.offen) { toast('Der Bestand ist schon so eingetragen.'); return; }
   speichern(alt => { const g = neueId(); alt.bu.push({ id: g, g, at: Date.now(), d: heute(), art: 'K', nr: r.nr, bez: r.bez, n }); return alt; }, '✓ Bestand geändert');
 }
@@ -186,21 +279,25 @@ document.addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
   if (a === 'login') { try { await G.login(); laden(); } catch (x) { toast(x.message); } }
   else if (a === 'neu') laden();
-  else if (a === 'auf') { const r = R.find(x => HXLager.norm(x.nr) === el.dataset.k); if (r) fenster(detail(r)); }
-  else if (a === 'hin') { const h = $('#b' + el.dataset.i); if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - $('header').offsetHeight - 12); }
+  else if (a === 'auf') { const l = el.dataset.k.split('|').map(k => R.find(x => HXLager.norm(x.nr) === k)).filter(Boolean); if (l.length) fenster(l.map(detail).join('') + '<div class="bar" style="margin:22px 0 0"><button class="btn" data-act="zu">Schließen</button></div>'); }
+  else if (a === 'schritt') { const k = el.dataset.k, r = R.find(x => HXLager.norm(x.nr) === k); if (r) schritt(k, +el.dataset.d * (r.seil ? 2 : 1)); }
+  else if (a === 'undo') { const u = UNDO; if (u) { UNDO = { k: u.k, d: u.d }; schritt(u.k, -u.d); } }
+  else if (a === 'hin') { const h = $('#b' + el.dataset.i); if (h) window.scrollTo(0, h.getBoundingClientRect().top + window.scrollY - oben() - $('.sprung').offsetHeight - 12); }
   else if (a === 'filt') { FILT = el.dataset.f; zeigen(); }
   else if (a === 'inv') { $('#file').value = ''; $('#file').click(); }
   else if (a === 'inv-ok') invOk();
   else if (a === 'lief') lief();
   else if (a === 'lief-les') liefLesen();
   else if (a === 'lief-ok') liefOk();
-  else if (a === 'kor') korrektur(el.dataset.k);
+  else if (a === 'kor') korrektur(el.dataset.k, el);
   else if (a === 'weg') { const g = el.dataset.g; if (confirm('Diese Lieferung wieder aus dem Lager nehmen?')) speichern(alt => { alt.bu = alt.bu.filter(b => b.g !== g); return alt; }, '✓ Lieferung zurückgenommen'); }
   else if (a === 'zu') zu();
 });
 document.addEventListener('input', e => { if (e.target.id === 'such') { SUCH = e.target.value; zeigen(); } });
-document.addEventListener('change', e => { if (e.target.id === 'wer') { WER = e.target.value; L = null; R = []; OFFEN = []; laden(); } else if (e.target.id === 'file' && e.target.files[0]) dateiGewaehlt(e.target.files[0]); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !BUSY) zu(); else if (e.key === 'Enter' && e.target.id === 'kn') e.target.parentNode.querySelector('button').click(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && QUE.length) flush(); });
+window.addEventListener('beforeunload', e => { if (QUE.length) { flush(); e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('change', async e => { if (e.target.id === 'wer') { const w = e.target.value; if (QUE.length && !(await flush())) { e.target.value = WER; return; } WER = w; L = null; R = []; OFFEN = []; laden(); } else if (e.target.id === 'file' && e.target.files[0]) dateiGewaehlt(e.target.files[0]); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !BUSY) zu(); else if (e.key === 'Enter' && e.target.classList.contains('kn')) e.target.parentNode.querySelector('button').click(); });
 window.addEventListener('hx-login', laden);
 HXAutoLogin({ ready: () => G.on && !!(window.google && google.accounts && google.accounts.oauth2), exp: () => G.exp, login: () => G.login(), allow: t => !t.closest('[data-act=login],[data-act=inv]'), done: was => { if (was) laden(); } });
 if (G.on) G.loadGis().catch(() => {});
