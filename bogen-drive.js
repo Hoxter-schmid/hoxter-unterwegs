@@ -9,6 +9,7 @@
   const API = 'https://www.googleapis.com/drive/v3/files', UP = 'https://www.googleapis.com/upload/drive/v3/files', FOLDER = 'application/vnd.google-apps.folder';
   const q = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const fail = (name, msg) => { const e = new Error(msg); e.name = name; return e; };
+  const inP = ids => ids.length > 1 ? '(' + ids.map(i => `'${i}' in parents`).join(' or ') + ')' : `'${ids[0]}' in parents`;
 
   // Hauptordner = der Ordner, in dem „Planer-Daten/tourenplaner.json“ liegt
   let rootP = null;
@@ -29,6 +30,7 @@
   class Dir {
     constructor(name, id) { this.kind = 'directory'; this.name = name; this._id = id; }
     async id() { if (typeof this._id === 'function') this._id = await this._id(); return this._id; }
+    async ids() { return [await this.id()]; }
     async queryPermission() { return G.tokenOk() ? 'granted' : 'prompt'; }
     async requestPermission() {
       if (G.tokenOk()) return 'granted';
@@ -59,9 +61,9 @@
       await G.trash(f.id);
     }
     async *entries(known) {   // known(f): Angaben zu dieser Datei sind schon bekannt, nichts laden
-      const id = await this.id(); let files = [], tok = '';
+      const ids = await this.ids(); let files = [], tok = ''; if (!ids.length) return;
       do {
-        const p = new URLSearchParams({ q: `'${id}' in parents and trashed=false`, fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size)', pageSize: '1000' });
+        const p = new URLSearchParams({ q: inP(ids) + ' and trashed=false', fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,size)', pageSize: '1000' });
         if (tok) p.set('pageToken', tok);
         const j = await (await G.api(API + '?' + p)).json();
         files = files.concat(j.files || []); tok = j.nextPageToken;
@@ -122,6 +124,74 @@
     }
   }
 
+  /* Jahresordner (Wunsch 02.01.2027): Bögen und PDFs liegen nach dem Datum im Dateinamen unter
+     „HOXTER/<Jahr>/…“, alte Jahre unter „HOXTER/Archiv/<Jahr>/…“. Gesucht wird immer in allen Jahren und
+     im früheren Platz „Daten/…“. Ein neues Jahr legt die App selbst an. Ist der HOXTER-Ordner für das
+     Konto nicht sichtbar, bleibt alles wie früher in „Daten“. */
+  const JAHR = ['Bogen-Dateien', 'PDF Kunde', 'PDF Innendienst'], JKEY = 'hxb_jahre';
+  let jP = null, jAt = 0, legeQ = Promise.resolve();
+  async function jahreLaden() {
+    const daten = await rootId(), hox = ((await G.meta(daten, 'parents')).parents || [])[0] || '';
+    const unter = async ids => ids.length ? G.list(`${inP(ids)} and mimeType='${FOLDER}' and trashed=false`, 'files(id,name,parents)', 'createdTime') : [];
+    const oben = hox ? await unter([hox]) : [], istJahr = f => /^20\d\d$/.test(f.name);
+    const jahre = oben.filter(istJahr).concat((await unter(oben.filter(f => f.name === 'Archiv').map(f => f.id))).filter(istJahr)).map(f => [f.name, f.id]);
+    const plaetze = jahre.concat([['', daten]]), kinder = await unter(plaetze.map(x => x[1])), dirs = {};
+    for (const k of JAHR) dirs[k] = plaetze.flatMap(([j, id]) => kinder.filter(f => f.name === k && f.parents[0] === id).map(f => [j, f.id]));
+    const s = { daten, hox, jahre, dirs };
+    try { localStorage.setItem(JKEY, JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  // frisch: neu nachsehen, wenn der letzte Blick älter als eine halbe Minute ist
+  function jahre(frisch) {
+    if (frisch ? Date.now() - jAt > 30000 : !jP) {
+      const neu = () => { jAt = Date.now(); return jahreLaden(); };
+      const p = jP = frisch ? neu() : rootId().then(id => { let c = null; try { c = JSON.parse(localStorage.getItem(JKEY)); } catch (e) {} return c && c.daten === id ? c : neu(); });
+      p.catch(() => { if (jP === p) { jP = null; jAt = 0; } });
+    }
+    return jP;
+  }
+  function jahrVon(name) {
+    const heute = new Date().getFullYear(), m = /(20\d\d)-\d\d-\d\d/.exec(name), j = m ? +m[1] : heute;
+    return String(j < 2020 || j > heute + 1 ? heute : j);   // vertipptes Jahr: lieber ins laufende
+  }
+  // Ordner für ein Jahr holen oder anlegen; nacheinander, damit nichts doppelt entsteht
+  function ordnerFuer(art, jahr) {
+    const p = legeQ.then(async () => {
+      const treffer = s => (s.dirs[art].find(x => x[0] === (s.hox ? jahr : '')) || [])[1];
+      let s = await jahre(), id = treffer(s); if (id) return id;
+      s = await jahre(true); id = treffer(s); if (id) return id;
+      const eltern = !s.hox ? s.daten : (s.jahre.find(x => x[0] === jahr) || [])[1] || (await G.folder(s.hox, jahr, true)).id;
+      id = (await G.folder(eltern, art, true)).id;
+      jAt = 0; await jahre(true); return id;
+    });
+    legeQ = p.catch(() => {}); return p;
+  }
+  class JahrDir extends Dir {
+    constructor(art) { super(art, () => ordnerFuer(art, jahrVon(''))); }
+    async ids() { return (await jahre(true)).dirs[this.name].map(x => x[1]); }
+    async _find(name, folder) {
+      if (folder) return null;
+      const suche = async s => { const ids = s.dirs[this.name].map(x => x[1]); return ids.length ? (await G.list(`${inP(ids)} and name='${q(name)}' and trashed=false and mimeType!='${FOLDER}'`, 'files(id,name,modifiedTime,size)', 'modifiedTime desc'))[0] : null; };
+      const a = await jahre(); let f = null;
+      try { f = await suche(a); } catch (e) { if (e.status !== 404) throw e; jAt = 0; }   // gemerkter Ordner ist weg
+      if (f) return f;
+      jAt = 0; return suche(await jahre(true));   // nicht gefunden: Ordner neu ansehen, vielleicht wurde archiviert
+    }
+    async getFileHandle(name, o = {}) {
+      const f = await this._exact(name, o.fid);
+      if (!f && !o.create) throw fail('NotFoundError', name);
+      return new FH(name, f && f.id, new Dir(this.name, () => ordnerFuer(this.name, jahrVon(name))), f);
+    }
+    async removeEntry(name, o = {}) {
+      const f = await this._exact(name, o.fid); if (!f) throw fail('NotFoundError', name);
+      for (const k of [...CREATING.keys()]) if (k.endsWith('/' + name)) CREATING.delete(k);
+      await G.trash(f.id);
+    }
+  }
+  class Wurzel extends Dir {
+    async getDirectoryHandle(name, o) { return JAHR.includes(name) ? new JahrDir(name) : super.getDirectoryHandle(name, o); }
+  }
+
   /* Fotos vom Handy: Google Drive „HOXTER Fotos/<Termin-Nr> …“ – neue Bilder erscheinen unter „Fotos“
      und werden mit einem Tipp in den Bogen übernommen (verkleinert wie bisher). */
   function hxFotos() {
@@ -176,7 +246,7 @@
     setTimeout(() => refresh(true), 1500);
   }
 
-  const ROOT = new Dir('Google Drive', rootId);
+  const ROOT = new Wurzel('Google Drive', rootId);
   window.hxDirGet = async () => ROOT;
   window.HXROOT = ROOT;
 
